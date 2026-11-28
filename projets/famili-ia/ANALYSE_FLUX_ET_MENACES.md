@@ -51,7 +51,7 @@ Les risques principaux du MVP ne sont pas encore ceux d’un service en producti
 - Le build `assembleDebug` réussit et produit un APK de démonstration. `JAVA_HOME` (OpenJDK 21) et `ANDROID_HOME` (SDK utilisateur) sont configurés au niveau du compte Windows ; les nouveaux terminaux les prendront en compte après redémarrage de la session.
 - L’APK a été installé et lancé avec succès dans l’AVD `FamiliIA_API36`. Cet AVD a ensuite été supprimé parce qu’il était trop lent pour des tests réalistes ; le SDK et les outils restent disponibles pour tester sur un appareil physique.
 - Les fonctions de stockage sécurisé, index local persistant, PhotoKit et OAuth ne sont pas implémentées.
-- Commandes préparées : `npm run build`, `npm run cap:sync` et `npm run android:run`.
+- Commandes préparées : `npm run build`, `npm run cap:copy` et `npm run android:run`. `cap sync` réécrit le wrapper Gradle (Gradle 9.7.1 avec l'empreinte de 8.14.3) : ne l'utiliser que pour ajouter un plugin Capacitor npm, puis restaurer `android/gradle/wrapper/gradle-wrapper.properties`.
 
 ## 2. Données à protéger
 

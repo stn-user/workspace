@@ -21,11 +21,12 @@
     "benchmark:search-embeddings": "node scripts/evaluate-search-embeddings.js",
     "preview": "vite preview",
     "cap:sync": "npm run build && cap sync",
+    "cap:copy": "npm run build && cap copy android",
     "android:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -CheckOnly",
     "android:debug": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1",
     "android:add": "cap add android",
     "android:open": "cap open android",
-    "android:run": "npm run cap:sync && cap run android"
+    "android:run": "npm run cap:copy && cap run android --no-sync"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.29.0",
