@@ -1,8 +1,49 @@
 apply plugin: 'com.android.application'
 
+// llama.cpp est figé sur un commit et vérifié par SHA-256 ; il est téléchargé au premier build natif.
+def llamaCommit = '074f1f3f730c1d17f34645d62c1859c74bedbdd8'
+def llamaSha256 = 'a4ab8157415ab30b991de66efbf1b0582c098f98122123db433cdb1ef6402e2e'
+def llamaArchive = layout.buildDirectory.file("llama.cpp-${llamaCommit}.tar.gz").get().asFile
+def llamaSourceDir = layout.buildDirectory.dir('llama.cpp').get().asFile
+
+tasks.register('fetchLlamaCpp') {
+    inputs.property('commit', llamaCommit)
+    inputs.property('sha256', llamaSha256)
+    outputs.dir(llamaSourceDir)
+    doLast {
+        llamaArchive.parentFile.mkdirs()
+        if (!llamaArchive.exists()) {
+            new URL("https://github.com/ggml-org/llama.cpp/archive/${llamaCommit}.tar.gz").withInputStream { input ->
+                llamaArchive.withOutputStream { output -> output << input }
+            }
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        llamaArchive.eachByte(65536) { buffer, length -> digest.update(buffer, 0, length) }
+        def actual = digest.digest().encodeHex().toString()
+        if (actual != llamaSha256) {
+            llamaArchive.delete()
+            throw new GradleException("Empreinte inattendue pour llama.cpp : ${actual}")
+        }
+        project.delete(llamaSourceDir)
+        project.copy {
+            from tarTree(resources.gzip(llamaArchive))
+            into llamaSourceDir
+            eachFile { details ->
+                details.relativePath = new RelativePath(!details.directory, details.relativePath.segments.drop(1) as String[])
+            }
+            includeEmptyDirs = false
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name.startsWith('configureCMake') || task.name.startsWith('buildCMake')) task.dependsOn 'fetchLlamaCpp'
+}
+
 android {
     namespace = "fr.familiia.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    ndkVersion '27.3.13750724'
     defaultConfig {
         applicationId "fr.familiia.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -10,6 +51,16 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DLLAMA_SOURCE_DIR=${llamaSourceDir.absolutePath.replace('\\', '/')}",
+                    '-DANDROID_STL=c++_static',
+                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -20,6 +71,12 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.31.6'
         }
     }
 }

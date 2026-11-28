@@ -34,18 +34,20 @@ La salutation utilise le nom enregistré dans Profil ou le prénom facultatif du
 
 | Écran | Classes du kit |
 |---|---|
-| Accueil | `.hero`, `.orb`, `.tiles`, `.tile`, `.row`, `.badge` |
+| Accueil | `.hero`, `.hero-family-prism` (quatre silhouettes pastel aux mouvements indépendants, sur une ombre portée ; fixes en mouvement réduit), `.tiles`, `.tile`, `.row`, `.badge` |
 | Recherche | `.find.field`, `.fchip`, `.res`, `.proof`, `.prov`, `.sheet` |
 | Foyer | `.house`, `.cats`, `.avs` ; [illustration maison](../../assets/prisme/maison.svg) |
 | Rappels | `.seg`, `.coralhero`, `.ribbon`, `.mini.done`, `.prop` |
 | Assistant | `.ctx`, `.chat`, `.msg`, `.typing`, `.composer` |
 | Importer | `.drop`, `.stepper`, `.prog`, `.frow` |
-| Vos données | `.trust`, `.donut`, `.legend`, `.viewseg`, `.danger` |
+| Vos données | `.trust`, `.orb` (bulles décoratives), `.coverage-ring`, `.coverage-total`, `.legend`, `.viewseg`, `.invrow` |
 | En-tête | `.head-actions`, `.round`, icône `i-settings` à côté du thème |
 | Paramètres | `.web-settings`, `.section`, `.prop`, `.seg3`, `.row` |
 | Profil et famille (rubrique de Paramètres) | `.pf-hero`, `.av`, `.field2`, `.mrow`, `.invite`, `.privcard` |
 | Navigation mobile | `.dock`, `.ind`, `.mobile-data` et icône `i-folder` |
 | Onboarding | `.onbhero`, `.choice`, `.srccard`, `.recap` |
+
+Le diagramme en anneau conserve les proportions de tout l’inventaire. Toucher un arc ou activer sa légende au clavier affiche l’effectif de la catégorie au centre et filtre les fichiers. Un second appui sur la même catégorie, ou « Tout », restaure le total. La sélection remplace le filtre précédent sans se cumuler. À zéro, seule la piste neutre reste visible. Les transitions respectent la réduction des animations. Les cartes Liste et Galerie ouvrent le même aperçu. Export, sessions et effacement local sont regroupés sous **Paramètres → Gestion des données et des accès**.
 
 ### Navigation intégrée à l’application
 

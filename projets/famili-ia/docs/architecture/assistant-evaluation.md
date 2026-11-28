@@ -94,17 +94,53 @@ développement différents, puis vérifiée sur un nouveau contrôle indépendan
 
 ## Qwen local dans Recherche et l'Assistant
 
-Qwen3:8b est proposé en mode **expérimental**, désactivé par défaut et uniquement
-dans un navigateur de bureau. Recherche et l'Assistant ont chacun leur opt-in ;
-l'application native et les navigateurs mobiles, y compris iPadOS en mode bureau,
-gardent l'option désactivée. Les appels vont à
-`http://127.0.0.1:11434/api/chat`. Recherche conserve l'index local et ses filtres
-pour choisir les résultats ; sur soumission explicite, Qwen peut répondre depuis
+Depuis le 28 novembre 2026 (décision utilisateur), Qwen3 est le **moteur par défaut**
+sur PC et sur Android : Recherche et l'Assistant n'ont plus ni case à cocher ni
+mode désactivable, et aucune autorisation n'est demandée, le traitement restant sur
+l'appareil. Sur PC, dans un navigateur de bureau, Qwen3:8b s'exécute dans Ollama :
+l'application détecte Ollama par `GET http://127.0.0.1:11434/api/tags` (liste
+locale des modèles, aucune donnée documentaire) et affiche son état ; les appels vont à
+`http://127.0.0.1:11434/api/chat`. Sur Android (application native), Qwen3-1.7B
+quantifié (`Qwen3-1.7B-Q4_K_M`, 1,28 Go) s'exécute dans l'application par llama.cpp, via
+le plugin Capacitor `LocalLlm` ; la sortie est contrainte par une grammaire GBNF
+équivalente au schéma JSON, puis validée comme sur PC. iOS et les navigateurs
+mobiles n'appellent jamais Ollama et annoncent le moteur comme non disponible.
+Recherche conserve l'index local et ses filtres
+pour choisir les résultats ; à chaque soumission, Qwen peut répondre depuis
 les extraits vérifiés de ces seuls résultats. Il ne modifie pas le classement, ne
 recherche pas dans le corpus complet et n'active pas une recherche sémantique.
 L'Assistant utilise `prepareAssistantContext()` sur l'instantané complet et
 l'instance `IndexSession` commune ; une extraction préalable d'un fait unique
-n'est plus nécessaire si un extrait vérifié pertinent existe.
+n'est plus nécessaire si un extrait vérifié pertinent existe. Si le moteur ou le modèle
+est indisponible, ou si la sortie est invalide, l'Assistant affiche la réponse des règles
+locales avec la mention explicite « Réponse issue des règles locales » et Recherche
+garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silencieux.
+
+### Qwen3 embarqué sur Android
+
+- **Choix (utilisateur, 28 novembre 2026) :** llama.cpp natif via pont Capacitor, Qwen3-1.7B
+  quantifié (Q4_K_M, dépôt `lmstudio-community/Qwen3-1.7B-GGUF`, révision figée, SHA-256
+  `e0801cbda7e2f3fd00bea4d73b53b422b14b13aa130e778f6414b6b641920b7e`, 1 282 439 328 octets),
+  téléchargement automatique en Wi-Fi non limité uniquement, avec progression visible. Qwen3:8b
+  (≈ 5,2 Go) ne tient pas dans la mémoire des appareils de test ; ce modèle plus petit n'est pas
+  celui évalué sur PC : sa qualité n'est ni mesurée ni qualifiée.
+- **Code :** llama.cpp est épinglé au commit `074f1f3f730c1d17f34645d62c1859c74bedbdd8`
+  (archive vérifiée par SHA-256 par la tâche Gradle `fetchLlamaCpp`). Sources dans
+  `android/app/src/main/` : `cpp/` (JNI, grammaire, annulation), `LocalLlmPlugin.java`,
+  `ModelDownloader.java`. Côté web : `local-qwen-android.js` (gabarit ChatML Qwen3 sans réflexion,
+  grammaire, neutralisation de `<|` dans les documents, délai de 240 s, annulation).
+- **Données :** la question et les extraits ne quittent jamais l'appareil. Seul le fichier du
+  modèle est téléchargé (GET anonyme vers Hugging Face, qui voit l'adresse IP comme pour tout
+  téléchargement). Le modèle est stocké dans le répertoire privé de l'application et disparaît à
+  la désinstallation. Aucune permission n'est ajoutée : `INTERNET` et `ACCESS_NETWORK_STATE` étaient
+  déjà fusionnées par les dépendances (vérifié avec `aapt dump permissions`).
+- **Téléchargement :** reprise par `Range`, vérification de la taille et du SHA-256 avant
+  publication, pause quand le Wi-Fi disparaît, reprise automatique au retour du Wi-Fi, espace
+  libre requis (modèle + 300 Mo). Il s'exécute tant que l'application est ouverte ; il n'y a pas de
+  service d'arrière-plan.
+- **Prérequis de build :** NDK `27.3.13750724` et CMake `3.31.6` (`npm run android:check`).
+  ABI `arm64-v8a` et `x86_64`. Les API `llama_decode` et `llama_batch_get_one` sont dépréciées
+  dans ce commit ; une mise à jour de llama.cpp exige de migrer vers `llama_process`.
 
 Le corps envoyé contient la question et jusqu'à huit extraits vérifiés, un extrait
 de 1 024 caractères au plus et 8 192 caractères au total. Il n'inclut ni le document

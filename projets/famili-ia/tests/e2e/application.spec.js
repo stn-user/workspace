@@ -15,8 +15,56 @@ const routes = [
   ["plus", "/#/plus"]
 ];
 
-async function useIsolatedProfile(page) {
+const ollamaOrigin = "http://127.0.0.1:11434";
+
+// Par défaut Ollama est coupé : les parcours restent déterministes et n'appellent jamais le vrai modèle local.
+async function useIsolatedProfile(page, { ollama = "down" } = {}) {
   await page.addInitScript(key => localStorage.setItem(key, "true"), onboardingKey);
+  if (ollama === "down") await page.route(`${ollamaOrigin}/**`, route => route.abort("connectionrefused"));
+}
+
+// Simule Ollama avec des données fictives : renvoie les corps de /api/chat reçus.
+async function mockOllama(page) {
+  const chatBodies = [];
+  const cors = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "GET,POST,OPTIONS"
+  };
+  await page.route(`${ollamaOrigin}/**`, async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/tags") {
+      return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen3:8b" }] }) });
+    }
+    if (pathname !== "/api/chat") return route.abort();
+    const body = request.postDataJSON();
+    chatBodies.push(body);
+    const { evidence } = JSON.parse(body.messages[1].content);
+    const item = evidence[0];
+    const quote = item.text.trim();
+    const content = JSON.stringify({
+      status: "answered",
+      answer: `Réponse fictive : ${quote}.`,
+      claims: [{ text: `Le document indique « ${quote} ».`, citations: [{ evidenceId: item.id, quote }] }]
+    });
+    return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ message: { role: "assistant", content } }) });
+  });
+  return chatBodies;
+}
+
+const fictionalInvoice = {
+  name: "Facture piscine fictive.txt",
+  mimeType: "text/plain",
+  buffer: Buffer.from("FACTURE PISCINE FICTIVE\nMontant total : 321 euros TTC\nDossier de demonstration pour tests Famili-IA uniquement.")
+};
+const invoiceQuestion = "Quel est le montant de la piscine ?";
+
+async function importFictionalFile(page, file) {
+  await openView(page, "/#/importer");
+  await page.locator("#import-input").setInputFiles(file);
+  await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "success", { timeout: 30_000 });
 }
 
 async function openView(page, hash) {
@@ -254,6 +302,48 @@ test("sans rappel actif, Rappels affiche une tuile datée et explique l’état 
   await expect(page).toHaveURL(/#\/importer$/);
 });
 
+test("la gestion reste accessible directement dans Paramètres, hors de l’inventaire", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await openView(page, "/#/plus");
+  await expect(page.locator("#purge-all-data")).toBeHidden();
+  await page.locator("#settings-data summary").click();
+  const download = page.waitForEvent("download");
+  await page.locator("#export-all-data").click();
+  expect((await download).suggestedFilename()).toBe("famili-ia-data.json");
+  await page.locator("#purge-all-data").click();
+  await expect(page.locator("#purge-confirmation")).toBeVisible();
+  await page.locator("#cancel-purge").click();
+  await expect(page.locator("#purge-confirmation")).toBeHidden();
+});
+
+test("les arcs jaune et bleu filtrent l’inventaire, la légende permet le retour au total", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openView(page, "/#/vos-donnees");
+  await page.evaluate(async () => {
+    const { addDocument } = await import("/state.js");
+    for (const [id, name, type] of [["p", "Photo fictive.jpg", "Image"], ["m", "Scan fictif.pdf", "PDF"]]) {
+      await addDocument({ id, name, type, content: "", isLocal: true });
+    }
+  });
+  await page.reload();
+  await expect(page.locator("#summary-total")).toHaveText("2");
+  await expect(page.locator("#app-splash")).toBeHidden();
+  const ring = page.locator("#view-vos-donnees .coverage-ring");
+  const box = await ring.boundingBox();
+  for (const [x, key, file] of [[0.08, "metadata", "Scan fictif.pdf"], [0.92, "photo", "Photo fictive.jpg"]]) {
+    await ring.click({ position: { x: x * box.width, y: box.height / 2 } });
+    await expect(page.locator(`#inventory-legend [data-segment="${key}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#summary-total")).toHaveText("1");
+    await expect(page.locator(".inventory-card")).toHaveCount(1);
+    await expect(page.locator(".inventory-card")).toContainText(file);
+  }
+  await page.locator('#inventory-legend [data-segment="photo"]').press("Enter");
+  await expect(page.locator("#summary-total")).toHaveText("2");
+  await expect(page.locator(".inventory-card")).toHaveCount(2);
+});
+
 test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d’alerte", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -281,6 +371,18 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
   await page.locator("#import-input").setInputFiles(contract);
   await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "success", { timeout: 30_000 });
   await expect(page.locator("#import-feedback-status")).toContainText("1/1 fichiers indexés");
+
+  await page.goto("/#/vos-donnees");
+  await expect(page.locator("#summary-total")).toHaveText("1");
+  const meter = page.locator("#inventory-meter");
+  await expect(meter.locator('[data-segment=text]')).toHaveCSS("stroke-dasharray", "100px, 100px");
+  await expect(meter.locator('[data-segment=demo]')).toHaveCSS("stroke-dasharray", "0px, 100px");
+  await page.getByRole("button", { name: "Galerie", exact: true }).click();
+  await expect(page.locator("#data-inventory-list")).toHaveCSS("display", "grid");
+  await expect(page.getByRole("button", { name: `Consulter ${contract.name}` })).toContainText("Fichier local");
+  await page.getByRole("button", { name: "Images", exact: true }).click();
+  await expect(page.locator("#data-inventory-status")).toHaveText("0 fichier affiché sur 1");
+  await expect(page.locator("#summary-total")).toHaveText("1");
 
   await page.goto("/#/recherche");
   const search = page.getByRole("searchbox", { name: "Rechercher dans vos sources" });
@@ -310,4 +412,86 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
   await expect(page.locator("#alert-list")).toContainText("contrat-habitation-fictif.txt");
   expect(uncaughtErrors).toEqual([]);
+});
+
+test("Qwen3 répond par défaut dans Recherche et l’Assistant, sans case ni autorisation", async ({ page }) => {
+  await useIsolatedProfile(page, { ollama: "mock" });
+  const chatBodies = await mockOllama(page);
+  await importFictionalFile(page, fictionalInvoice);
+
+  await page.goto("/#/recherche");
+  await expect(page.locator("#search-use-qwen")).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Rechercher dans vos sources" });
+  await search.fill(invoiceQuestion);
+  await search.press("Enter");
+  const panel = page.locator("#search-qwen-panel");
+  await expect(panel).toContainText("Réponse Qwen3 locale");
+  await expect(panel).toContainText("Montant total : 321 euros TTC");
+  await expect(page.locator("#experimental-index-results")).toContainText(fictionalInvoice.name);
+
+  await page.locator("#view-recherche .assistant").click();
+  await expect(page.locator("#assistant-use-qwen")).toHaveCount(0);
+  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Qwen3 local · prêt");
+  const question = page.getByRole("textbox", { name: "Votre question" });
+  await question.fill(invoiceQuestion);
+  await question.press("Enter");
+  const chat = page.getByRole("log", { name: "Conversation avec l'assistant" });
+  await expect(chat).toContainText(/Réponse Qwen3 locale/i);
+  await expect(chat).toContainText("Le document indique « Montant total : 321 euros TTC »");
+  await expect(page.locator("#assistant-status")).toContainText("citations sont contrôlées mot à mot");
+
+  expect(chatBodies).toHaveLength(2);
+  for (const body of chatBodies) {
+    const input = JSON.parse(body.messages[1].content);
+    expect(body.model).toBe("qwen3:8b");
+    expect(input.evidence).toEqual([{ id: "evidence-1", text: "Montant total : 321 euros TTC", verified: true }]);
+    expect(JSON.stringify(input)).not.toContain(fictionalInvoice.name);
+    expect(JSON.stringify(input)).not.toContain("FACTURE PISCINE FICTIVE");
+  }
+});
+
+test("sans Ollama, l’Assistant et Recherche reviennent explicitement aux règles locales", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await importFictionalFile(page, fictionalInvoice);
+
+  await page.goto("/#/recherche");
+  const search = page.getByRole("searchbox", { name: "Rechercher dans vos sources" });
+  await search.fill(invoiceQuestion);
+  await search.press("Enter");
+  await expect(page.locator("#experimental-index-results")).toContainText(fictionalInvoice.name);
+  await expect(page.locator("#search-qwen-panel")).toContainText("Qwen3 local n’a pas répondu");
+  await expect(page.locator("#search-qwen-panel")).toContainText("Les résultats locaux restent affichés");
+
+  await page.locator("#view-recherche .assistant").click();
+  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Ollama non démarré · règles locales");
+  const question = page.getByRole("textbox", { name: "Votre question" });
+  await question.fill(invoiceQuestion);
+  await question.press("Enter");
+  await expect(page.getByRole("log", { name: "Conversation avec l'assistant" })).toContainText("321 euros");
+  await expect(page.locator("#assistant-status")).toContainText("Réponse issue des règles locales");
+  await expect(question).toBeEnabled();
+});
+
+test.describe("appareil mobile", () => {
+  test.use({
+    userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 }
+  });
+
+  test("Qwen3 n’est pas annoncé ni appelé tant qu’aucun runtime mobile n’est raccordé", async ({ page }) => {
+    await useIsolatedProfile(page, { ollama: "mock" });
+    const ollamaRequests = [];
+    page.on("request", request => {
+      if (request.url().startsWith(ollamaOrigin)) ollamaRequests.push(request.url());
+    });
+    await openView(page, "/#/assistant");
+    await expect(page.locator("#assistant-qwen-badge")).toHaveText("Qwen3 : non disponible sur mobile");
+    const question = page.getByRole("textbox", { name: "Votre question" });
+    await question.fill("Quand se termine mon contrat habitation ?");
+    await question.press("Enter");
+    await expect(page.getByRole("log", { name: "Conversation avec l'assistant" })).toContainText("Quand se termine mon contrat habitation ?");
+    expect(ollamaRequests).toEqual([]);
+  });
 });

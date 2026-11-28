@@ -36,9 +36,10 @@ $compileSdk = [regex]::Match($variables, 'compileSdkVersion\s*=\s*(\d+)')
 if (-not $compileSdk.Success) { throw 'Cannot determine compileSdkVersion from android\variables.gradle.' }
 $platform = 'platforms\android-' + $compileSdk.Groups[1].Value + '\android.jar'
 $buildTools = Join-Path $sdk 'build-tools\35.0.0'
-foreach ($required in @((Join-Path $sdk $platform), (Join-Path $buildTools 'apksigner.bat'), (Join-Path $buildTools 'aapt.exe'))) {
+foreach ($required in @((Join-Path $sdk $platform), (Join-Path $buildTools 'apksigner.bat'), (Join-Path $buildTools 'aapt.exe'),
+        (Join-Path $sdk 'ndk\27.3.13750724\source.properties'), (Join-Path $sdk 'cmake\3.31.6\bin\cmake.exe'))) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
-        throw "Missing Android SDK component: $required. Install the selected platform and Build Tools 35.0.0."
+        throw "Missing Android SDK component: $required. Install the selected platform, Build Tools 35.0.0, NDK 27.3.13750724 and CMake 3.31.6 (Qwen3 on-device)."
     }
 }
 

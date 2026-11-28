@@ -2983,8 +2983,6 @@ body.ui-theme.ui-warm {
 .assistant-view :is(.chat-container, .chat-form, .assistant-ideas) { border-radius: var(--ui-card-radius); background: var(--ui-surface); }
 .assistant-view .chat-form { background: linear-gradient(120deg, var(--ui-surface), var(--ui-tint)); }
 .assistant-view .chat-form .household-note { margin: 0; font-size: 0.8rem; line-height: 1.5; }
-.assistant-qwen-toggle { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; color: var(--ui-ink); font-weight: 600; cursor: pointer; }
-.assistant-qwen-toggle input { flex: 0 0 48px; }
 .assistant-view .chat-message.ai .chat-bubble { background: var(--ui-surface); border-radius: 20px; }
 .assistant-view .chat-message:first-child.ai .chat-bubble { background: var(--ui-tint); }
 .assistant-view .chat-message .chat-avatar.ui-icon { color: var(--ui-accent); background: var(--ui-accent-tint); border-radius: 12px; }
@@ -4978,33 +4976,8 @@ body.ui-theme.ui-warm {
   line-height: 1.25;
 }
 
-.app-splash-progress {
-  width: min(100%, 320px);
-  height: 6px;
-  margin: 1.25rem 0 0.75rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-brand, #245be8) 15%, transparent);
-  overflow: hidden;
-}
-
-.app-splash-progress span {
-  display: block;
-  width: 40%;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--ui-brand, #245be8);
-  animation: app-splash-slide 1.2s ease-in-out infinite;
-}
-
-@keyframes app-splash-slide {
-  0% { transform: translateX(-110%); }
-  55% { transform: translateX(190%); }
-  100% { transform: translateX(190%); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .app-splash { transition: none; }
-  .app-splash-progress span { animation: none; width: 100%; opacity: 0.6; }
 }
 
 .onboarding-page-white .wizard-step .onboarding-privacy {

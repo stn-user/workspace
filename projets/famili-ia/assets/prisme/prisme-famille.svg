@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="fixe" width="180" height="120" viewBox="0 0 180 120">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      .member { transform-box:fill-box; transform-origin:50% 92%; animation:float var(--period) ease-in-out var(--delay) infinite }
+      .iris { --period:7s; --delay:-1s; --pose:translate(1px,-3px) rotate(3deg) }
+      .peach { --period:6s; --delay:-3s; --pose:translate(-3px,-2px) rotate(-4deg) }
+      .mint { --period:4.7s; --delay:-2s; --pose:translate(2px,-6px) rotate(4deg) }
+      .butter { --period:3.8s; --delay:-.5s; --pose:translate(-1px,-5px) rotate(-5deg) }
+    }
+    @keyframes float { 50% { transform:var(--pose) } }
+    :target .member { animation:none }
+  </style>
+  <defs>
+    <linearGradient id="iris" x2=".82" y2="1"><stop stop-color="#f0ebfb"/><stop offset=".42" stop-color="#cec2df"/><stop offset="1" stop-color="#a497bd"/></linearGradient>
+    <linearGradient id="peach" x2=".85" y2="1"><stop stop-color="#fff1ea"/><stop offset=".45" stop-color="#eacdc8"/><stop offset="1" stop-color="#c7abae"/></linearGradient>
+    <linearGradient id="mint" x2=".85" y2="1"><stop stop-color="#edf8f4"/><stop offset=".45" stop-color="#beddd5"/><stop offset="1" stop-color="#94b7b7"/></linearGradient>
+    <linearGradient id="butter" x2=".85" y2="1"><stop stop-color="#fff9e6"/><stop offset=".5" stop-color="#eee1bd"/><stop offset="1" stop-color="#cbbc9f"/></linearGradient>
+    <radialGradient id="shadow"><stop stop-color="#49416e" stop-opacity=".36"/><stop offset="1" stop-color="#49416e" stop-opacity="0"/></radialGradient>
+    <filter id="relief" x="-25%" y="-25%" width="155%" height="160%">
+      <feDropShadow dx="1.5" dy="2.5" stdDeviation="1.8" flood-color="#4c436d" flood-opacity=".27"/>
+    </filter>
+    <g id="child">
+      <circle cy="-34" r="7"/>
+      <path d="M-9-24c-4-1-8-5-11-9-3-4-7-1-5 3 3 7 9 13 14 16l2 29c0 5 6 6 7 1l2-14 3 14c1 5 7 4 7-1l1-29c6-4 11-10 14-17 1-4-3-6-5-3-5 7-10 11-15 11Z"/>
+    </g>
+  </defs>
+  <ellipse cx="91" cy="104" rx="66" ry="10" fill="url(#shadow)"/>
+  <g>
+    <g class="member iris" filter="url(#relief)" fill="url(#iris)">
+      <circle cx="92" cy="19" r="10.5"/>
+      <path d="M81 33c-9 4-17 6-26 5-6 0-7 6-1 8 9 4 17 4 24 2l1 46c0 7 9 8 10 1l4-27 4 27c1 7 10 6 10-1l-1-46c9-7 19-17 26-30 3-6-4-9-7-4-9 11-19 18-30 19Z"/>
+    </g>
+    <g class="member peach" filter="url(#relief)" fill="url(#peach)">
+      <circle cx="55" cy="32" r="9"/>
+      <path d="M47 44c-8-4-14-13-18-22-2-5-9-3-7 3 4 14 11 25 19 32l-7 21q4 4 10 5l2 12c1 6 8 6 9 0l1-10h3l3 11c2 5 8 4 8-2l-1-13 6-3-8-23c6 1 11 1 17-1 5-2 4-8-1-8-11 0-18-1-26-4Z"/>
+    </g>
+    <g class="member mint" filter="url(#relief)">
+      <use href="#child" transform="translate(122 83) scale(.93)" fill="url(#mint)"/>
+    </g>
+    <g class="member butter" filter="url(#relief)">
+      <use href="#child" transform="translate(77 93) scale(.73)" fill="url(#butter)"/>
+    </g>
+  </g>
+</svg>

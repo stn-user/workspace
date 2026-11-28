@@ -108,7 +108,14 @@ svg{display:block}
 @keyframes pulse{70%{box-shadow:0 0 0 8px #ff7a9b00}100%{box-shadow:0 0 0 0 #ff7a9b00}}
 .hero h3{margin:34px 0 4px;font:780 32px/1 system-ui,sans-serif;letter-spacing:-.07em}
 .hero p{margin:0;font-weight:600;font-size:13px;color:var(--on-pastel-soft)}
-.orb{position:absolute;right:-6px;top:8px;width:170px;height:170px;z-index:-1;pointer-events:none;transform:translate(var(--px,0),var(--py,0));transition:transform .2s}
+.hero:has(.hero-family-prism){display:grid;grid-template-columns:minmax(0,1fr) min(48%,188px);align-content:space-between;row-gap:4px}
+.hero > picture{grid-area:1/2;align-self:start;margin:-12px -12px 0 0;pointer-events:none}
+.hero-family-prism{display:block;width:100%;height:auto}
+.hero:has(.hero-family-prism) > .chip{grid-area:1/1;align-self:start;justify-self:start}
+.hero:has(.hero-family-prism) > :last-child{grid-column:1/-1;margin-top:0}
+.hero:has(.hero-family-prism) h3{margin-top:0}
+.trust .orb{position:absolute;right:10px;top:10px;width:170px;height:170px;pointer-events:none;transform:scale(.38);transform-origin:top right}
+.trust:has(.orb) :is(h2,.own){padding-right:60px}
 .orb .s{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0 7%,var(--c1) 32%,var(--c2) 80%);box-shadow:inset -7px -9px 16px #ffffff4d,0 18px 26px -12px var(--c2);animation:bob var(--d,7s) ease-in-out infinite}
 .orb .s1{--c1:#d6cbff;--c2:#8f7dff;width:92px;height:92px;right:28px;top:6px}
 .orb .s2{--c1:#d3e8ff;--c2:#6fa8ff;--d:5.5s;width:58px;height:58px;right:0;top:92px;animation-delay:-2s}
@@ -211,7 +218,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .house .chip{background:color-mix(in srgb,#fff 60%,transparent)}
 .house h2{margin:44px 0 0;font:780 30px/1 system-ui,sans-serif;letter-spacing:-.07em}
 .house small{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--on-pastel-soft)}
-.house .link{color:var(--on-pastel);min-height:48px;margin-left:-2px;text-decoration:underline;text-underline-offset:4px}
+.house small{max-width:23ch}
 .cats{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 10px;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 28px),transparent)}
 .cats::-webkit-scrollbar{display:none}
 .cats .fchip{flex:none}
@@ -386,13 +393,22 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .trust h2{margin:0;font-size:15px;letter-spacing:-.03em}
 .trust .own{display:flex;align-items:center;gap:7px;margin:6px 0 14px;font-size:12px;font-weight:650;color:var(--on-pastel-soft)}
 .trust .own .i{width:15px;height:15px;color:var(--iris)}
-.tbody{display:flex;align-items:center;gap:18px}
-.donut{position:relative;width:118px;height:118px;flex:none;border-radius:50%;background:conic-gradient(var(--c) );-webkit-mask:radial-gradient(circle,transparent 54%,#000 56%);mask:radial-gradient(circle,transparent 54%,#000 56%);animation:dspin 1.3s cubic-bezier(.2,.8,.2,1) both}
-@keyframes dspin{from{transform:rotate(-140deg) scale(.85);opacity:0}}
-.dwrap{position:relative;flex:none}
-.dwrap .num{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;line-height:1}
-.dwrap .num b{font:780 34px system-ui;letter-spacing:-.08em}
-.dwrap .num small{font-size:10px;font-weight:650;color:var(--on-pastel-soft)}
+.coverage-summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.coverage-summary .legend{min-width:min(100%,140px)}
+.coverage-ring{position:relative;width:118px;flex:none}
+.coverage-ring svg{display:block;width:100%;aspect-ratio:1;transform:rotate(-90deg);fill:none;stroke-width:14}
+.coverage-ring .track{stroke:var(--stroke)}
+.coverage-ring [data-segment]{cursor:pointer}
+.coverage-ring .is-muted{opacity:.3}
+.coverage-summary .legend{gap:2px}
+.coverage-summary .legend button{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px;border:1px solid transparent;border-radius:14px;color:inherit;font:inherit;text-align:start}
+.coverage-summary .legend button[hidden]{display:none}
+.coverage-summary .legend button:is(:hover,[aria-pressed=true]){background:var(--glass);border-color:currentColor}
+.coverage-summary .legend button b{font-size:15px}
+.coverage-ring circle:not(.track){transition:stroke-dasharray .65s ease-out,stroke-dashoffset .65s ease-out;animation:coverage-in .65s ease-out}
+@keyframes coverage-in{from{stroke-dasharray:0 100}}
+.coverage-total{position:absolute;inset:0 15%;display:grid;place-content:center;text-align:center;font-size:10px;line-height:1.15;font-weight:650;pointer-events:none}
+.coverage-total b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
 .legend{display:grid;gap:8px;font-size:12.5px;font-weight:600;flex:1;min-width:0}
 .legend span{display:flex;align-items:center;gap:8px}
 .legend i{width:11px;height:11px;border-radius:4px;flex:none}
@@ -785,13 +801,11 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
     <section class="panel" data-for="6" hidden aria-label="Notes Vos données">
       <h2>Vos données · nouveau</h2>
       <ul class="list">
-        <li>Carte de confiance lilas : donut animé de la couverture (texte indexé, photos par métadonnées, métadonnées seules) avec le total au centre.</li>
+        <li>Carte de confiance lilas : jauge segmentée de la couverture, avec le total et les effectifs par catégorie.</li>
         <li>« Sources, contrôle et limites » reste visible en un geste : dernier parcours, accès inconnus écrits, limites des nombres.</li>
         <li>Inventaire filtrable en pastilles, en liste ou en galerie ; chaque ligne affiche type et couverture.</li>
         <li>Toucher un fichier ouvre sa fiche : extrait, couverture, « ce n’est pas l’original ».</li>
-        <li>Export JSON/PDF expliqué avant création ; suppression en zone rouge sémantique avec confirmation, qui rappelle que les originaux ne sont jamais supprimés.</li>
-        <li>« Revoir la démo » (ligne en pointillés) relance la démonstration.</li>
-        <li>Essayez : filtre « Images », « Galerie », un fichier, puis « Supprimer toutes mes données ».</li>
+        <li>Essayez le filtre « Images », puis « Galerie » et ouvrez un fichier. Pour les exports, les autorisations ou l’effacement, ouvrez « Gestion des données et des accès » dans Paramètres.</li>
       </ul>
     </section>
     <section class="panel" data-for="5" hidden aria-label="Notes Importer">
@@ -848,7 +862,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <button class="find" data-go="1"><svg class="i"><use href="#i-search"/></svg><span class="txt">Retrouver un fichier</span><span class="mic" aria-hidden="true"><svg class="i"><use href="#i-mic"/></svg></span></button>
         <div class="section">À la une <button class="seelink" data-go="3">Voir les rappels</button></div>
         <button class="hero" id="hero" data-go="3" aria-label="Prochaine échéance : Habitation, 12 décembre">
-          <span class="orb" aria-hidden="true"><span class="s s1"></span><span class="s s2"></span><span class="s s3"></span></span>
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="../../assets/prisme/prisme-famille.svg#fixe"><img class="hero-family-prism" src="../../assets/prisme/prisme-famille.svg" width="180" height="120" alt=""></picture>
           <span class="chip mono"><i></i>Prochaine échéance</span>
           <span><h3>Habitation</h3><p>12 décembre · dans 14 jours →</p></span>
         </button>
@@ -895,7 +909,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <article class="house">
           <img src="../../assets/prisme/maison.svg" alt="Illustration d’une maison" width="260" height="210">
           <span class="chip mono">Carnet de maison</span>
-          <div><h2>La maison</h2><small>Visuel d’illustration · IA</small><button class="link">Modifier dans le profil</button></div>
+          <div><h2>La maison</h2><small>Retrouvez vos équipements et les fiches de votre famille.</small></div>
         </article>
 
         <div class="section">Équipements <small id="eqcount"></small></div>
@@ -992,12 +1006,11 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <div class="titlebar"><h1 class="title">Vos données</h1><button class="addbtn" data-go="5" aria-label="Ajouter des fichiers"><svg class="i" style="width:26px;height:26px"><use href="#i-plus"/></svg></button></div>
 
         <div class="trust">
+          <span class="orb" aria-hidden="true"><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i></span>
           <h2>Ce que vous retrouvez ici</h2>
           <p class="own"><svg class="i"><use href="#i-shield"/></svg>Vos originaux restent à leur emplacement</p>
-          <div class="tbody">
-            <div class="dwrap"><div class="donut" id="donut"></div><div class="num"><b id="dtotal">0</b><small>éléments visibles</small></div></div>
-            <div class="legend" id="legend"></div>
-          </div>
+          <div class="coverage-summary"><div class="coverage-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42"/><g id="coverage"></g></svg><span class="coverage-total"><b id="dtotal">0</b><span id="covlabel">dans l’inventaire</span></span></div>
+            <div class="legend" id="legend"></div></div>
           <details class="srcdet"><summary>Sources, contrôle et limites <svg class="i"><use href="#i-plus"/></svg></summary>
             <p><b>Dernier parcours connu</b> · Fichiers locaux, 28 novembre.</p>
             <p><b>Appareil</b> · <span id="s-local">4</span> · fichiers importés explicitement ; aucun suivi automatique des originaux.</p>
@@ -1024,7 +1037,13 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <div id="inv"></div>
         <p class="note" id="invnote"><svg class="i"><use href="#i-shield"/></svg>Cet inventaire ne couvre pas l’ensemble de vos comptes. « Métadonnées seules » signifie que le contenu n’est pas indexé.</p>
 
-        <div class="section">Export et suppression</div>
+      </section>
+
+      <!-- Paramètres -->
+      <section class="screen menu web-settings" data-screen="7" aria-label="Paramètres">
+        <p class="eyebrow mono">Application</p>
+        <h1 class="title">Paramètres</h1>
+        <details class="prop"><summary>Gestion des données et des accès <svg class="i"><use href="#i-plus"/></svg></summary>
         <div class="panel2">
           <h3>Emporter mes données</h3>
           <p>Le JSON contient les données détaillées ; le PDF donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l’un ni l’autre n’exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
@@ -1041,12 +1060,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
           <p>La suppression efface les données enregistrées par Famili-IA sur cet appareil. Les fichiers d’origine (locaux, Google Drive, OneDrive, Dropbox) ne sont pas supprimés.</p>
           <button class="dbtn" id="purgebtn">Supprimer toutes mes données</button>
         </div>
-      </section>
-
-      <!-- Paramètres -->
-      <section class="screen menu web-settings" data-screen="7" aria-label="Paramètres">
-        <p class="eyebrow mono">Application</p>
-        <h1 class="title">Paramètres</h1>
+        </details>
         <div class="section">Mon foyer</div>
         <details class="prop" id="profile-settings">
         <summary>Profil et famille <svg class="i"><use href="#i-plus"/></svg></summary>
@@ -1260,10 +1274,10 @@ const asks = {
   0: '<h2>Accueil validé</h2><span>Logo B, dock en verre, clair par défaut : retenus.</span>',
   1: '<h2>Recherche validée</h2><span>Carte à anneaux, feuille de filtres en verre et carte Assistant indigo : retenues.</span>',
   2: '<h2>Foyer validé</h2><span>Grande carte menthe, catégories défilantes et ajout par feuille de verre : retenus.</span>',
-  3: '<h2>Rappels validés</h2><span>Carte corail, contrôle segmenté, échéances proposées avec confirmation : retenus. Le halo de l’Accueil est devenu des sphères de verre flottantes.</span>',
+  3: '<h2>Rappels validés</h2><span>Carte corail, contrôle segmenté, échéances proposées avec confirmation : retenus.</span>',
   4: '<h2>Assistant validé</h2><span>Bulles indigo/menthe avec sources, saisie flottante et action confirmée : retenus.</span>',
   5: '<h2>Importer validé</h2><span>Zone « Sur cet appareil », étapes avec progression et sources cloud sobres : retenus.</span>',
-  6: '<h2>Vos données validé</h2><span>Donut de couverture, inventaire en liste/galerie, export et suppression confirmée : retenus.</span>',
+  6: '<h2>Vos données</h2><span>Jauge de couverture et inventaire en liste ou en galerie.</span>',
   7: '<h2>À vous de trancher · Paramètres</h2><span>Les réglages sont-ils faciles à retrouver sans les raccourcis métier ? Essayez de changer le thème, puis de revenir à votre écran.</span>',
   9: '<h2>À vous de trancher · Onboarding</h2><span><b>1.</b> Deux parcours après l’accueil : « Créer mon espace » ou « Découvrir avec un exemple » : OK ?</span><span><b>2.</b> Sources : simple intention, rien n’est connecté à ce stade : OK ?</span><span><b>3.</b> Démo : question → preuve → rappel proposé, sans rien créer : OK ?</span>'
 };
@@ -1303,10 +1317,6 @@ document.getElementById('house-circle').addEventListener('click', () => {
 });
 
 /* orbes */
-const hero = document.getElementById('hero');
-hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(), o = hero.querySelector('.orb');
-  o.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5) * -18 + 'px'); o.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5) * -12 + 'px'); });
-hero.addEventListener('pointerleave', () => hero.querySelector('.orb').style.removeProperty('--px'));
 
 /* recherche */
 const DOCS = [
@@ -1627,27 +1637,34 @@ const INV0 = [
   { name: 'Photo terrasse.jpg', type: 'Image', cat: 'Images', cov: 'photo', covLabel: 'Date et annotations', size: '2,4 Mo', date: '27 nov.', tone: 'sky', quote: null },
   { name: 'scan-illisible.pdf', type: 'Document', cat: 'Documents', cov: 'meta', covLabel: 'Métadonnées seules', size: '1,1 Mo', date: '28 nov.', tone: 'lilac', quote: null }
 ];
-let INV = INV0.slice(), invType = 'all', invView = 'list';
+let INV = INV0.slice(), invType = 'all', invView = 'list', invCoverage = '';
 const invEl = document.getElementById('inv');
 const COV = { ok: ['#6fd9ae', 'Texte indexé'], photo: ['#82b8ff', 'Photos (métadonnées)'], meta: ['#ffcd5e', 'Métadonnées seules'] };
 function renderTrust() {
   const counts = { ok: 0, photo: 0, meta: 0 }; INV.forEach(d => counts[d.cov]++);
   const total = INV.length;
-  document.getElementById('dtotal').textContent = total;
+  document.getElementById('dtotal').textContent = invCoverage ? counts[invCoverage] : total;
+  document.getElementById('covlabel').textContent = invCoverage ? COV[invCoverage][1] : 'dans l’inventaire';
   document.getElementById('s-local').textContent = total;
-  let acc = 0, stops = [];
-  Object.entries(counts).forEach(([k, n]) => { const from = acc; acc += total ? n / total * 100 : 0; stops.push(`${COV[k][0]} ${from}% ${acc}%`); });
-  document.getElementById('donut').style.background = total ? `conic-gradient(${stops.join(',')})` : 'color-mix(in srgb,var(--muted) 20%,transparent)';
-  document.getElementById('legend').innerHTML = Object.entries(counts).map(([k, n]) => `<span><i style="background:${COV[k][0]}"></i>${COV[k][1]}<b>${n}</b></span>`).join('');
+  let offset = 0;
+  document.getElementById('coverage').innerHTML = Object.entries(counts).map(([k, n]) => {
+    const share = total ? n / total * 100 : 0, start = offset;
+    offset += share;
+    return `<circle data-segment="${k}" class="${invCoverage && invCoverage !== k ? 'is-muted' : ''}" cx="50" cy="50" r="42" pathLength="100" stroke="${COV[k][0]}" stroke-dasharray="${share} 100" stroke-dashoffset="${-start}"/>`;
+  }).join('');
+  document.getElementById('legend').innerHTML = Object.entries(counts).map(([k, n]) => `<button data-segment="${k}" aria-pressed="${invCoverage === k}"><i style="background:${COV[k][0]}"></i>${COV[k][1]}<b>${n}</b></button>`).join('');
 }
+document.getElementById('legend').closest('.coverage-summary').onclick = e => {
+  const target = e.target.closest('[data-segment]');
+  if (!target) return;
+  setInvType('all', invCoverage === target.dataset.segment ? '' : target.dataset.segment);
+  if (target.tagName === 'BUTTON') document.querySelector(`#legend [data-segment="${target.dataset.segment}"]`).focus();
+};
 function renderInv() {
-  const list = INV.filter(d => invType === 'all' || d.type === invType || d.cat === invType);
+  const list = INV.filter(d => invCoverage ? invCoverage === d.cov : invType === 'all' || d.type === invType || d.cat === invType);
   document.getElementById('invstatus').textContent = list.length + ' fichier' + (list.length > 1 ? 's' : '') + ' affiché' + (list.length > 1 ? 's' : '') + ' sur ' + INV.length;
-  if (invView === 'gallery') {
-    const photos = INV.filter(d => d.cat === 'Images');
-    invEl.innerHTML = photos.length
-      ? `<div class="gal">${photos.map((d, i) => `<button class="tilephoto" data-i="${INV.indexOf(d)}" aria-label="Voir le détail de ${esc(d.name)}"><span>${esc(d.name)}</span></button>`).join('')}</div><p class="note">Photos : métadonnées et annotations saisies, sans reconnaissance visuelle. Aucun aperçu n’est créé sans votre choix.</p>`
-      : `<div class="empty"><span class="bub"><svg class="i" style="width:30px;height:30px"><use href="#i-file"/></svg></span><b>Aucune photo pour le moment</b><p>Ajoutez des photos depuis Importer pour les retrouver ici.</p></div>`;
+  if (invView === 'gallery' && list.length) {
+    invEl.innerHTML = `<div class="gal">${list.map(d => `<button class="tilephoto" data-i="${INV.indexOf(d)}" aria-label="Voir le détail de ${esc(d.name)}"><span>${esc(d.name)}</span></button>`).join('')}</div>`;
     return;
   }
   if (!list.length) { invEl.innerHTML = INV.length
@@ -1658,7 +1675,7 @@ function renderInv() {
     return; }
   invEl.innerHTML = list.map((d, i) => `<button class="invrow" style="animation-delay:${i * 50}ms" data-i="${INV.indexOf(d)}"><span class="ic ${d.tone}"><svg class="i"><use href="#i-file"/></svg></span><div><b>${esc(d.name)}</b><span class="tags"><span>${d.type}</span><span class="t-${d.cov}">${d.covLabel}</span></span><small>${d.size} · importé le ${d.date}</small></div><svg class="i"><use href="#i-go"/></svg></button>`).join('');
 }
-function setInvType(t) { invType = t; document.querySelectorAll('#invcats .fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t))); renderInv(); }
+function setInvType(t, coverage = '') { invType = t; invCoverage = coverage; document.querySelectorAll('#invcats .fchip').forEach(b => b.setAttribute('aria-pressed', String(!coverage && b.dataset.t === t))); renderTrust(); renderInv(); }
 document.querySelectorAll('#invcats .fchip').forEach(b => b.addEventListener('click', () => setInvType(b.dataset.t)));
 document.querySelectorAll('#viewseg [data-v]').forEach(b => b.addEventListener('click', () => { invView = b.dataset.v; document.querySelectorAll('#viewseg [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); document.getElementById('viewseg').style.setProperty('--s', invView === 'gallery' ? 1 : 0); renderInv(); }));
 invEl.addEventListener('click', e => {

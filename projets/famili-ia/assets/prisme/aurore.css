@@ -128,7 +128,7 @@
 .home-aurore .section { align-items: center; margin-block: 10px 4px; }
 .home-aurore .section h2 { margin: 0; font: inherit; }
 .home-aurore .seelink { min-height: 44px; }
-.home-caption { max-width: 78%; margin-top: 40px; overflow-wrap: anywhere; }
+.home-caption { overflow-wrap: anywhere; }
 .home-caption strong { display: block; font: 780 32px/1 system-ui,sans-serif; letter-spacing: -.07em; }
 .home-caption [data-home-summary] { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--on-pastel-soft); }
 .home-file-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -169,10 +169,9 @@
 #view-recherche .field input::placeholder { color: var(--muted); opacity: 1; }
 #view-recherche #search-dictation { min-width: 44px; }
 #view-recherche #search-dictation[aria-pressed=true] { outline: 2px solid var(--iris); }
-#view-recherche .mobile-search-options > summary, .search-extra-filters summary {
+#view-recherche .search-extra-filters summary {
   display: list-item; width: fit-content; min-height: 44px; padding-block: .7rem; color: var(--au-muted); cursor: pointer;
 }
-#view-recherche .mobile-search-options:has(input:checked) summary::after { content: " · Qwen activé"; }
 #view-recherche .search-workspace { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
 .search-results-column { min-width: 0; }
 #search-filters-panel { padding: 1rem; border-radius: 24px; background: var(--au-glass); color: var(--au-ink); border: 1px solid var(--au-line); box-shadow: var(--au-shadow); }
@@ -217,7 +216,6 @@
 #view-maison { width: 100%; max-width: 65rem; margin-inline: auto; }
 #view-maison .house img { max-width: 26rem; object-fit: contain; }
 #view-maison .house-copy { max-width: 62%; overflow-wrap: anywhere; }
-#view-maison .house-copy > span:not([hidden]) { display: block; }
 #view-maison .house-carnet { min-width: 0; }
 #view-maison .cats { margin-inline: 0; padding-inline: 4px; mask: none; }
 #view-maison .section h2 { font: inherit; margin: 0; }
@@ -333,19 +331,19 @@
 #view-vos-donnees .section h2 { font: inherit; margin: 0; }
 #view-vos-donnees .viewseg:has([data-inventory-layout=gallery][aria-pressed=true]) { --s: 1; }
 #view-vos-donnees .viewseg button { min-height: 44px; }
-#view-vos-donnees .data-file-row { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--stroke); border-radius: 22px; background: var(--glass); }
-#view-vos-donnees .data-file-name { color: var(--ink); }
-#view-vos-donnees .data-badge--index::before { content: none; }
-#view-vos-donnees .data-index-text { background: var(--mint); color: var(--on-pastel); }
-#view-vos-donnees .data-index-metadata { background: var(--butter); color: var(--on-pastel); }
-#view-vos-donnees .data-list--gallery .data-file-row { grid-column: auto; display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
-#view-vos-donnees .data-list--gallery .data-file-info { flex-direction: column; }
-#view-vos-donnees .data-list--gallery .data-file-size { padding-left: 0; }
-#view-vos-donnees .data-list--gallery .data-file-actions { flex-wrap: wrap; }
+#view-vos-donnees .inventory-card { min-width: 0; margin-bottom: 10px; }
+#view-vos-donnees .invrow { margin: 0; text-align: start; color: var(--ink); }
+#view-vos-donnees .inventory-details { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+#view-vos-donnees .inventory-card .ic { flex: none; }
+#view-vos-donnees .invrow > .i { flex: none; }
+#view-vos-donnees .data-list--gallery .invrow { height: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+#view-vos-donnees .data-list--gallery .inventory-card { display: flex; flex-direction: column; }
+#view-vos-donnees .data-list--gallery .invrow > .i { align-self: flex-end; }
+#view-vos-donnees .data-list--gallery .data-gallery-thumb { border-radius: 14px; }
 #view-vos-donnees .srcdet .data-summary { display: grid; grid-template-columns: minmax(0,1fr); margin: 0; padding: 0; }
 #view-vos-donnees .srcdet .data-stat-card { display: block; grid-area: auto; padding: 0; background: transparent; border: 0; }
 #view-vos-donnees .srcdet .data-stat-card h3 { font: inherit; color: inherit; margin: 0; }
-#view-vos-donnees :is(.panel2,.danger) { margin-top: 12px; }
+#settings-data :is(.panel2,.danger) { margin-top: 12px; }
 #view-vos-donnees #data-trust-status,#view-vos-donnees #data-inventory-status { font-size: 13px; }
 [data-aurore=dark] #alert-preferences-dialog { color-scheme: dark; }
 @media (max-width:1024px) {

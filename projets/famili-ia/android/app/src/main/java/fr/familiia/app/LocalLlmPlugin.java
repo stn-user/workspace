@@ -1,0 +1,139 @@
+package fr.familiia.app;
+
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.SystemClock;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Qwen3 local sur Android : téléchargement du modèle en Wi-Fi et génération par llama.cpp. Les
+ * questions et extraits ne quittent jamais l'appareil ; le plugin n'ouvre aucune connexion pour eux.
+ */
+@CapacitorPlugin(name = "LocalLlm")
+public class LocalLlmPlugin extends Plugin {
+    private static final int CONTEXT_SIZE = 4096;
+    private static final int MAX_PROMPT_CHARACTERS = 60_000;
+    private static final int MAX_GENERATED_TOKENS = 1024;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ModelDownloader downloader;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean modelLoaded;
+
+    @Override
+    public void load() {
+        downloader = new ModelDownloader(getContext(), this::publishState);
+        ConnectivityManager manager =
+            (ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+        if (manager != null) {
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
+                    downloader.onNetworkChanged();
+                }
+            };
+            manager.registerDefaultNetworkCallback(networkCallback);
+        }
+    }
+
+    private JSObject snapshot() {
+        JSObject status = new JSObject();
+        status.put("state", downloader.state().id);
+        status.put("model", ModelDownloader.MODEL_NAME);
+        status.put("downloadedBytes", downloader.downloadedBytes());
+        status.put("totalBytes", ModelDownloader.SIZE_BYTES);
+        status.put("message", downloader.message());
+        return status;
+    }
+
+    private void publishState() {
+        notifyListeners("stateChange", snapshot());
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        call.resolve(snapshot());
+    }
+
+    /** Démarre ou reprend le téléchargement ; sans Wi-Fi non limité, le modèle reste en attente. */
+    @PluginMethod
+    public void ensureModel(PluginCall call) {
+        downloader.start();
+        call.resolve(snapshot());
+    }
+
+    @PluginMethod
+    public void generate(PluginCall call) {
+        final String prompt = call.getString("prompt", "");
+        final String grammar = call.getString("grammar", "");
+        final int maxTokens = call.getInt("maxTokens", 512);
+        final float temperature = call.getFloat("temperature", 0.2f);
+        final float topP = call.getFloat("topP", 0.9f);
+        final int seed = call.getInt("seed", 42);
+        if (prompt.isEmpty() || prompt.length() > MAX_PROMPT_CHARACTERS || maxTokens < 1
+                || maxTokens > MAX_GENERATED_TOKENS) {
+            call.reject("Demande de génération invalide.", "INVALID_REQUEST");
+            return;
+        }
+        if (downloader.state() != ModelDownloader.State.READY) {
+            call.reject("Le modèle Qwen3 mobile n'est pas prêt.", "MODEL_NOT_READY");
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                long started = SystemClock.elapsedRealtime();
+                if (!modelLoaded) {
+                    int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1));
+                    modelLoaded = LocalLlmNative.load(downloader.modelFile().getAbsolutePath(), CONTEXT_SIZE, threads);
+                }
+                byte[] output = LocalLlmNative.generate(prompt, grammar, maxTokens, temperature, topP, seed);
+                JSObject result = new JSObject();
+                result.put("text", new String(output, StandardCharsets.UTF_8));
+                result.put("durationMs", SystemClock.elapsedRealtime() - started);
+                call.resolve(result);
+            } catch (CancellationException error) {
+                call.reject("Génération annulée.", "CANCELLED");
+            } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
+                call.reject("Qwen3 mobile n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
+            } catch (IllegalArgumentException error) {
+                call.reject(error.getMessage(), "INVALID_REQUEST");
+            } catch (Exception error) {
+                call.reject(error.getMessage() == null ? "Génération impossible." : error.getMessage(), "GENERATION_FAILED");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        LocalLlmNative.cancel();
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        downloader.stop();
+        ConnectivityManager manager =
+            (ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+        if (manager != null && networkCallback != null) manager.unregisterNetworkCallback(networkCallback);
+        executor.execute(() -> {
+            try {
+                LocalLlmNative.release();
+            } catch (UnsatisfiedLinkError | NoClassDefFoundError ignored) {
+                // La bibliothèque native n'a jamais été chargée.
+            }
+            modelLoaded = false;
+        });
+        executor.shutdown();
+    }
+}

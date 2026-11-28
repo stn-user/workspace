@@ -5,7 +5,7 @@ import { createOnboarding } from "./onboarding.js";
 import { GoogleDriveClient, prepareDriveDocumentForIndex } from "./google-drive.js";
 import { GoogleDriveSource } from "./google-drive-source.js";
 import { countInventorySources, filterInventoryDocuments, filterSearchResultsByChips, getInventoryAccountRef, getInventoryIndexStatus, getInventorySource, getInventoryTypeKey, isInventoryDocumentType, mergeInventoryDocuments } from "./data-inventory.js";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { GoogleNativeAuth } from "./google-native-auth.js";
@@ -36,8 +36,9 @@ import {
   isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
 import {
-  generateLocalQwenAnswer, LocalQwenError, LOCAL_QWEN_LIMITS
+  generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS
 } from "./assistant-local-qwen.js";
+import { createAndroidQwenEngine, describeAndroidQwenState } from "./local-qwen-android.js";
 import { assertDocumentAlertSource, matchesDocumentAlertIdentity, prepareDocumentAlertAction } from "./document-alert-action.js";
 import { createSourceRunStatus, describeSources, sourceRunStatusId } from "./source-status.js";
 import { loadSourceRunStatuses, saveSourceRunStatus } from "./source-status-storage.js";
@@ -506,6 +507,75 @@ function synchronizeStoredPhotoDocuments() {
 const experimentalIndex = new IndexSession();
 const assistantResponseContexts = new Map();
 let assistantQwenRequest = null;
+
+// Qwen3 : Ollama sur PC, llama.cpp embarqué dans l'application Android ; iOS et les navigateurs mobiles n'ont pas de moteur.
+const isNativeAndroid = isNativePlatform && Capacitor.getPlatform() === "android";
+const androidQwen = isNativeAndroid ? createAndroidQwenEngine(registerPlugin("LocalLlm")) : null;
+const localQwenPlace = isNativeAndroid ? "cet appareil" : "ce PC";
+let androidQwenStatus = null;
+
+function canUseLocalQwen() {
+  if (isNativeAndroid) return true;
+  const mobileBrowser = navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return !isNativePlatform && !mobileBrowser;
+}
+let localQwenState = canUseLocalQwen() ? "checking" : "unsupported";
+let localQwenCheck = null;
+const localQwenBadgeLabels = {
+  checking: "Qwen3 local · vérification…",
+  ready: "Qwen3 local · prêt",
+  "model-missing": "Qwen3 introuvable · règles locales",
+  unreachable: "Ollama non démarré · règles locales",
+  unsupported: "Qwen3 : non disponible sur mobile"
+};
+
+function generateQwenAnswer(input) {
+  return generateLocalQwenAnswer(input, androidQwen ? { requestRawOutput: androidQwen.requestRawOutput } : undefined);
+}
+
+function renderLocalQwenBadge() {
+  const badge = document.querySelector("#assistant-qwen-badge");
+  if (!badge) return;
+  badge.textContent = androidQwen && androidQwenStatus
+    ? describeAndroidQwenState(androidQwenStatus)
+    : localQwenBadgeLabels[localQwenState] ?? localQwenBadgeLabels.checking;
+}
+
+function applyAndroidQwenStatus(status) {
+  androidQwenStatus = status;
+  localQwenState = status.state;
+  renderLocalQwenBadge();
+}
+
+function refreshLocalQwenAvailability() {
+  if (!canUseLocalQwen()) {
+    localQwenState = "unsupported";
+    renderLocalQwenBadge();
+    return Promise.resolve(localQwenState);
+  }
+  if (androidQwen) {
+    androidQwenUnsubscribe ??= androidQwen.onStateChange(applyAndroidQwenStatus);
+    // Lance ou reprend le téléchargement du modèle ; sans Wi-Fi non limité, il attend.
+    localQwenCheck ??= androidQwen.ensureModel().then((status) => {
+      applyAndroidQwenStatus(status);
+      return status.state;
+    }).catch((error) => {
+      console.error("Le moteur Qwen3 mobile est indisponible :", error);
+      applyAndroidQwenStatus({ state: "error", percent: 0, message: "Le moteur Qwen3 mobile est indisponible." });
+      return "error";
+    }).finally(() => { localQwenCheck = null; });
+    return localQwenCheck;
+  }
+  localQwenCheck ??= checkLocalQwenAvailability().then((state) => {
+    localQwenState = state;
+    renderLocalQwenBadge();
+    return state;
+  }).finally(() => { localQwenCheck = null; });
+  return localQwenCheck;
+}
+let androidQwenUnsubscribe = null;
 const invalidContentProvenance = new WeakSet();
 let driveSelectionGeneration = 0;
 let driveSelectionSettled = null;
@@ -533,8 +603,6 @@ const experimentalIndexPerson = document.querySelector("#experimental-index-pers
 const experimentalIndexPlace = document.querySelector("#experimental-index-place");
 const experimentalIndexStatus = document.querySelector("#experimental-index-status");
 const experimentalIndexResults = document.querySelector("#experimental-index-results");
-const searchQwenToggle = document.querySelector("#search-use-qwen");
-const searchQwenDisclosure = document.querySelector("#search-qwen-disclosure");
 const searchQwenPanel = document.querySelector("#search-qwen-panel");
 const searchQwenStatus = document.querySelector("#search-qwen-status");
 const searchQwenAnswer = document.querySelector("#search-qwen-answer");
@@ -1092,7 +1160,7 @@ experimentalIndexForm.addEventListener("submit", (event) => {
   clearLocalQwenSearchResponse();
   experimentalQuery = experimentalIndexQuery.value;
   refreshExperimentalIndex();
-  if (searchQwenToggle?.checked) void runLocalQwenSearchAnswer(experimentalQuery);
+  if (canUseLocalQwen()) void runLocalQwenSearchAnswer(experimentalQuery);
 });
 experimentalIndexForm.addEventListener("change", () => {
   abortSearchQwenRequest();
@@ -2994,6 +3062,7 @@ function initializeViewWithParams(viewName, params) {
 
     case 'assistant':
       refreshAssistantContext();
+      void refreshLocalQwenAvailability();
       break;
 
     case 'alertes':
@@ -3025,6 +3094,7 @@ function initializeViewWithParams(viewName, params) {
 
 /** Met à jour le nombre de rappels à traiter dans les accès de navigation. */
 function renderPlusView(params = {}) {
+  initDataManagement();
   const user = getCurrentUser();
   const profileDescription = document.querySelector('#settings-profile-description');
   if (profileDescription) {
@@ -4407,21 +4477,6 @@ function initHouseView(params = {}) {
     document.querySelector('[data-house-category="tout"]').focus();
   };
 
-  // Synchroniser l'adresse, le code postal et la ville avec l'état global de l'utilisateur
-  const user = getCurrentUser();
-  const displayAddress = document.querySelector('#display-address');
-  const displayCity = document.querySelector('#display-city');
-
-  if (displayAddress) {
-    displayAddress.textContent = user.address || '';
-    displayAddress.hidden = !user.address;
-  }
-  if (displayCity) {
-    const postal = user.postalCode || '';
-    const city = user.city || '';
-    displayCity.textContent = `${postal} ${city}`.trim();
-    displayCity.hidden = !displayCity.textContent;
-  }
 }
 
 function initCoverPhotoDialog() {
@@ -5042,7 +5097,7 @@ initHouseView();
 initFamilyView();
 initProfileHandlers();
 initImportView();
-initLocalQwenSearch();
+void refreshLocalQwenAvailability();
 initAssistantView();
 
 function renderInventorySourceStatus() {
@@ -5065,36 +5120,6 @@ function renderInventorySourceStatus() {
 }
 
 
-function createInventoryGalleryTile(doc) {
-  const label = doc.name || doc.originalName || 'Photo sans nom';
-  const tile = document.createElement('button');
-  tile.type = 'button';
-  tile.className = 'data-gallery-tile';
-  tile.dataset.documentId = doc.id;
-  tile.setAttribute('aria-label', `Voir le détail de ${label}`);
-  const thumbnailDataUrl = getPhotoThumbnailDataUrl(doc.photoThumbnail);
-  if (thumbnailDataUrl) {
-    const image = document.createElement('img');
-    image.className = 'data-gallery-thumb';
-    image.alt = '';
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.src = thumbnailDataUrl;
-    tile.append(image);
-  } else {
-    const placeholder = document.createElement('span');
-    placeholder.className = 'data-gallery-thumb data-gallery-thumb--empty';
-    placeholder.textContent = 'Sans aperçu';
-    tile.append(placeholder);
-  }
-  const name = document.createElement('span');
-  name.className = 'data-gallery-name';
-  name.textContent = label;
-  tile.append(name);
-  tile.addEventListener('click', () => openDocumentPreview(doc));
-  return tile;
-}
-
 /**
  * Render data inventory for Vos données view
  * @param {Object} filters - Optional filters: { type, category }
@@ -5104,28 +5129,43 @@ function inventoryCoverageKey(doc) {
   return isPhotoDocument(doc) ? 'photo' : getInventoryIndexStatus(doc);
 }
 
-function renderInventoryCoverage(docs) {
+function renderInventoryCoverage(docs, selected) {
   const counts = { text: 0, photo: 0, metadata: 0, demo: 0 };
   for (const doc of docs) counts[inventoryCoverageKey(doc)]++;
   const legend = document.querySelector('#inventory-legend');
-  legend.replaceChildren();
-  const stops = [];
-  let end = 0;
+  document.querySelector('#summary-total').textContent = String(selected ? counts[selected] : docs.length);
+  document.querySelector('#coverage-label').textContent = selected ? inventoryCoverage[selected].label : 'dans l’inventaire';
+  const meter = document.querySelector('#inventory-meter');
+  let start = 0;
   for (const [key, { label, color }] of Object.entries(inventoryCoverage)) {
-    if (key === 'demo' && !counts.demo) continue;
-    const row = addTextElement(legend, 'span', '', label);
-    const swatch = document.createElement('i');
-    swatch.style.backgroundColor = color;
-    row.prepend(swatch);
-    addTextElement(row, 'b', '', String(counts[key]));
-    if (counts[key]) {
-      const start = end;
-      end += counts[key] / docs.length * 100;
-      stops.push(`${color} ${start}% ${end}%`);
+    let segment = meter.querySelector(`[data-segment="${key}"]`);
+    if (!segment) {
+      segment = meter.querySelector('.track').cloneNode(false);
+      segment.removeAttribute('class');
+      segment.dataset.segment = key;
+      segment.setAttribute('pathLength', '100');
+      segment.setAttribute('stroke', color);
+      meter.append(segment);
     }
+    const share = docs.length ? counts[key] / docs.length * 100 : 0;
+    segment.setAttribute('stroke-dasharray', `${share} 100`);
+    segment.setAttribute('stroke-dashoffset', String(-start));
+    segment.classList.toggle('is-muted', Boolean(selected && key !== selected));
+    start += share;
+    let button = legend.querySelector(`[data-segment="${key}"]`);
+    if (!button) {
+      button = addTextElement(legend, 'button', '', label);
+      button.type = 'button';
+      button.dataset.segment = key;
+      const swatch = document.createElement('i');
+      swatch.style.backgroundColor = color;
+      button.prepend(swatch);
+      addTextElement(button, 'b', '', '');
+    }
+    button.hidden = key === 'demo' && !counts.demo && selected !== key;
+    button.setAttribute('aria-pressed', String(selected === key));
+    button.querySelector('b').textContent = String(counts[key]);
   }
-  document.querySelector('#inventory-donut').style.background = stops.length
-    ? `conic-gradient(${stops.join(',')})` : 'var(--stroke)';
 }
 
 function renderDataInventory(filters = {}) {
@@ -5135,8 +5175,8 @@ function renderDataInventory(filters = {}) {
   const demoFallback = uploadedDocuments.length === 0 ? documents : [];
   const allDocuments = mergeInventoryDocuments(demoFallback, uploadedDocuments);
   const counts = countInventorySources(allDocuments);
-  renderInventoryCoverage(allDocuments);
-  document.querySelector('#summary-total').textContent = String(counts.total);
+  const coverage = Object.hasOwn(inventoryCoverage, filters.coverage) ? filters.coverage : null;
+  renderInventoryCoverage(allDocuments, coverage);
   document.querySelector('#summary-local').textContent = String(counts.local);
   document.querySelector('#summary-drive').textContent = String(counts.drive);
   document.querySelector('#summary-onedrive').textContent = String(counts.onedrive);
@@ -5150,7 +5190,8 @@ function renderDataInventory(filters = {}) {
       : 'Ajoutez votre premier fichier pour le retrouver ici.';
   renderInventorySourceStatus();
 
-  const docs = filterInventoryDocuments(allDocuments, filters);
+  const docs = coverage ? allDocuments.filter(doc => inventoryCoverageKey(doc) === coverage)
+    : filterInventoryDocuments(allDocuments, filters);
   document.querySelector('#data-inventory-status').textContent =
     `${docs.length} fichier${docs.length > 1 ? 's' : ''} affiché${docs.length > 1 ? 's' : ''} sur ${counts.total}`;
 
@@ -5196,10 +5237,6 @@ function renderDataInventory(filters = {}) {
 
   dataList.replaceChildren();
   docs.slice(0, inventoryVisibleCount).forEach((doc) => {
-    if (gallery && isPhotoDocument(doc)) {
-      dataList.append(createInventoryGalleryTile(doc));
-      return;
-    }
     const source = getInventorySource(doc);
     const sourceText = source === 'dropbox'
       ? `Dropbox · compte …${doc.dropboxAccountFingerprint?.slice(0, 16) || "inconnu"}`
@@ -5211,46 +5248,59 @@ function renderDataInventory(filters = {}) {
         ? doc.sourceDir && Capacitor.isNativePlatform() ? 'Stockage local' : 'Fichier local'
         : doc.driveDemo ? 'Drive simulé' : 'Démonstration';
     const row = document.createElement('div');
-    row.className = 'data-file-row';
+    row.className = 'inventory-card';
     row.dataset.documentId = doc.id;
 
-    const info = document.createElement('div');
-    info.className = 'data-file-info';
+    const info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'invrow';
+    const isPhoto = isPhotoDocument(doc);
+    const label = doc.name || doc.originalName || 'Fichier sans nom';
+    info.setAttribute('aria-label', `${isPhoto ? 'Voir le détail de' : 'Consulter'} ${label}`);
+    info.addEventListener('click', () => openDocumentPreview(doc));
     const icon = document.createElement('span');
-    icon.className = 'ui-icon data-file-icon';
+    const type = getInventoryTypeKey(doc);
+    icon.className = `ic ${isPhoto ? 'mint' : type === 'contrat' ? 'peach' : type === 'facture' ? 'butter' : 'lilac'}`;
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>';
+    icon.append(auroreIcon('file'));
+    const thumbnail = gallery && isPhoto && getPhotoThumbnailDataUrl(doc.photoThumbnail);
+    if (thumbnail) {
+      const image = document.createElement('img');
+      image.className = 'data-gallery-thumb';
+      image.alt = '';
+      image.loading = 'lazy';
+      image.src = thumbnail;
+      info.append(image);
+    } else {
+      info.append(icon);
+    }
 
-    const details = document.createElement('div');
-    details.className = 'data-file-details';
-    const name = document.createElement('div');
-    name.className = 'data-file-name';
-    name.textContent = doc.name;
-    const meta = document.createElement('div');
-    meta.className = 'data-file-meta';
+    const details = document.createElement('span');
+    details.className = 'inventory-details';
+    const name = document.createElement('b');
+    name.textContent = label;
+    const meta = document.createElement('span');
+    meta.className = 'tags';
     const typeBadge = document.createElement('span');
-    typeBadge.className = `data-badge data-badge--type data-type-${getInventoryTypeKey(doc)}`;
     typeBadge.textContent = doc.type || 'Document';
     const sourceBadge = document.createElement('span');
-    sourceBadge.className = `data-badge data-badge--source data-source-${source}`;
     sourceBadge.textContent = sourceText;
     const indexStatus = inventoryCoverageKey(doc);
     const indexBadge = document.createElement('span');
-    indexBadge.className = `data-badge data-badge--index data-index-${indexStatus}`;
+    indexBadge.className = indexStatus === 'text' ? 't-ok' : indexStatus === 'metadata' ? 't-meta' : '';
     indexBadge.textContent = inventoryCoverage[indexStatus].label;
-    const date = document.createElement('span');
-    date.className = 'data-file-date';
-    date.textContent = doc.date || 'Date non renseignée';
-    meta.append(typeBadge, sourceBadge, indexBadge, date);
-    if (isPhotoDocument(doc)) {
+    const date = document.createElement('small');
+    date.textContent = [Number.isFinite(doc.size) ? `${Math.ceil(doc.size / 1024)} Ko` : '', doc.date || 'Date non renseignée'].filter(Boolean).join(' · ');
+    meta.append(typeBadge, sourceBadge, indexBadge);
+    details.append(name, meta, date);
+    if (isPhoto) {
       const currentAnnotations = doc.photoAnnotations;
       const memberIds = Array.isArray(currentAnnotations?.personIds) ? currentAnnotations.personIds : [];
       const eventTags = Array.isArray(currentAnnotations?.eventTags) ? currentAnnotations.eventTags : [];
       const memberNames = getFamilyMembers()
         .filter(member => memberIds.includes(member.id))
         .map(member => member.name);
-      const annotationSummary = document.createElement('p');
-      annotationSummary.className = 'data-file-annotations';
+      const annotationSummary = document.createElement('small');
       annotationSummary.textContent = [
         memberNames.length ? `Membres : ${memberNames.join(', ')}` : '',
         eventTags.length ? `Événements : ${eventTags.join(', ')}` : '',
@@ -5258,28 +5308,10 @@ function renderDataInventory(filters = {}) {
           ? `Lieu : ${currentAnnotations.placeLabel}`
           : ''
       ].filter(Boolean).join(' · ') || 'Aucune association manuelle';
-      details.append(name, meta, annotationSummary);
-    } else {
-      details.append(name, meta);
+      details.append(annotationSummary);
     }
-    info.append(icon, details);
-
-    const size = document.createElement('div');
-    size.className = 'data-file-size';
-    size.textContent = doc.content ? `${Math.round(doc.content.length / 1024)} Ko` : '—';
-
-    const actions = document.createElement('div');
-    actions.className = 'data-file-actions';
-    const isPhoto = isPhotoDocument(doc);
-    const previewButton = document.createElement('button');
-    previewButton.className = 'ui-button ui-button--secondary data-file-open';
-    previewButton.type = 'button';
-    previewButton.textContent = isPhoto ? 'Détail' : 'Aperçu';
-    previewButton.setAttribute('aria-label', isPhoto ? `Voir le détail de ${doc.name}` : `Consulter ${doc.name}`);
-    previewButton.addEventListener('click', () => {
-      openDocumentPreview(doc);
-    });
-    actions.append(previewButton);
+    info.append(details, auroreIcon('go'));
+    row.append(info);
 
     if (isPhoto) {
       const associateButton = document.createElement('button');
@@ -5296,9 +5328,8 @@ function renderDataInventory(filters = {}) {
           showDemoNotice(error.message);
         }
       });
-      actions.prepend(associateButton);
+      row.append(associateButton);
     }
-    row.append(info, size, actions);
     dataList.append(row);
   });
 }
@@ -5793,14 +5824,16 @@ function initDataView(filters = {}) {
         renderDataInventory(inventoryFilters);
         return;
       }
-      const chip = event.target.closest('[data-filter-type], [data-filter-category], [data-filter-clear]');
+      const chip = event.target.closest('[data-filter-type], [data-filter-category], [data-filter-clear], [data-segment]');
       if (!chip) return;
 
       // Un seul filtre actif à la fois : un type et une catégorie combinés donnaient souvent une liste vide.
       const nextFilters = {};
       const { params: currentFilters } = parseHash();
 
-      if (chip.dataset.filterType && chip.dataset.filterType !== 'document') {
+      if (chip.dataset.segment) {
+        if (chip.dataset.segment !== currentFilters.coverage) nextFilters.coverage = chip.dataset.segment;
+      } else if (chip.dataset.filterType && chip.dataset.filterType !== 'document') {
         nextFilters.type = chip.dataset.filterType;
       } else if (chip.dataset.filterCategory) {
         const selectedCategory = chip.dataset.filterCategory;
@@ -5823,7 +5856,7 @@ function initDataView(filters = {}) {
   dataView?.querySelectorAll('[data-filter-type]').forEach((chip) => {
     const chipType = chip.dataset.filterType.toLocaleLowerCase('fr');
     const selected = chipType === 'document'
-      ? (!selectedType || selectedType === 'document') && !currentFilters.category
+      ? (!selectedType || selectedType === 'document') && !currentFilters.category && !Object.hasOwn(inventoryCoverage, filters.coverage)
       : selectedType === chipType || (legacyDocumentType && selectedCategory === chipType);
     chip.classList.toggle('is-selected', selected);
     chip.setAttribute('aria-pressed', String(selected));
@@ -5834,8 +5867,12 @@ function initDataView(filters = {}) {
     chip.setAttribute('aria-pressed', String(selected));
   });
 
-  if (dataView?.dataset.actionsInitialized) return;
-  if (dataView) dataView.dataset.actionsInitialized = 'true';
+}
+
+function initDataManagement() {
+  const settings = document.querySelector('#settings-data');
+  if (settings.dataset.actionsInitialized) return;
+  settings.dataset.actionsInitialized = 'true';
 
   const exportBtn = document.querySelector('#export-all-data');
   if (exportBtn) {
@@ -6051,21 +6088,9 @@ function abortSearchQwenRequest() {
   searchQwenRequest?.controller.abort();
 }
 
-function initLocalQwenSearch() {
-  if (!searchQwenToggle || !searchQwenDisclosure) return;
-  const isMobileBrowser = navigator.userAgentData?.mobile === true ||
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!isNativePlatform && !isMobileBrowser) return;
-  searchQwenToggle.disabled = true;
-  searchQwenDisclosure.textContent = isNativePlatform
-    ? "Qwen local est disponible uniquement dans le navigateur sur PC ; il n’est pas raccordé à l’application mobile."
-    : "Qwen local est disponible uniquement dans le navigateur sur PC ; il n’est pas disponible dans un navigateur mobile.";
-}
-
 function renderLocalQwenSearchAnswer(evidence, generated) {
   const statusLabels = {
-    answered: "Réponse expérimentale Qwen · vérifiez les extraits avant toute décision.",
+    answered: "Réponse Qwen3 locale · citations contrôlées mot à mot ; relisez les extraits avant toute décision.",
     abstained: "Les extraits vérifiés sélectionnés ne suffisent pas à répondre.",
     clarification: "Précisez le document ou le sujet recherché, puis relancez la recherche.",
     conflict: "Des extraits vérifiés se contredisent ; vérifiez les sources avant toute décision."
@@ -6090,38 +6115,20 @@ function renderLocalQwenSearchAnswer(evidence, generated) {
 
 async function runLocalQwenSearchAnswer(question) {
   const query = question.trim();
-  searchQwenPanel.hidden = false;
-  const isMobileBrowser = navigator.userAgentData?.mobile === true ||
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (isNativePlatform || isMobileBrowser) {
-    searchQwenStatus.textContent = "Qwen local n’a pas été appelé : cette fonction est disponible uniquement dans le navigateur sur PC.";
-    return;
-  }
-  if (!query) {
-    searchQwenStatus.textContent = "Qwen local n’a pas été appelé : saisissez une recherche textuelle.";
-    return;
-  }
+  // Les résultats locaux restent la réponse de base : le panneau Qwen n'apparaît que s'il apporte une information.
+  const showStatus = (message) => {
+    searchQwenPanel.hidden = false;
+    searchQwenStatus.textContent = message;
+  };
+  if (!canUseLocalQwen() || !query) return;
   if (Array.from(query).length > LOCAL_QWEN_LIMITS.questionCharacters) {
-    searchQwenStatus.textContent = `Qwen local n’a pas été appelé : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Les résultats locaux restent affichés.`;
+    showStatus(`Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Les résultats locaux restent affichés.`);
     return;
   }
   const request = getUnifiedIndexSearchRequest(query);
-  if (request.kind === "clarification" || request.profileMismatch) {
-    searchQwenStatus.textContent = request.profileMismatch
-      ? "Qwen local n’a pas été appelé : vérifiez le profil ou reformulez la recherche."
-      : getPhotoQueryClarification(request.clarificationReason);
-    return;
-  }
-  if (!request.query.trim()) {
-    searchQwenStatus.textContent = "Qwen local n’a pas été appelé : cette recherche ne fournit aucun extrait textuel à vérifier.";
-    return;
-  }
+  if (request.kind === "clarification" || request.profileMismatch || !request.query.trim()) return;
   const filters = mergeUnifiedIndexFilters(request.filters, getExperimentalIndexFilters());
-  if (!filters) {
-    searchQwenStatus.textContent = "Qwen local n’a pas été appelé : les filtres choisis et interprétés se contredisent.";
-    return;
-  }
+  if (!filters) return;
   const context = prepareAssistantContext({
     session: experimentalIndex,
     question: request.query,
@@ -6141,37 +6148,42 @@ async function runLocalQwenSearchAnswer(question) {
   const response = { ...buildSearchResponse(context.matches), matches: context.matches, context };
   const evidence = prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
   if (!evidence.length) {
-    searchQwenStatus.textContent = context.status === "clarification" || context.matches.some(match => match.ambiguous)
-      ? "Qwen local n’a pas été appelé : plusieurs sources ou sujets exigent une précision."
-      : "Qwen local n’a pas été appelé : aucun extrait textuel vérifié et admissible ne correspond à cette recherche. Les résultats locaux restent affichés.";
+    if (context.status === "clarification" || context.matches.some(match => match.ambiguous)) {
+      showStatus("Qwen3 local n’a pas été sollicité : plusieurs sources ou sujets exigent une précision.");
+    }
+    return;
+  }
+  if (androidQwen && localQwenState !== "ready") {
+    showStatus(`${describeAndroidQwenState(androidQwenStatus)}. Les résultats locaux restent affichés.`);
     return;
   }
   const controller = new AbortController();
   const currentRequest = { controller, context, query };
   searchQwenRequest = currentRequest;
-  searchQwenStatus.textContent = `Qwen local expérimental prépare une réponse à partir de ${evidence.length} extrait(s) vérifié(s) sur ce PC.`;
+  showStatus(`Qwen3 local prépare une réponse à partir de ${evidence.length} extrait(s) vérifié(s) ; seuls la question et ces extraits sont traités sur ${localQwenPlace}.`);
   searchQwenCancelButton.hidden = false;
   try {
-    const generated = await generateLocalQwenAnswer({ question: query, evidence, signal: controller.signal });
-    if (activeView !== "recherche" || !searchQwenToggle.checked ||
+    const generated = await generateQwenAnswer({ question: query, evidence, signal: controller.signal });
+    if (activeView !== "recherche" ||
         searchQwenRequest !== currentRequest || experimentalIndexQuery.value.trim() !== query ||
         !isAssistantContextCurrent(context)) {
       if (activeView === "recherche") {
-        searchQwenStatus.textContent = "La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.";
+        showStatus("La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.");
       }
       return;
     }
     renderLocalQwenSearchAnswer(evidence, generated);
   } catch (error) {
     if (controller.signal.aborted) {
-      searchQwenStatus.textContent = isAssistantContextCurrent(currentRequest.context)
+      showStatus(isAssistantContextCurrent(currentRequest.context)
         ? "Recherche Qwen annulée. Les résultats locaux restent affichés."
-        : "La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.";
+        : "La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.");
     } else {
       console.error("Impossible de préparer la réponse Qwen depuis Recherche :", error);
-      searchQwenStatus.textContent = error instanceof LocalQwenError
-        ? `Qwen local n’a pas répondu : ${error.message}`
-        : "La réponse Qwen n’a pas pu être préparée ; les résultats locaux restent affichés.";
+      void refreshLocalQwenAvailability();
+      showStatus(error instanceof LocalQwenError
+        ? `Qwen3 local n’a pas répondu : ${error.message} Les résultats locaux restent affichés.`
+        : "La réponse Qwen n’a pas pu être préparée ; les résultats locaux restent affichés.");
     }
   } finally {
     if (searchQwenRequest === currentRequest) searchQwenRequest = null;
@@ -6183,15 +6195,9 @@ function initAssistantView() {
   const form = document.querySelector('#assistant-form');
   const input = document.querySelector('#assistant-input');
   const chatContainer = document.querySelector('#assistant-chat');
-  const qwenToggle = document.querySelector('#assistant-use-qwen');
-  const qwenDisclosure = document.querySelector('#assistant-qwen-disclosure');
   const qwenCancelButton = document.querySelector('#assistant-cancel-qwen');
   const submitButton = form?.querySelector('button[type="submit"]');
   const suggestionChips = document.querySelectorAll('.assistant-suggestion-chip');
-  const isMobileBrowser = navigator.userAgentData?.mobile === true ||
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const canUseLocalQwen = !isNativePlatform && !isMobileBrowser;
 
   if (!form || !input || !chatContainer) return;
   const reset = document.querySelector('#assistant-reset');
@@ -6206,19 +6212,8 @@ function initAssistantView() {
     document.querySelector('#assistant-status').textContent = 'Nouvelle conversation.';
     input.focus();
   });
-  const updateBadge = () => {
-    document.querySelector('#assistant-qwen-badge').textContent = !canUseLocalQwen
-      ? 'Qwen : indisponible sur mobile' : qwenToggle.checked ? 'Qwen local demandé' : 'Qwen : désactivé';
-  };
-  updateBadge();
-  qwenToggle.addEventListener('change', updateBadge);
+  renderLocalQwenBadge();
   refreshAssistantContext();
-  if (!canUseLocalQwen && qwenToggle) {
-    qwenToggle.disabled = true;
-    qwenDisclosure.textContent = isNativePlatform
-      ? 'Qwen local est disponible uniquement dans le navigateur sur PC ; il n’est pas raccordé à l’application mobile.'
-      : 'Qwen local est disponible uniquement dans le navigateur sur PC ; il n’est pas disponible dans un navigateur mobile.';
-  }
   qwenCancelButton?.addEventListener('click', abortAssistantQwenRequest);
 
   // Handle suggestion chips
@@ -6248,11 +6243,9 @@ function initAssistantView() {
       refreshAssistantContext();
       let aiResponse = getAssistantResponse(question);
       let statusMessage = 'Réponse affichée dans la conversation.';
-      if (qwenToggle?.checked) {
-        if (!canUseLocalQwen) {
-          statusMessage = 'Qwen local n’a pas été appelé : cette fonction est disponible uniquement sur PC.';
-        } else if (Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters) {
-          statusMessage = `Qwen local n’a pas été appelé : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères.`;
+      if (canUseLocalQwen()) {
+        if (Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters) {
+          statusMessage = `Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Réponse issue des règles locales.`;
         } else {
           const evidence = prepareLocalQwenEvidence(aiResponse, { allowVerifiedExcerpts: true });
           if (!evidence.length) {
@@ -6260,27 +6253,37 @@ function initAssistantView() {
               aiResponse.context?.status === "clarification" ||
               aiResponse.context?.matches?.some(match => match.ambiguous);
             statusMessage = ambiguous
-              ? 'Qwen local n’a pas été appelé : la recherche locale a détecté plusieurs réponses ou sujets possibles.'
+              ? 'Qwen3 local n’a pas été sollicité : la recherche locale a détecté plusieurs réponses ou sujets possibles.'
               : aiResponse.context?.matches?.some(match => typeof match.exactFact === "string" && match.exactFact.trim())
-              ? 'Qwen local n’a pas été appelé : aucun passage vérifié admissible ne peut être envoyé sans transmettre le document complet ou dépasser les limites.'
-              : 'Qwen local n’a pas été appelé : aucun extrait textuel vérifié et pertinent n’a été trouvé.';
+              ? 'Qwen3 local n’a pas été sollicité : aucun passage vérifié admissible ne peut être traité sans transmettre le document complet ni dépasser les limites.'
+              : 'Qwen3 local n’a pas été sollicité : aucun extrait textuel vérifié et pertinent n’a été trouvé.';
+          } else if (androidQwen && localQwenState !== "ready") {
+            statusMessage = `${describeAndroidQwenState(androidQwenStatus)}. Réponse issue des règles locales.`;
           } else {
             isSubmitting = true;
             reset.disabled = true;
             input.disabled = true;
-            qwenToggle.disabled = true;
             if (submitButton) submitButton.disabled = true;
             if (qwenCancelButton) qwenCancelButton.hidden = false;
             qwenController = new AbortController();
             assistantQwenRequest = { controller: qwenController, context: aiResponse.context };
             typing.hidden = false;
-            status.textContent = `Qwen local expérimental en cours : seuls la question et jusqu’à ${LOCAL_QWEN_LIMITS.evidencePassages} extraits vérifiés seront envoyés à Ollama sur ce PC.`;
-            const generated = await generateLocalQwenAnswer({ question, evidence, signal: qwenController.signal });
-            if (!isAssistantContextCurrent(aiResponse.context)) {
-              throw new LocalQwenError('Une source a changé pendant la génération. Relancez la question pour actualiser les preuves.');
+            status.textContent = `Qwen3 local prépare la réponse : seuls la question et jusqu’à ${LOCAL_QWEN_LIMITS.evidencePassages} extraits vérifiés sont traités sur ${localQwenPlace}.`;
+            try {
+              const generated = await generateQwenAnswer({ question, evidence, signal: qwenController.signal });
+              if (!isAssistantContextCurrent(aiResponse.context)) {
+                throw new LocalQwenError('Une source a changé pendant la génération. Relancez la question pour actualiser les preuves.');
+              }
+              aiResponse = withLocalQwenAnswer(aiResponse, evidence, generated);
+              statusMessage = 'Réponse Qwen3 locale affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.';
+            } catch (error) {
+              // Annulation et sources modifiées gardent leur traitement dédié ; une panne du modèle ne bloque pas l'Assistant.
+              if (!(error instanceof LocalQwenError) || qwenController.signal.aborted ||
+                  !isAssistantContextCurrent(aiResponse.context)) throw error;
+              console.error("Qwen3 local indisponible pour l'Assistant :", error);
+              void refreshLocalQwenAvailability();
+              statusMessage = `Qwen3 local n’a pas répondu : ${error.message} Réponse issue des règles locales.`;
             }
-            aiResponse = withLocalQwenAnswer(aiResponse, evidence, generated);
-            statusMessage = 'Réponse expérimentale Qwen affichée. Vérifiez les citations et les passages source avant toute décision.';
           }
         }
       }
@@ -6300,7 +6303,7 @@ function initAssistantView() {
         invalidateAssistantResponses(true);
         console.error("Impossible de préparer la réponse de l'assistant :", error);
         status.textContent = error instanceof LocalQwenError
-          ? `Qwen local n’a pas répondu : ${error.message} Votre question est conservée ; vous pouvez réessayer.`
+          ? `Qwen3 local n’a pas répondu : ${error.message} Votre question est conservée ; vous pouvez réessayer.`
           : 'La réponse n’a pas pu être préparée. Votre question est conservée ; vous pouvez réessayer.';
       }
     } finally {
@@ -6308,7 +6311,6 @@ function initAssistantView() {
       typing.hidden = true;
       reset.disabled = false;
       input.disabled = false;
-      if (qwenToggle && canUseLocalQwen) qwenToggle.disabled = false;
       if (submitButton) submitButton.disabled = false;
       if (qwenCancelButton) qwenCancelButton.hidden = true;
       if (assistantQwenRequest?.controller === qwenController) assistantQwenRequest = null;
@@ -6504,7 +6506,7 @@ function withLocalQwenAnswer(response, evidence, generated) {
     }
   }
   const statusLabels = {
-    answered: "RÉPONSE QWEN LOCALE · EXPÉRIMENTALE",
+    answered: "RÉPONSE QWEN3 LOCALE · CITATIONS CONTRÔLÉES",
     abstained: "QWEN LOCAL · ABSTENTION À VÉRIFIER",
     clarification: "QWEN LOCAL · PRÉCISION DEMANDÉE",
     conflict: "QWEN LOCAL · CONFLIT À VÉRIFIER"

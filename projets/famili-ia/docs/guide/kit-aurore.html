@@ -29,17 +29,19 @@
   <div class="palette"><span style="--sw:var(--lilac)">Lilas</span><span style="--sw:var(--mint)">Menthe</span><span style="--sw:var(--peach)">Pêche</span><span style="--sw:var(--sky)">Ciel</span><span style="--sw:var(--butter)">Beurre</span></div>
   <h2>Motifs par écran</h2>
   <div class="samples">
-    <article><h3>Accueil · carte à la une</h3><div class="sample">
-      <div class="hero"><span class="orb" aria-hidden="true"><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i></span>
+    <article id="kit-accueil"><h3>Accueil · carte à la une</h3><div class="sample">
+      <div class="hero"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../../assets/prisme/prisme-famille.svg#fixe"><img class="hero-family-prism" src="../../assets/prisme/prisme-famille.svg" width="180" height="120" alt=""></picture>
         <span class="chip mono"><i></i>À la une</span><div><h3>Habitation</h3><p>Prochaine échéance · exemple</p></div></div>
-    </div></article>
+    </div>
+    <p><a href="../../assets/prisme/prisme-famille.svg">Voir la famille en grand</a> · Chaque silhouette pastel bouge à son rythme. Le visuel reste fixe si la réduction des animations est activée.</p>
+    </article>
     <article><h3>Recherche · résultat et preuve</h3><div class="sample">
       <div class="res"><svg class="rings" aria-hidden="true"><use href="../../assets/prisme/aurore-icones.svg#i-rings"></use></svg>
         <span class="pill">Contrat</span><h3>Contrat habitation</h3><div class="proof"><q>Échéance : 12 décembre.</q></div>
         <details class="prov"><summary>Provenance</summary><p>Copie locale · exemple fictif</p></details></div>
     </div></article>
     <article><h3>Foyer · carte illustrée</h3><div class="sample">
-      <div class="house"><img src="../../assets/prisme/maison.svg" alt="" width="260" height="210"><span class="chip mono">Carnet de maison</span><div><h2>La maison</h2></div></div>
+      <div class="house"><img src="../../assets/prisme/maison.svg" alt="" width="260" height="210"><span class="chip mono">Carnet de maison</span><div><h2>La maison</h2><small>Retrouvez vos équipements et les fiches de votre famille.</small></div></div>
       <button class="row" type="button" aria-controls="kit-profile"><span class="avs" aria-hidden="true"><i>A</i><i>L</i></span><b>Profil et famille</b><svg class="i" aria-hidden="true"><use href="../../assets/prisme/aurore-icones.svg#i-go"/></svg></button>
     </div></article>
     <article><h3>Rappels · échéance prioritaire</h3><div class="sample">
@@ -54,7 +56,16 @@
       <div class="stepper" aria-label="Étapes de l’import"><div class="step done"><b>1</b>Choisir</div><div class="step active" aria-current="step"><b>2</b>Copier</div><div class="step"><b>3</b>Retrouver</div></div>
     </div></article>
     <article id="kit-data" tabindex="-1"><h3>Vos données · couverture</h3><div class="sample">
-      <div class="trust"><h2>Inventaire local</h2><p class="own">Copies sur cet appareil</p><details class="srcdet"><summary>Sources et limites</summary><p>Une copie présente ne garantit pas l’accès à l’original.</p></details></div>
+      <div class="trust"><h2>Inventaire local · exemple fictif</h2>
+        <span class="orb" aria-hidden="true"><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i></span>
+        <div class="coverage-summary"><div class="coverage-ring"><svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="track" cx="50" cy="50" r="42"/>
+          <circle data-segment="text" cx="50" cy="50" r="42" pathLength="100" stroke="#6fd9ae" stroke-dasharray="50 100"/>
+          <circle data-segment="photo" cx="50" cy="50" r="42" pathLength="100" stroke="#82b8ff" stroke-dasharray="25 100" stroke-dashoffset="-50"/>
+          <circle data-segment="metadata" cx="50" cy="50" r="42" pathLength="100" stroke="#ffcd5e" stroke-dasharray="25 100" stroke-dashoffset="-75"/>
+        </svg><span class="coverage-total"><b>4</b><span>dans l’inventaire</span></span></div>
+        <div class="legend"><button data-segment="text" aria-pressed="false"><i style="background:#6fd9ae"></i><span>Texte disponible</span><b>2</b></button><button data-segment="photo" aria-pressed="false"><i style="background:#82b8ff"></i><span>Photos (métadonnées)</span><b>1</b></button><button data-segment="metadata" aria-pressed="false"><i style="background:#ffcd5e"></i><span>Métadonnées seules</span><b>1</b></button></div></div>
+        <details class="srcdet"><summary>Sources et limites</summary><p>Une copie présente ne garantit pas l’accès à l’original.</p></details></div>
     </div></article>
     <article><h3>En-tête · accès aux réglages</h3><div class="sample">
       <div class="head-actions"><button type="button" class="round" id="kit-toggle" aria-label="Changer le thème"><svg class="i" aria-hidden="true"><use href="../../assets/prisme/aurore-icones.svg#i-moon"/></svg></button>
@@ -83,6 +94,17 @@
   const system = matchMedia('(prefers-color-scheme:dark)');
   const toggle = document.querySelector('#kit-toggle');
   const choices = [...document.querySelectorAll('[data-pref]')];
+  const chart = kit.querySelector('.coverage-summary');
+  chart.onclick = event => {
+    const target = event.target.closest('[data-segment]');
+    if (!target) return;
+    const button = chart.querySelector(`button[data-segment="${target.dataset.segment}"]`);
+    const selected = button.getAttribute('aria-pressed') === 'false';
+    chart.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(selected && b === button)));
+    chart.querySelectorAll('circle[data-segment]').forEach(c => c.classList.toggle('is-muted', selected && c.dataset.segment !== target.dataset.segment));
+    chart.querySelector('.coverage-total b').textContent = selected ? button.querySelector('b').textContent : '4';
+    chart.querySelector('.coverage-total span').textContent = selected ? button.querySelector('span').textContent : 'dans l’inventaire';
+  };
   function applyTheme() {
     kit.dataset.theme = theme.value === 'system' ? (system.matches ? 'dark' : 'light') : theme.value;
     const dark = kit.dataset.theme === 'dark';

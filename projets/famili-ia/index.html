@@ -18,7 +18,6 @@
     <div class="app-splash-content">
       <img class="launch-orbit" src="assets/prisme/aurore-orbite.svg" width="92" height="92" alt="">
       <h2>Famili-IA</h2>
-      <div class="app-splash-progress" aria-hidden="true"><span></span></div>
     </div>
   </div>
   <div class="app-shell">
@@ -217,7 +216,7 @@
             <div class="section"><h2 id="home-featured-title">À la une</h2><button class="seelink" type="button" data-open-view="alertes">Voir les rappels</button></div>
             <div class="home-highlights">
               <button type="button" class="hero" id="home-featured-reminder" data-open-view="alertes?filter=actifs">
-                <span class="orb" aria-hidden="true"><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i></span>
+                <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/prisme/prisme-famille.svg#fixe"><img class="hero-family-prism" src="assets/prisme/prisme-famille.svg" width="180" height="120" alt=""></picture>
                 <span class="chip mono"><i aria-hidden="true"></i><span data-home-label>Mes rappels</span></span>
                 <span class="home-caption"><strong data-home-title></strong><span data-home-summary></span></span>
               </button>
@@ -265,13 +264,6 @@
               <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-arr"/></svg>
             </button>
           </div></div>
-          <details class="mobile-search-options"><summary>Options de réponse</summary>
-          <label class="assistant-qwen-toggle" for="search-use-qwen">
-            <input type="checkbox" id="search-use-qwen" form="experimental-index-form">
-            <span>Répondre à cette recherche avec Qwen local (expérimental)</span>
-          </label>
-          <p id="search-qwen-disclosure" class="household-note">Désactivé par défaut. Si activé, la question et jusqu’à huit extraits vérifiés sont envoyés à Ollama sur ce PC, jamais le document complet ni l’historique. Indisponible sur mobile.</p>
-          </details>
         </form>
 
         <p id="search-dictation-status" class="household-note" role="status" aria-live="polite" hidden></p>
@@ -405,11 +397,8 @@
           <span class="chip mono">Carnet de maison</span>
           <div class="house-copy">
               <h2>La maison</h2>
-              <small id="house-photo-origin">Visuel d'illustration · IA</small>
+              <small>Retrouvez vos équipements et les fiches de votre famille.</small>
               <p id="house-photo-status" class="household-note" role="status" hidden></p>
-              <span id="display-address"></span>
-              <span id="display-city"></span>
-            <button class="link" type="button" data-open-view="profil">Modifier dans les paramètres</button>
           </div>
         </article>
         <section class="house-carnet" aria-labelledby="equipment-title">
@@ -557,19 +546,14 @@
           <details class="prov assistant-limits">
             <summary>Options de réponse et limites</summary>
             <p>L’Assistant consulte le même index local que Recherche, sans reprendre ses filtres. Il ne parcourt ni tout l’appareil ni vos comptes cloud. Seuls les passages vérifiés des documents servent de preuve.</p>
-            <p>Sans Qwen, l’assistant utilise les règles locales existantes. Si l’option Qwen est activée, la question et jusqu’à huit extraits vérifiés sont envoyés à Ollama sur ce PC pour une réponse expérimentale. Le document complet et l’historique ne sont jamais envoyés. Le modèle ne déclenche aucune action ; une échéance admissible demande toujours votre confirmation. Les échanges ne sont pas conservés après rechargement.</p>
+            <p>L’Assistant répond avec Qwen3 sur ce PC dès qu’Ollama est démarré : seuls la question (500 caractères au plus) et jusqu’à huit extraits vérifiés sont traités localement, jamais le document complet ni l’historique. Chaque citation est contrôlée mot à mot. Si Qwen3 est indisponible, l’Assistant revient aux règles locales. Le modèle ne déclenche aucune action ; une échéance admissible demande toujours votre confirmation. Les échanges ne sont pas conservés après rechargement.</p>
           <p id="assistant-question-hint" class="household-note">Chaque question est indépendante : précisez son sujet, même après une première réponse.</p>
-          <label class="assistant-qwen-toggle" for="assistant-use-qwen">
-            <input type="checkbox" id="assistant-use-qwen">
-            <span>Utiliser Qwen 3 local (expérimental)</span>
-          </label>
-          <p id="assistant-qwen-disclosure" class="household-note">Désactivé par défaut. Si activé, la question (500 caractères au plus) et jusqu’à huit extraits vérifiés sont envoyés à Ollama sur ce PC, jamais le document complet ni l’historique. Indisponible sur mobile.</p>
           </details>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Sans extrait vérifié, l’Assistant s’abstient. Aucun rappel n’est créé sans votre confirmation.</p>
           <button class="ui-button ui-button--secondary" id="assistant-cancel-qwen" type="button" hidden>Annuler la génération Qwen</button>
           <div class="typing" id="assistant-typing" aria-hidden="true" hidden><i></i><i></i><i></i></div>
           <p id="assistant-status" class="household-note" role="status" aria-live="polite"></p>
-        <form class="composer on" id="assistant-form" aria-label="Poser une question" aria-describedby="assistant-question-hint assistant-qwen-disclosure">
+        <form class="composer on" id="assistant-form" aria-label="Poser une question" aria-describedby="assistant-question-hint">
             <input type="text" id="assistant-input" aria-label="Votre question" placeholder="Poser une question sur vos fichiers…" autocomplete="off" required>
             <button class="send" type="submit" aria-label="Envoyer la question"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-arr"/></svg></button>
         </form>
@@ -717,6 +701,31 @@
               <button type="button" data-appearance="system" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-dots"/></svg>Système</button>
             </div>
           </section>
+          <details class="prop" id="settings-data">
+            <summary>Gestion des données et des accès <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+            <div class="panel2">
+              <h3>Emporter mes données</h3>
+              <p>Le JSON contient les données applicatives détaillées, dont les photos personnelles de Maison et des équipements si vous en choisissez ; le PDF en donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l'un ni l'autre n'exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
+              <div class="data-management-actions">
+                <button class="ui-button ui-button--secondary" type="button" id="export-all-data">Exporter mes données (JSON)</button>
+                <button class="ui-button ui-button--secondary" type="button" id="export-pdf-data">Exporter le rapport (PDF)</button>
+              </div>
+              <p id="data-export-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="panel2">
+              <h3>Mes sessions et autorisations</h3>
+              <p id="drive-connection-status" class="purge-status" role="status" aria-live="polite">Google Drive : état de session inconnu.</p>
+              <button class="ui-button ui-button--secondary" type="button" id="disconnect-google-drive" hidden>Révoquer l'accès Google Drive</button>
+              <p>OneDrive : la déconnexion locale ne révoque pas l'autorisation Microsoft et ne supprime pas les copies enregistrées.</p>
+              <button class="ui-button ui-button--secondary" type="button" id="disconnect-onedrive" hidden>Déconnecter la session OneDrive</button>
+              <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Gérer les autorisations Microsoft</a>
+            </div>
+            <div class="danger">
+              <h3>Effacer sur cet appareil</h3>
+              <p>La suppression efface les données enregistrées par Famili-IA sur cet appareil. Les fichiers d’origine locaux, Google Drive, OneDrive et Dropbox ne sont pas supprimés.</p>
+              <button class="ui-button ui-button--danger" type="button" id="purge-all-data">Supprimer toutes mes données</button>
+            </div>
+          </details>
           <section class="settings-group" aria-labelledby="settings-help-title">
             <h2 class="section" id="settings-help-title">Aide</h2>
             <button class="row" type="button" data-replay-demo><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Revoir la démo</b><small>Une histoire fictive, sans vos fichiers</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
@@ -742,9 +751,14 @@
         </header>
 
         <section class="trust" aria-labelledby="data-trust-title">
+          <span class="orb" aria-hidden="true"><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i></span>
           <h2 id="data-trust-title">Ce que vous retrouvez ici</h2>
           <p class="own"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Vos originaux restent à leur emplacement</p>
-          <div class="tbody"><div class="dwrap"><div class="donut" id="inventory-donut" aria-hidden="true"></div><div class="num"><b id="summary-total">0</b><small>dans l’inventaire</small></div></div><div class="legend" id="inventory-legend"></div></div>
+          <div class="coverage-summary">
+            <div class="coverage-ring"><svg id="inventory-meter" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42"/></svg>
+              <span class="coverage-total"><b id="summary-total">0</b><span id="coverage-label">dans l’inventaire</span></span></div>
+            <div class="legend" id="inventory-legend"></div>
+          </div>
           <p id="data-trust-status"></p>
           <p id="data-source-warning" role="status" hidden></p>
           <details class="srcdet">
@@ -792,30 +806,6 @@
               <button class="ui-button ui-button--secondary" type="button" id="data-inventory-more" hidden></button>
             </div>
             <p class="data-coverage-note">Cet inventaire ne couvre pas l’ensemble de vos comptes. « Métadonnées seules » signifie que le contenu n’est pas indexé.</p>
-          </section>
-          <section aria-labelledby="data-management-title">
-            <div class="section-heading"><h2 id="data-management-title">Export et suppression</h2></div>
-            <div class="panel2">
-            <h3>Emporter mes données</h3>
-            <p>Le JSON contient les données applicatives détaillées, dont les photos personnelles de Maison et des équipements si vous en choisissez ; le PDF en donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l'un ni l'autre n'exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
-            <div class="data-management-actions">
-              <button class="ui-button ui-button--secondary" type="button" id="export-all-data">Exporter mes données (JSON)</button>
-              <button class="ui-button ui-button--secondary" type="button" id="export-pdf-data">Exporter le rapport (PDF)</button>
-            </div>
-            <p id="data-export-status" role="status" aria-live="polite"></p>
-            </div><div class="panel2">
-            <h3>Mes sessions et autorisations</h3>
-            <p id="drive-connection-status" class="purge-status" role="status" aria-live="polite">Google Drive : état de session inconnu.</p>
-            <button class="ui-button ui-button--secondary" type="button" id="disconnect-google-drive" hidden>Révoquer l'accès Google Drive</button>
-            <p>OneDrive : la déconnexion locale ne révoque pas l'autorisation Microsoft et ne supprime pas les copies enregistrées.</p>
-            <button class="ui-button ui-button--secondary" type="button" id="disconnect-onedrive" hidden>Déconnecter la session OneDrive</button>
-            <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Gérer les autorisations Microsoft</a>
-            </div>
-            <div class="danger">
-              <h3>Effacer sur cet appareil</h3>
-              <p>La suppression efface les données enregistrées par Famili-IA sur cet appareil. Les fichiers d’origine locaux, Google Drive, OneDrive et Dropbox ne sont pas supprimés.</p>
-              <button class="ui-button ui-button--danger" type="button" id="purge-all-data">Supprimer toutes mes données</button>
-            </div>
           </section>
         </div>
       </section>

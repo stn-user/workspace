@@ -1,4 +1,5 @@
 const endpoint = "http://127.0.0.1:11434/api/chat";
+const tagsEndpoint = "http://127.0.0.1:11434/api/tags";
 export const LOCAL_QWEN_MODEL = "qwen3:8b";
 export const LOCAL_QWEN_PROMPT_VERSION = "1.1.0";
 export const LOCAL_QWEN_OPTIONS = Object.freeze({ temperature: 0.2, top_p: 0.9, num_predict: 1024 });
@@ -60,6 +61,8 @@ export class LocalQwenError extends Error {
     this.name = "LocalQwenError";
   }
 }
+
+export const LOCAL_QWEN_STATUSES = statuses;
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -140,12 +143,24 @@ export function validateLocalQwenOutput(rawOutput, evidence) {
   return output;
 }
 
-export async function requestLocalQwenRawOutput({ question, evidence, signal } = {}) {
+/** Valide la demande et construit les messages communs au moteur Ollama (PC) et au moteur Android. */
+export function buildLocalQwenMessages(question, evidence) {
   if (!hasText(question)) throw new TypeError("Une question est requise pour Qwen local.");
   if (characterCount(question) > LOCAL_QWEN_LIMITS.questionCharacters) {
     throw new TypeError(`La question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères pour Qwen local.`);
   }
   validateEvidence(evidence);
+  return [
+    { role: "system", content: instructions },
+    { role: "user", content: JSON.stringify({
+      question,
+      evidence: evidence.map(({ id, text, verified }) => ({ id, text, verified }))
+    }) }
+  ];
+}
+
+export async function requestLocalQwenRawOutput({ question, evidence, signal } = {}) {
+  const messages = buildLocalQwenMessages(question, evidence);
   const controller = new AbortController();
   let timedOut = false;
   const timeout = setTimeout(() => {
@@ -168,13 +183,7 @@ export async function requestLocalQwenRawOutput({ question, evidence, signal } =
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           model: LOCAL_QWEN_MODEL,
-          messages: [
-            { role: "system", content: instructions },
-            { role: "user", content: JSON.stringify({
-              question,
-              evidence: evidence.map(({ id, text, verified }) => ({ id, text, verified }))
-            }) }
-          ],
+          messages,
           format: responseSchema,
           stream: false,
           think: false,
@@ -214,7 +223,32 @@ export async function requestLocalQwenRawOutput({ question, evidence, signal } =
   }
 }
 
-export async function generateLocalQwenAnswer(input = {}) {
-  const rawOutput = await requestLocalQwenRawOutput(input);
+/**
+ * Vérifie qu'Ollama répond sur cette machine et que le modèle est installé.
+ * Ne transmet ni question ni extrait : seule la liste locale des modèles est lue.
+ * @returns {Promise<"ready"|"model-missing"|"unreachable">}
+ */
+export async function checkLocalQwenAvailability({ signal } = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4_000);
+  const abortRequest = () => controller.abort();
+  signal?.addEventListener("abort", abortRequest, { once: true });
+  try {
+    const response = await fetch(tagsEndpoint, { credentials: "omit", signal: controller.signal });
+    if (!response.ok) return "unreachable";
+    const payload = await response.json();
+    const installed = Array.isArray(payload?.models) &&
+      payload.models.some(model => model?.name === LOCAL_QWEN_MODEL || model?.model === LOCAL_QWEN_MODEL);
+    return installed ? "ready" : "model-missing";
+  } catch {
+    return "unreachable";
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortRequest);
+  }
+}
+
+export async function generateLocalQwenAnswer(input = {}, { requestRawOutput = requestLocalQwenRawOutput } = {}) {
+  const rawOutput = await requestRawOutput(input);
   return validateLocalQwenOutput(rawOutput, input.evidence);
 }

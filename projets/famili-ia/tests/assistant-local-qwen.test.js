@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  checkLocalQwenAvailability,
   generateLocalQwenAnswer,
   LOCAL_QWEN_MODEL,
   LOCAL_QWEN_OPTIONS,
@@ -99,6 +100,31 @@ test("permet au benchmark local de conserver la sortie brute avant validation st
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("détecte Ollama et le modèle sans transmettre de donnée documentaire", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const respond = payload => async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, json: async () => payload };
+  };
+  try {
+    globalThis.fetch = respond({ models: [{ name: "embeddinggemma:latest" }, { name: LOCAL_QWEN_MODEL }] });
+    assert.equal(await checkLocalQwenAvailability(), "ready");
+    globalThis.fetch = respond({ models: [{ name: "qwen3:14b" }] });
+    assert.equal(await checkLocalQwenAvailability(), "model-missing");
+    globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    assert.equal(await checkLocalQwenAvailability(), "unreachable");
+    globalThis.fetch = async () => ({ ok: false, status: 500 });
+    assert.equal(await checkLocalQwenAvailability(), "unreachable");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(calls[0].url, "http://127.0.0.1:11434/api/tags");
+  assert.equal(calls[0].options.method, undefined);
+  assert.equal(calls[0].options.body, undefined);
+  assert.equal(calls[0].options.credentials, "omit");
 });
 
 test("signale explicitement l'indisponibilité du modèle Ollama local", async () => {

@@ -80,7 +80,14 @@ svg{display:block}
 @keyframes pulse{70%{box-shadow:0 0 0 8px #ff7a9b00}100%{box-shadow:0 0 0 0 #ff7a9b00}}
 .hero h3{margin:34px 0 4px;font:780 32px/1 system-ui,sans-serif;letter-spacing:-.07em}
 .hero p{margin:0;font-weight:600;font-size:13px;color:var(--on-pastel-soft)}
-.orb{position:absolute;right:-6px;top:8px;width:170px;height:170px;z-index:-1;pointer-events:none;transform:translate(var(--px,0),var(--py,0));transition:transform .2s}
+.hero:has(.hero-family-prism){display:grid;grid-template-columns:minmax(0,1fr) min(48%,188px);align-content:space-between;row-gap:4px}
+.hero > picture{grid-area:1/2;align-self:start;margin:-12px -12px 0 0;pointer-events:none}
+.hero-family-prism{display:block;width:100%;height:auto}
+.hero:has(.hero-family-prism) > .chip{grid-area:1/1;align-self:start;justify-self:start}
+.hero:has(.hero-family-prism) > :last-child{grid-column:1/-1;margin-top:0}
+.hero:has(.hero-family-prism) h3{margin-top:0}
+.trust .orb{position:absolute;right:10px;top:10px;width:170px;height:170px;pointer-events:none;transform:scale(.38);transform-origin:top right}
+.trust:has(.orb) :is(h2,.own){padding-right:60px}
 .orb .s{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0 7%,var(--c1) 32%,var(--c2) 80%);box-shadow:inset -7px -9px 16px #ffffff4d,0 18px 26px -12px var(--c2);animation:bob var(--d,7s) ease-in-out infinite}
 .orb .s1{--c1:#d6cbff;--c2:#8f7dff;width:92px;height:92px;right:28px;top:6px}
 .orb .s2{--c1:#d3e8ff;--c2:#6fa8ff;--d:5.5s;width:58px;height:58px;right:0;top:92px;animation-delay:-2s}
@@ -183,7 +190,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .house .chip{background:color-mix(in srgb,#fff 60%,transparent)}
 .house h2{margin:44px 0 0;font:780 30px/1 system-ui,sans-serif;letter-spacing:-.07em}
 .house small{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--on-pastel-soft)}
-.house .link{color:var(--on-pastel);min-height:48px;margin-left:-2px;text-decoration:underline;text-underline-offset:4px}
+.house small{max-width:23ch}
 .cats{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 10px;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,transparent,#000 20px,#000 calc(100% - 28px),transparent)}
 .cats::-webkit-scrollbar{display:none}
 .cats .fchip{flex:none}
@@ -358,13 +365,22 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .trust h2{margin:0;font-size:15px;letter-spacing:-.03em}
 .trust .own{display:flex;align-items:center;gap:7px;margin:6px 0 14px;font-size:12px;font-weight:650;color:var(--on-pastel-soft)}
 .trust .own .i{width:15px;height:15px;color:var(--iris)}
-.tbody{display:flex;align-items:center;gap:18px}
-.donut{position:relative;width:118px;height:118px;flex:none;border-radius:50%;background:conic-gradient(var(--c) );-webkit-mask:radial-gradient(circle,transparent 54%,#000 56%);mask:radial-gradient(circle,transparent 54%,#000 56%);animation:dspin 1.3s cubic-bezier(.2,.8,.2,1) both}
-@keyframes dspin{from{transform:rotate(-140deg) scale(.85);opacity:0}}
-.dwrap{position:relative;flex:none}
-.dwrap .num{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;line-height:1}
-.dwrap .num b{font:780 34px system-ui;letter-spacing:-.08em}
-.dwrap .num small{font-size:10px;font-weight:650;color:var(--on-pastel-soft)}
+.coverage-summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.coverage-summary .legend{min-width:min(100%,140px)}
+.coverage-ring{position:relative;width:118px;flex:none}
+.coverage-ring svg{display:block;width:100%;aspect-ratio:1;transform:rotate(-90deg);fill:none;stroke-width:14}
+.coverage-ring .track{stroke:var(--stroke)}
+.coverage-ring [data-segment]{cursor:pointer}
+.coverage-ring .is-muted{opacity:.3}
+.coverage-summary .legend{gap:2px}
+.coverage-summary .legend button{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px;border:1px solid transparent;border-radius:14px;color:inherit;font:inherit;text-align:start}
+.coverage-summary .legend button[hidden]{display:none}
+.coverage-summary .legend button:is(:hover,[aria-pressed=true]){background:var(--glass);border-color:currentColor}
+.coverage-summary .legend button b{font-size:15px}
+.coverage-ring circle:not(.track){transition:stroke-dasharray .65s ease-out,stroke-dashoffset .65s ease-out;animation:coverage-in .65s ease-out}
+@keyframes coverage-in{from{stroke-dasharray:0 100}}
+.coverage-total{position:absolute;inset:0 15%;display:grid;place-content:center;text-align:center;font-size:10px;line-height:1.15;font-weight:650;pointer-events:none}
+.coverage-total b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
 .legend{display:grid;gap:8px;font-size:12.5px;font-weight:600;flex:1;min-width:0}
 .legend span{display:flex;align-items:center;gap:8px}
 .legend i{width:11px;height:11px;border-radius:4px;flex:none}
