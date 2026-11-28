@@ -128,11 +128,11 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 
 ### Étapes à réaliser
 
-- [ ] **3.1 — Définir le parcours :** choisir les vues de premier niveau concernées, leur ordre, le sens gauche/droite, le comportement aux extrémités et la relation avec le bouton retour système. Ne pas supposer que chaque sous-vue ou fiche doit être incluse.
-- [ ] **3.2 — Vérifier la disponibilité des plateformes :** créer et configurer la cible iOS sur macOS/Xcode avant de promettre un comportement iOS ; documenter les blocages tant qu'aucun environnement/appareil ne permet la validation.
-- [ ] **3.3 — Implémenter un geste borné :** activer uniquement sur les plateformes natives et les zones retenues ; distinguer un déplacement horizontal d'un scroll vertical ; ignorer les formulaires, la sélection de texte, les dialogues, composants horizontaux et interactions tactiles concurrentes.
-- [ ] **3.4 — Préserver les comportements existants :** conserver navigation par boutons/hash, historique, lien profond, retour système, focus, accessibilité et `prefers-reduced-motion`. Ne pas ajouter de plugin si une implémentation existante suffit.
-- [ ] **3.5 — Valider sur appareils réels :** effectuer des essais Android et iOS, pas seulement une simulation navigateur, puis documenter modèles, versions et limites.
+- [x] **3.1 — Définir le parcours :** décision utilisateur du 29 novembre 2026 : cinq destinations principales dans l'ordre du menu (Accueil → Recherche → Foyer → Rappels → Vos données), glisser à gauche pour la suivante et à droite pour la précédente ; aucun bouclage aux extrémités. Les sous-vues ne sont pas incluses. Le swipe passe par `showView()` et garde la navigation/hash existants ; le retour système n'est pas redéfini.
+- [ ] **3.2 — Vérifier la disponibilité des plateformes :** implémentation compatible avec Capacitor Android/iOS, mais aucune cible `ios/` ni environnement macOS/Xcode n'est présent. iOS n'est pas annoncé comme disponible ou validé ; cette étape reste bloquée par la création/configuration de sa cible.
+- [x] **3.3 — Implémenter un geste borné :** écoute tactile passive uniquement dans le contenu des vues principales, sur Android/iOS natifs dont le plus petit côté logique est ≤ 600 px. Le mouvement doit dépasser 72 px et être nettement horizontal ; scroll vertical, formulaire, texte sélectionné, dialogue, contrôle interactif, zone horizontale défilante et multi-touch sont ignorés. Aucun plugin ni permission ajouté.
+- [ ] **3.4 — Préserver les comportements existants :** `showView()` maintient les boutons, routes, hash, historique, focus, accessibilité et mouvement réduit ; Playwright confirme le retour d'historique. Lors du smoke test Android, `KEYCODE_BACK` n'a pas modifié le hash ; comme le gestionnaire natif n'a pas été modifié, le comportement attendu du retour système doit encore être confirmé sur appareil. Cette vérification reste ouverte.
+- [ ] **3.5 — Valider sur appareils réels :** essais sur smartphones Android et iOS requis ; l'émulateur Android API 36 n'est pas un appareil réel et ne clôt pas cette étape.
 
 **Critères de sortie :**
 
@@ -143,6 +143,14 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 - Les résultats sont validés sur au moins un appareil Android et un appareil iOS ; sinon, la partie non testée reste explicitement bloquée et non cochée.
 
 **Tests et preuves à fournir :** tests unitaires du détecteur de geste et de ses seuils, tests navigateur/tactiles pour les exclusions, build Capacitor, essais manuels sur appareils physiques, tests d'accessibilité et de navigation retour. Aucun build Web seul ne valide iOS.
+
+### Validation partielle du swipe — 29 novembre 2026
+
+- **Parcours retenu :** les cinq destinations du menu uniquement ; gauche = suivante, droite = précédente ; les extrémités ne bouclent pas. Le menu reste accessible par ses boutons. Les sous-vues, notamment Famille et les fiches, ne sont pas parcourues par swipe.
+- **Vérifications automatisées :** `node --test tests/mobile-view-swipe.test.js` : 4/4 ; `npx playwright test tests/e2e/application.spec.js --grep "swipe mobile"` : 1/1 ; `npm run test:e2e` : 11/11. Les tests couvrent l'ordre, les seuils/axes, les exclusions, le non-déclenchement Web, l'état actif, le hash et l'historique navigateur.
+- **Builds :** `npm run build` réussi (également exécuté par le build Android) ; `npm run android:check` réussi ; `npm run android:debug` réussi. APK debug : `android/app/build/outputs/apk/debug/app-debug.apk`, 52 166 398 octets, SHA-256 `8D86DB7AD56BAE10AB3780A6E911471D959E464203FF3B5684F404A69B03F747`.
+- **Smoke natif émulé :** Android 16 / API 36, émulateur x86_64. Des événements tactiles WebView ont parcouru `#/maison` → `#/alertes` → `#/vos-donnees`, le geste à l'extrémité n'a pas bouclé et le geste inverse a ramené à `#/alertes`. Un premier geste commencé sur une tuile interactive a été ignoré comme prévu. Le test `KEYCODE_BACK` n'a pas changé le hash.
+- **Limites / critères ouverts :** aucun smartphone physique Android et aucune cible/appareil iOS testés. Les gestes sur émulateur et les tests Playwright simulés ne les remplacent pas. Les étapes 3.2, 3.4 (confirmation du retour système) et 3.5 restent ouvertes ; aucune validation iOS n'est revendiquée.
 
 ---
 

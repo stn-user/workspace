@@ -8,6 +8,7 @@ import { countInventorySources, filterInventoryDocuments, filterSearchResultsByC
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import { installMobileViewSwipe, isSmartphoneScreen } from "./mobile-view-swipe.js";
 import { GoogleNativeAuth } from "./google-native-auth.js";
 import { nativeFormPost } from "./native-http.js";
 import { selectNativePhotoFiles } from "./native-photo-picker.js";
@@ -3368,6 +3369,15 @@ document.querySelectorAll(".bottom-nav .nav-item").forEach((button) => {
     const nav = button.dataset.nav;
     showView(nav);
   });
+});
+
+installMobileViewSwipe({
+  root: document.querySelector(".main-content"),
+  isEnabled: () => Capacitor.isNativePlatform() &&
+    ["android", "ios"].includes(Capacitor.getPlatform()) &&
+    isSmartphoneScreen(window.screen),
+  getCurrentView: () => activeView,
+  navigate: view => showView(view)
 });
 
 document.querySelector('#open-app-settings').addEventListener('click', () => {

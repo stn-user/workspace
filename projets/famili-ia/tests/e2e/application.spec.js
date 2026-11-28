@@ -282,6 +282,50 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await expect(page.locator("#profile-name")).toBeVisible();
 });
 
+test("le swipe mobile est natif, suit l’ordre du menu et conserve l’historique", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openView(page, "/#/accueil");
+
+  const swipe = async (selector, fromX, fromY, toX, toY, pointerId) => {
+    await page.evaluate(({ selector, fromX, fromY, toX, toY, identifier }) => {
+      const target = document.querySelector(selector);
+      const touch = (clientX, clientY) => ({ identifier, clientX, clientY });
+      const dispatch = (type, clientX, clientY, touches) => {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperties(event, {
+          touches: { value: touches },
+          changedTouches: { value: [touch(clientX, clientY)] }
+        });
+        target.dispatchEvent(event);
+      };
+      dispatch("touchstart", fromX, fromY, [touch(fromX, fromY)]);
+      dispatch("touchend", toX, toY, []);
+    }, {
+      selector, fromX, fromY, toX, toY, identifier: pointerId
+    });
+  };
+
+  await swipe("#view-accueil", 260, 420, 150, 420, 1);
+  await expect(page).toHaveURL(/#\/accueil$/);
+
+  await page.evaluate(() => {
+    Object.defineProperty(window.Capacitor, "getPlatform", { configurable: true, value: () => "android" });
+    Object.defineProperty(window.Capacitor, "isNativePlatform", { configurable: true, value: () => true });
+    Object.defineProperty(window.screen, "width", { configurable: true, value: 390 });
+    Object.defineProperty(window.screen, "height", { configurable: true, value: 844 });
+  });
+
+  await swipe("#view-accueil", 260, 420, 150, 420, 2);
+  await expect(page).toHaveURL(/#\/recherche$/);
+  await expect(page.locator(".bottom-nav [data-nav='recherche']")).toHaveAttribute("aria-current", "page");
+
+  await swipe("#view-recherche", 150, 420, 260, 420, 3);
+  await expect(page).toHaveURL(/#\/accueil$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/recherche$/);
+});
+
 test("sans rappel actif, Rappels affiche une tuile datée et explique l’état vide", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.setViewportSize({ width: 390, height: 844 });
