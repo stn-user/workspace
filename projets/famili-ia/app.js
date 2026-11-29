@@ -1957,7 +1957,7 @@ const oneDriveAuth = (() => {
   if (isNativePlatform) {
     return new OneDriveNativeAuth({
       clientId: oneDriveClientId,
-      redirectUri: "msauth://fr.familiia.app/jWeLWZWhD8dIGXDvgTHayhyudLY%3D",
+      redirectUri: "msauth://fr.familiia.app/rHQ2%2Bk5quwn2blY7QXXfbx1ICM8%3D",
       browser: Browser,
       app: CapacitorApp,
       fetchImpl: nativeFormPost
