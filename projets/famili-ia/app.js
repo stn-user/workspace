@@ -951,15 +951,21 @@ function addDeadlineAlertAction(item, candidate) {
       const current = getDocuments().filter(entry => entry.id === proposal.itemId);
       if (current.length !== 1) throw new Error("La copie source est absente ou ambiguë.");
       assertDocumentAlertSource(current[0], proposal);
-      if (!window.confirm(
-        `${candidate.estimated
-        ? `Confirmer l’estimation calculée de l’échéance au ${candidate.dueDate} (${proposal.documentType}) ?\n\n` +
-          "Cette date est calculée à partir de la date d’achat et de la durée de garantie. Vérifiez les deux preuves avant de confirmer.\n\n"
-        : `Confirmer l’échéance du ${candidate.dueDate} (${proposal.documentType}) ?\n\n`}` +
-      `Preuve : « ${candidate.proof.excerpt} »\n` +
-      `Source : ${sourceName(candidate.sourceId)}\n\n` +
-      "Cela enregistre votre confirmation dans Famili-IA et crée une alerte, selon vos préférences de notification. L’original dans la source ne sera pas modifié."
-      )) {
+      const confirmed = await askConfirmation({
+        eyebrow: "ÉCHÉANCE À CONFIRMER",
+        title: candidate.estimated ? "Confirmer l’estimation de l’échéance ?" : "Confirmer l’échéance ?",
+        paragraphs: [
+          `Échéance au ${candidate.dueDate} (${proposal.documentType}).`,
+          ...(candidate.estimated
+            ? ["Cette date est calculée à partir de la date d’achat et de la durée de garantie. Vérifiez les deux preuves avant de confirmer."]
+            : [])
+        ],
+        quoteLabel: `Preuve · source : ${sourceName(candidate.sourceId)}`,
+        quote: `« ${candidate.proof.excerpt} »`,
+        notes: ["Cela enregistre votre confirmation dans Famili-IA et crée une alerte, selon vos préférences de notification. L’original dans la source ne sera pas modifié."],
+        confirmLabel: "Confirmer et créer l’alerte"
+      });
+      if (!confirmed) {
         status.textContent = "Échéance laissée en proposition ; aucune alerte ni notification n’a été créée.";
         return;
       }
@@ -3408,6 +3414,58 @@ window.addEventListener("popstate", (event) => {
   }
 });
 
+// Confirmation aux couleurs d'Aurore (remplace confirm()/window.confirm()). Renvoie true seulement si l'utilisateur confirme ;
+// Échap ou Annuler renvoient false. Les contenus variables (preuve, noms) sont insérés en texte, jamais en HTML.
+function askConfirmation({ eyebrow, title, paragraphs = [], quoteLabel = "", quote = "", notes = [], confirmLabel, cancelLabel = "Annuler", destructive = false }) {
+  return new Promise(resolve => {
+    const id = `confirm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const create = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
+    const dialog = create("dialog", "ui-dialog confirm-dialog");
+    dialog.setAttribute("aria-labelledby", `${id}-title`);
+    dialog.setAttribute("aria-describedby", `${id}-text`);
+
+    const heading = create("h2", "", title);
+    heading.id = `${id}-title`;
+    const titleBlock = create("div");
+    titleBlock.append(...(eyebrow ? [create("p", "eyebrow", eyebrow)] : []), heading);
+    const closeButton = create("button", "ui-dialog__close", "×");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Fermer");
+    const header = create("div", "ui-dialog__header");
+    header.append(titleBlock, closeButton);
+
+    const body = create("div");
+    body.id = `${id}-text`;
+    body.append(...paragraphs.map(text => create("p", "", text)));
+    if (quote) body.append(create("p", "dialog-meta", quoteLabel), create("blockquote", "dialog-content", quote));
+    body.append(...notes.map(text => create("p", "dialog-notice", text)));
+
+    const cancelButton = create("button", "ui-button ui-button--secondary", cancelLabel);
+    cancelButton.type = "button";
+    const confirmButton = create("button", `ui-button ui-button--${destructive ? "danger" : "primary"}`, confirmLabel);
+    confirmButton.type = "button";
+    const actions = create("div", "purge-actions");
+    actions.append(cancelButton, confirmButton);
+
+    dialog.append(header, body, actions);
+    document.body.append(dialog);
+    closeButton.addEventListener("click", () => dialog.close("cancel"));
+    cancelButton.addEventListener("click", () => dialog.close("cancel"));
+    confirmButton.addEventListener("click", () => dialog.close("confirm"));
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "confirm");
+    }, { once: true });
+    dialog.showModal();
+    (destructive ? cancelButton : confirmButton).focus();
+  });
+}
+
 function showDemoNotice(message = "Cette fonction est illustrée par des données fictives ; aucun compte réel n'est connecté.") {
   let toastEl = document.querySelector("#toast-message");
   if (!toastEl) {
@@ -4037,7 +4095,15 @@ function initEquipmentDetailView(eqId) {
   });
 
   document.querySelector('#delete-equipment').addEventListener('click', async () => {
-    if (confirm(`Voulez-vous vraiment supprimer "${eqDetail.name}" ?`)) {
+    const confirmed = await askConfirmation({
+      eyebrow: "SUPPRESSION LOCALE",
+      title: "Supprimer cet équipement ?",
+      paragraphs: [`« ${eqDetail.name} » et sa photo de couverture éventuelle seront supprimés de cet appareil.`],
+      notes: ["Vos documents ne sont pas modifiés."],
+      confirmLabel: "Supprimer l’équipement",
+      destructive: true
+    });
+    if (confirmed) {
       try {
         await deleteEquipment(eqId);
         showDemoNotice(`Équipement supprimé : ${eqDetail.name}`);
@@ -4851,8 +4917,17 @@ function initCoverPhotoDialog() {
     showDemoNotice(message);
   }
   save.addEventListener('click', () => { if (draft && !saving && !preparing) void persist(draft, 'Photo enregistrée sur cet appareil.'); });
-  remove.addEventListener('click', () => {
-    if (saving || preparing || !confirm("Retirer votre photo de cet appareil et réafficher le visuel par défaut ? L'original reste inchangé.")) return;
+  remove.addEventListener('click', async () => {
+    if (saving || preparing) return;
+    const confirmed = await askConfirmation({
+      eyebrow: "SUPPRESSION LOCALE",
+      title: "Retirer votre photo ?",
+      paragraphs: ["Votre photo sera retirée de cet appareil et le visuel par défaut réaffiché."],
+      notes: ["L’original reste inchangé."],
+      confirmLabel: "Retirer la photo",
+      destructive: true
+    });
+    if (!confirmed || saving || preparing) return;
     void persist(null, 'Photo retirée. Le visuel par défaut est réaffiché.');
   });
 }
@@ -4905,6 +4980,18 @@ function refreshUploadedDocumentsFromState() {
   }
 }
 
+function confirmMemberDeletion(id) {
+  const member = getFamilyMembers().find(entry => entry.id === id);
+  return askConfirmation({
+    eyebrow: "FAMILLE",
+    title: "Supprimer ce membre ?",
+    paragraphs: [`« ${member?.name ?? "Ce membre"} » sera retiré de votre cercle.`],
+    notes: ["Ses associations à vos photos seront effacées et ses rappels reviendront à vous. Vos photos et vos fichiers originaux restent inchangés."],
+    confirmLabel: "Supprimer le membre",
+    destructive: true
+  });
+}
+
 function initAddMemberDialog() {
   const dialog = document.querySelector('#add-member-dialog');
   const form = document.querySelector('#add-member-form');
@@ -4920,7 +5007,7 @@ function initAddMemberDialog() {
   if (deleteBtn) {
     deleteBtn.addEventListener('click', async () => {
       const id = document.querySelector('#member-id-input').value;
-      if (id && confirm('Voulez-vous vraiment supprimer ce membre ?')) {
+      if (id && await confirmMemberDeletion(id)) {
         try {
           await deleteFamilyMember(id);
           refreshUploadedDocumentsFromState();
@@ -5098,7 +5185,7 @@ function updateManageMembersList(restoreFocusId = null) {
   listContainer.querySelectorAll('.delete-member-item').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.id;
-      if (confirm('Voulez-vous vraiment supprimer ce membre ?')) {
+      if (await confirmMemberDeletion(id)) {
         try {
           await deleteFamilyMember(id);
           refreshUploadedDocumentsFromState();

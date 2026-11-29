@@ -554,6 +554,56 @@ test("toutes les modales portent l’habillage Aurore, en sombre comme en clair"
   }
 });
 
+test("supprimer un membre ou un équipement demande une confirmation Aurore, annulable avec Échap", async ({ page }) => {
+  await useIsolatedProfile(page);
+  const nativeDialogs = [];
+  page.on("dialog", dialog => { nativeDialogs.push(dialog.message()); void dialog.dismiss(); });
+  await openView(page, "/#/accueil");
+  await page.evaluate(async () => {
+    const { put } = await import("/db.js");
+    await put("family", { id: "u-camille", name: "Camille", role: "Member", avatar: "C", access: "limited" });
+    await put("equipment", { id: "eq-pompe", name: "Pompe de piscine fictive", category: "pompe", status: "Bon état", docs: [] });
+  });
+  await page.goto("/#/famille");
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+
+  await page.locator("#manage-family-btn").click();
+  const manager = page.locator("#manage-members-dialog");
+  await expect(manager).toBeVisible();
+  await manager.getByRole("button", { name: "Supprimer Camille" }).click();
+
+  const confirmation = page.getByRole("dialog", { name: "Supprimer ce membre ?" });
+  await expect(confirmation).toContainText("« Camille »");
+  await expect(confirmation.getByRole("button", { name: "Annuler" })).toBeFocused();
+  await expect(confirmation).toHaveCSS("color", "rgb(27, 31, 63)");
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeHidden();
+  await expect(manager).toContainText("Camille");
+
+  await manager.getByRole("button", { name: "Supprimer Camille" }).click();
+  await confirmation.getByRole("button", { name: "Supprimer le membre" }).click();
+  await expect(manager).not.toContainText("Camille");
+  const family = await page.evaluate(async () => (await import("/db.js")).getAll("family"));
+  expect(family.map(member => member.id)).not.toContain("u-camille");
+
+  await page.goto("/#/detail?id=eq-pompe");
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await page.locator("#delete-equipment").click();
+  const equipmentConfirmation = page.getByRole("dialog", { name: "Supprimer cet équipement ?" });
+  await expect(equipmentConfirmation).toContainText("Pompe de piscine fictive");
+  await equipmentConfirmation.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.locator("#delete-equipment")).toBeVisible();
+  await page.locator("#delete-equipment").click();
+  await equipmentConfirmation.getByRole("button", { name: "Supprimer l’équipement" }).click();
+  await expect(page).toHaveURL(/#\/maison$/);
+  const equipment = await page.evaluate(async () => (await import("/db.js")).getAll("equipment"));
+  expect(equipment.map(item => item.id)).not.toContain("eq-pompe");
+
+  expect(nativeDialogs, "aucune boîte de dialogue native").toEqual([]);
+});
+
 test("sans rappel actif, Rappels affiche une tuile datée et explique l’état vide", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -674,8 +724,12 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
   await expect(chat).toContainText("Passage du document");
   await expect(chat).toContainText("contrat-habitation-fictif.txt");
 
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Confirmer la date et créer l’alerte" }).click();
+  const deadlineDialog = page.getByRole("dialog", { name: "Confirmer l’échéance ?" });
+  await expect(deadlineDialog).toContainText(`Échéance au ${dueDate}`);
+  await expect(deadlineDialog).toContainText("Preuve · source");
+  await expect(deadlineDialog.locator("blockquote")).toContainText("«");
+  await deadlineDialog.getByRole("button", { name: "Confirmer et créer l’alerte" }).click();
   await expect(page.locator("#assistant-status")).toContainText("Échéance confirmée et alerte créée");
   await page.goto("/#/alertes");
   await expect(page.locator("#alert-list")).toContainText("contrat-habitation-fictif.txt");
