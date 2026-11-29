@@ -20,6 +20,15 @@ export default defineConfig({
     command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000
+    timeout: 30_000,
+    // Isole les tests de .env.local : aucun appel fournisseur réel ; seule Dropbox est « configurée » avec une clé fictive.
+    env: {
+      VITE_GOOGLE_CLIENT_ID: "",
+      VITE_GOOGLE_API_KEY: "",
+      VITE_GOOGLE_APP_ID: "",
+      VITE_GOOGLE_ANDROID_CLIENT_ID: "",
+      VITE_MICROSOFT_CLIENT_ID: "",
+      VITE_DROPBOX_APP_KEY: "cle-publique-fictive"
+    }
   }
 });

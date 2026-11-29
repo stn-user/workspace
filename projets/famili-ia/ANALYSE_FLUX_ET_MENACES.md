@@ -76,6 +76,8 @@ Les risques principaux du MVP ne sont pas encore ceux d’un service en producti
 
 **À décider :** comment synchroniser entre les appareils d’un même utilisateur ou foyer sans envoyer de contenu à un serveur Famili-IA, et comment gérer l’accès aux originaux non téléchargés.
 
+**Flux ponctuel déjà livré — envoi manuel de rappels (29 novembre 2026).** Depuis Rappels, l’utilisateur peut produire un fichier agenda (.ics) ou un résumé texte qu’il envoie lui-même (messagerie, courriel, agenda). Contenu : catégorie, date et niveau seulement, jamais le titre, l’extrait, le nom de fichier ni l’identifiant du document. Aucun serveur Famili-IA ni IA n’est impliqué ; la destination est choisie par l’utilisateur dans le menu de partage de son appareil. Après l’envoi, Famili-IA ne peut ni le retirer ni le mettre à jour, et n’en garde aucune trace ; sur Android, le fichier est écrit dans le cache privé de l’application puis écrasé à l’export suivant. Ce flux n’est pas une synchronisation : voir [alertes et partage](docs/architecture/alertes-partage.md).
+
 **Option privilégiée pour les prochains essais.** iOS et Android seront visés en parallèle avec un code partagé et des modules natifs par plateforme. Capacitor est le premier candidat à évaluer, mais le framework n’est pas encore choisi. Il faut préciser les protections de stockage et le comportement sans réseau. Une indexation locale complète peut télécharger une quantité importante de données et consommer espace, batterie et bande passante ; l’utilisateur devra voir et contrôler ce périmètre.
 
 ### Option B — traitement serveur

@@ -392,11 +392,16 @@ async function deleteFamilyMemberUnlocked(id) {
     await put('documents', updatedDocument);
     updatedDocuments.push(updatedDocument);
   }
+  const unassignedAlerts = state.alerts
+    .filter(alert => alert.assigneeId === id)
+    .map(({ assigneeId, ...alert }) => alert);
+  for (const alert of unassignedAlerts) await put('alerts', alert);
   await remove('family', id);
   for (const updatedDocument of updatedDocuments) {
     const index = state.documents.findIndex(document => document.id === updatedDocument.id);
     if (index !== -1) state.documents[index] = updatedDocument;
   }
+  state.alerts = state.alerts.map(alert => unassignedAlerts.find(entry => entry.id === alert.id) || alert);
   state.family = state.family.filter(m => m.id !== id);
   return state.family;
 }
@@ -669,6 +674,26 @@ export async function updateAlert(alert) {
     state.alerts[index] = alert;
   }
   return state.alerts;
+}
+
+// Responsable d'une alerte : un seul membre, le profil courant par défaut (rien n'est stocké dans ce cas).
+// Ce n'est pas un contrôle d'accès : sur un appareil partagé, chacun peut modifier l'attribution.
+export function getAlertAssigneeId(alert, memberIds, currentUserId) {
+  return alert?.assigneeId && memberIds.includes(alert.assigneeId) ? alert.assigneeId : currentUserId;
+}
+
+export function assignAlert(alert, memberId, memberIds, currentUserId) {
+  if (memberId !== currentUserId && !memberIds.includes(memberId)) {
+    throw new TypeError("Ce membre n'existe plus.");
+  }
+  const { assigneeId, ...rest } = alert;
+  return memberId === currentUserId ? rest : { ...rest, assigneeId: memberId };
+}
+
+export async function setAlertAssignee(alertId, memberId) {
+  const alert = state.alerts.find(entry => entry.id === alertId);
+  if (!alert) throw new Error("Cette alerte n'existe plus.");
+  return updateAlert(assignAlert(alert, memberId, state.family.map(member => member.id), state.currentUser.id));
 }
 
 export async function updateAlertNotificationPreferences(preferences) {

@@ -179,6 +179,14 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 
 **Décision bloquante :** aucune permission globale, surveillance en arrière-plan ou indexation automatique récurrente ne sera activée par défaut. Toute évolution de ce type exige une mission et une décision explicites sur les permissions, la fréquence et les données conservées.
 
+### Avancement — 29 novembre 2026 (aucune case cochée)
+
+- **Décisions utilisateur :** « Tout indexer » par source (OneDrive, Dropbox) pendant que l'application est ouverte (option A), sans jeton conservé ni service appli fermée ; Google Drive reste sur « fichiers choisis » (`drive.file`). Une tâche de fond Android appli fermée (option B) n'est pas engagée : elle exigerait une mission séparée (jeton chiffré, service, revue sécurité).
+- **Cause du blocage constaté :** aucun `.env.local` au build, donc les trois connecteurs s'affichaient « non configurés ». L'utilisateur a créé `.env.local` (six variables renseignées, ignoré par Git) ; après redémarrage de Vite, Google, OneDrive et Dropbox passent à l'état prêt sur le Web. Voir [connexion aux sources](./docs/guide/connexion-sources.md).
+- **Livré :** les parcours OneDrive/Dropbox ne s'arrêtent plus à la fermeture du dialogue (défaut constaté : ils étaient interrompus) ; barre de suivi fine dans toutes les vues, détail (statut, arrêt, revue) au clic ; connexion lancée directement depuis les lignes Google Drive/OneDrive/Dropbox de l'Importer (dialogue de choix supprimé, permissions conservées sur les lignes, erreurs de connexion affichées sur la ligne, annulation Dropbox par nouveau clic, messages Microsoft explicites) ; dialogue réduit au détail « Indexation <source> » ; tests Playwright isolés de `.env.local`.
+- **Vérifié :** `npm run test:e2e` 13/13, dont deux tests Dropbox simulés (connexion directe depuis la ligne, continuation dialogue fermé et vue changée, barre, détail au clic, arrêt) ; le premier échoue bien avec l'ancien comportement. Contrôle visuel de la barre et du détail à 390 px et en 1280 px.
+- **Non vérifié / limites :** aucune connexion réelle effectuée par l'assistant (fenêtre OAuth non pilotable, identifiants jamais saisis) ; indexation réelle OneDrive/Dropbox/Google à valider par l'utilisateur. Le hash Microsoft Android codé dans `app.js` ne correspond pas à la clé de debug de cette machine : connexion OneDrive native à re-vérifier. Le mobile suspend l'application en arrière-plan : le parcours s'arrête alors (Dropbox reprend via son point de reprise). Les formats cloud restent TXT/Markdown/PDF ; DOCX/XLSX et photos locales ne sont pas lus depuis le cloud (métadonnées seules). Aucun appareil Android/iOS réel testé. Étapes 4.1 à 4.6 restent ouvertes.
+
 ---
 
 ## Chantier 5 — Gestion et partage des alertes familiales
@@ -187,12 +195,12 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 
 ### Étapes à réaliser
 
-- [ ] **5.1 — Cartographier l'existant :** documenter sources d'une alerte, preuve, échéance, statut, report, notifications et association à un membre ; distinguer les alertes locales des notifications réellement envoyées.
-- [ ] **5.2 — Définir les scénarios :** traiter séparément plusieurs membres utilisant un même appareil et plusieurs comptes/appareils. Définir qui peut créer, consulter, corriger, reporter, acquitter ou supprimer une alerte.
-- [ ] **5.3 — Décider les données partagées :** choisir explicitement si le partage porte uniquement sur un résumé d'alerte, sa date et son statut, ou aussi sur une preuve/extrait/document. Définir consentement, destinataires, révocation, rétention, historique et comportement hors ligne.
-- [ ] **5.4 — Étudier identité et architecture :** examiner les besoins de compte, d'appartenance au foyer, d'autorisations, de synchronisation, de chiffrement, de conflits, de révocation et de notifications. Préparer les risques et alternatives sans introduire de backend ou d'autorisation dans ce cadrage.
-- [ ] **5.5 — Obtenir une décision utilisateur avant développement :** valider le scénario retenu, les rôles et les données transférées. Si l'architecture change authentification, chiffrement, synchronisation ou permissions, obtenir une mission dédiée.
-- [ ] **5.6 — Implémenter et vérifier le périmètre approuvé :** ajouter le parcours complet, ses états d'erreur, la réconciliation des modifications et la désactivation ; maintenir l'alerte locale comme comportement explicite en l'absence de partage.
+- [x] **5.1 — Cartographier l'existant :** documenter sources d'une alerte, preuve, échéance, statut, report, notifications et association à un membre ; distinguer les alertes locales des notifications réellement envoyées. *Réalisé le 29 novembre 2026 : voir [alertes et partage](./docs/architecture/alertes-partage.md), section 1, établie à partir du code ; 18 tests unitaires existants rejoués (18/18).*
+- [x] **5.2 — Définir les scénarios :** traiter séparément plusieurs membres utilisant un même appareil et plusieurs comptes/appareils. Définir qui peut créer, consulter, corriger, reporter, acquitter ou supprimer une alerte. *Décidé le 29 novembre 2026 : S1 (même appareil : responsable unique par alerte, sans restriction d'actions, car l'appareil est ouvert à tous ses utilisateurs) + S3 (envoi ponctuel). S2 (multi-comptes/appareils) non engagé.*
+- [x] **5.3 — Décider les données partagées :** choisir explicitement si le partage porte uniquement sur un résumé d'alerte, sa date et son statut, ou aussi sur une preuve/extrait/document. Définir consentement, destinataires, révocation, rétention, historique et comportement hors ligne. *Décidé : résumé seul (catégorie, date, niveau). Consentement : action explicite à chaque envoi. Destinataires : choisis par l'utilisateur hors de l'application. Révocation : impossible après envoi, et l'interface le dit. Rétention : aucune trace de l'envoi ; sur Android le fichier est réécrit dans le cache privé de l'application. Hors ligne : fonctionne sans réseau.*
+- [x] **5.4 — Étudier identité et architecture :** examiner les besoins de compte, d'appartenance au foyer, d'autorisations, de synchronisation, de chiffrement, de conflits, de révocation et de notifications. Préparer les risques et alternatives sans introduire de backend ou d'autorisation dans ce cadrage. *Étude réalisée (section 4 : options A à E, points communs, recommandation) ; aucun backend, permission ni code applicatif ajouté.*
+- [x] **5.5 — Obtenir une décision utilisateur avant développement :** valider le scénario retenu, les rôles et les données transférées. Si l'architecture change authentification, chiffrement, synchronisation ou permissions, obtenir une mission dédiée. *Décision obtenue le 29 novembre 2026 : option B (S1 + S3, résumé seul, un responsable par alerte). Aucune authentification, chiffrement, synchronisation ni permission n'est modifié, donc aucune mission dédiée n'est requise pour ce périmètre.*
+- [ ] **5.6 — Implémenter et vérifier le périmètre approuvé :** ajouter le parcours complet, ses états d'erreur, la réconciliation des modifications et la désactivation ; maintenir l'alerte locale comme comportement explicite en l'absence de partage. *Livré et vérifié sur navigateur et émulateur Android (voir « Avancement ») ; reste à confirmer l'import du fichier dans un agenda réel et le partage depuis un téléphone physique.*
 
 **Critères de sortie :**
 
@@ -203,6 +211,14 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 - Aucune action, notification système ou échéance nouvelle n'est déclenchée par le modèle seul.
 
 **Tests et preuves à fournir :** tests unitaires des rôles et transitions de statut, tests d'intégration multi-profils synthétiques, scénarios hors ligne/conflits/révocation, contrôle des données transférées, tests UI et revue sécurité/confidentialité adaptée. Si aucun backend ou second appareil réel n'est disponible, le partage reste non validé.
+
+### Avancement — 29 novembre 2026 (5.1 à 5.5 cochées ; 5.6 ouverte jusqu'à l'import dans un vrai agenda)
+
+- **Constats clés :** aucune alerte n'était liée à un membre ; `role`/`access` des fiches ne sont jamais appliqués (sur un appareil partagé, aucun contrôle d'accès réel) ; les notifications ne partent que si l'application est ouverte (API navigateur, aucune notification push) ; l'identité d'une alerte dépend de l'identifiant local du document, donc inutilisable entre appareils ; « Marquer comme lue » n'est pas enregistré.
+- **Décisions utilisateur :** d'abord S2 (multi-appareils), puis **révision en faveur de l'option B** : fichier agenda (.ics) ou résumé que l'utilisateur envoie lui-même. Périmètre retenu : S1 + S3 ; données **résumé seul** ; **un seul responsable** par alerte ; **@capacitor/share autorisé** pour l'envoi sur Android. S2 n'est pas engagé : il changerait authentification, chiffrement et synchronisation et exigerait une mission dédiée ([alertes et partage](./docs/architecture/alertes-partage.md), section 6). Aucun backend, compte ni notification push n'est ajouté.
+- **Livré :** (A) responsable unique par alerte (« Pour : … », sélecteur dans « Gérer cette alerte », filtre par membre, suppression d'un membre → retour au profil courant) ; (B) « Envoyer mes rappels » : agenda .ics (tous les rappels en cours du membre filtré, ou un seul rappel) et résumé texte à copier. Fichier et résumé ne contiennent que catégorie, date et niveau (alarme 3 jours avant, identifiant stable non réversible) : jamais le titre, l'extrait, l'identifiant du document ni le responsable. L'interface précise qu'un envoi ne peut être ni retiré ni mis à jour. Ce n'est **pas** un contrôle d'accès.
+- **Vérifié :** 9 tests unitaires nouveaux (attribution, réconciliation, format .ics, absence de fuite, repli RFC 5545, résumé) ; 2 tests navigateur nouveaux (attribution/filtre/rechargement ; téléchargement réel du .ics, résumé copié, export d'un seul rappel, sans nom ni extrait) : `npm run test:e2e` 15/15, 31/31 en tests Node ciblés, build Web réussi. **Sur l'émulateur Android 16 :** `navigator.share` est absent et le téléchargement blob ne crée aucun fichier ; avec `@capacitor/share`, le menu de partage système s'ouvre avec le fichier écrit dans le cache privé, sans erreur ; aucune permission ajoutée à l'APK (`INTERNET` et `ACCESS_NETWORK_STATE` déjà présentes).
+- **Non vérifié / limites :** import du .ics dans un agenda réel (Google Agenda, Outlook, Apple) ; partage vers une vraie application sur un téléphone physique (l'émulateur n'offrait que Bluetooth) ; iOS ; aucun suivi des envois ni révocation (par conception). 5.6 reste donc ouverte. Le fichier .ics est réécrit sous le même nom dans le cache privé Android et n'est pas supprimé après l'envoi.
 
 ---
 
@@ -245,14 +261,33 @@ Les étapes de recherche et de décision peuvent avancer en parallèle. Aucun ch
 
 ---
 
+## Chantier 8 — Recherche sémantique (EmbeddingGemma) et vision des photos *(cadrage ajouté le 29 novembre 2026)*
+
+**Objectif :** améliorer la recherche de documents (PDF inclus) par le sens et rendre les photos indexées retrouvables par leur contenu visuel, en local. Ce chantier est **cadré, non commencé** ; l'utilisateur l'a demandé pour une phase ultérieure. Il peut être placé avant la décision Go/No-Go (7.5) si l'on souhaite l'inclure dans la première livraison.
+
+**État de départ constaté :** EmbeddingGemma (`embeddinggemma:latest`, 768 dimensions) est installé dans Ollama et mesuré seulement par `npm run benchmark:search-embeddings` ; il n'est appelé par aucun écran. Qwen3:8b est un modèle texte et ne voit pas les images. Les PDF sont lus par `pdfjs-dist` (OCR mobile expérimental pour les scans) ; les photos ne sont retrouvées que par métadonnées et annotations saisies. Les mesures disponibles viennent de corpus synthétiques : EmbeddingGemma retrouve mieux les documents (top-1 95,8 % contre 70,8 % pour le lexical) mais ne s'abstient pas seul (0/10 sur les requêtes sans réponse).
+
+### Étapes à réaliser
+
+- [ ] **8.1 — Mesurer EmbeddingGemma sur du texte réel de PDF :** évaluer sur le texte extrait par page, en conservant preuve et provenance, avec un corpus indépendant (documents fictifs ou autorisés) et des requêtes sans réponse. Séparer les PDF scannés (OCR).
+- [ ] **8.2 — Cadrer le pipeline hybride :** recherche lexicale/métadonnées + EmbeddingGemma pour proposer des candidats, abstention déterministe conservée, Qwen3 uniquement pour formuler une réponse à partir de preuves vérifiées. Décider si les vecteurs sont calculés à la volée ou persistés ; s'ils sont persistés, définir protection, export, recalcul et suppression avec la source (les embeddings sont des données personnelles dérivées).
+- [ ] **8.3 — Cadrer un modèle de vision local pour les photos :** comparer des candidats locaux (famille Qwen3-VL, par exemple 2B/4B/8B via Ollama, et Qwen2.5-VL ; tailles et licences à revérifier sur les sources officielles) selon qualité en français, mémoire, vitesse sur PC et sur Android. Produire des légendes et mots-clés locaux marqués comme générés par un modèle, distincts des annotations de l'utilisateur, recherchables mais jamais présentés comme des faits.
+- [ ] **8.4 — Décisions utilisateur avant implémentation :** modèles retenus, traitement des photos en lot (consentement explicite, arrêt, suppression des dérivés avec la photo), plateformes visées, espace disque et temps acceptables. **Aucune reconnaissance faciale ni identification de personnes** : exclue de ce chantier, elle demande une mission et une revue légale distinctes.
+- [ ] **8.5 — Implémenter par lots réversibles :** d'abord la recherche sémantique des documents, puis la vision photo ; état de couverture visible (photos analysées / non analysées), repli sur l'existant en cas d'indisponibilité du modèle.
+- [ ] **8.6 — Valider :** campagnes de qualité sur corpus indépendant, revue sémantique indépendante des légendes, tests de non-régression, mesures sur appareil réel ; ne rien annoncer comme qualifié sans preuves.
+
+**Critères de sortie :** traitement 100 % local par défaut, sans envoi de photo, texte ou vecteur à un service externe ; abstention préservée lorsqu'aucune preuve n'existe ; légendes de vision identifiées comme générées et supprimées avec la photo ; aucun traitement de visage ; limites de qualité publiées ; le modèle ne déclenche aucune action.
+
+---
+
 ## Backlog à requalifier après les six chantiers prioritaires
 
 Les éléments ci-dessous restent ouverts dans l'archive et ne sont ni annulés ni déclarés réalisés par ce plan. Leur priorité et leurs critères devront être réévalués après les chantiers ci-dessus :
 
 - [ ] Terminer les connecteurs et validations réelles des sources (Drive, OneDrive, Dropbox, Photos/iCloud) sans confondre tests simulés et accès fournisseur.
 - [ ] Décider séparément de la synchronisation multi-appareils et des services d'arrière-plan ; cadrer révocation, chiffrement et conflits.
-- [ ] Évaluer la recherche sémantique/EmbeddingGemma et toute approche RAG sur corpus indépendant avant intégration.
-- [ ] Étudier séparément la vision photo et toute identification biométrique ; aucun traitement facial n'est autorisé par cette ligne de backlog.
+- [ ] Évaluer la recherche sémantique/EmbeddingGemma et toute approche RAG sur corpus indépendant avant intégration. *(Cadré au chantier 8.)*
+- [ ] Étudier séparément la vision photo et toute identification biométrique ; aucun traitement facial n'est autorisé par cette ligne de backlog. *(Vision photo cadrée au chantier 8 ; biométrie exclue.)*
 - [ ] Terminer les préparatifs de bêta et de distribution, dont une cible iOS, support, confidentialité et procédures de mise à jour/retour arrière.
 
 ## Rapport de lot obligatoire

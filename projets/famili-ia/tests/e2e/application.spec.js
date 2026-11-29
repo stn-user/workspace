@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const onboardingKey = "famili-ia-source-choice-complete";
@@ -162,6 +163,9 @@ test("les vues et le sélecteur d’apparence restent utilisables sur mobile et 
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
       expect(horizontalOverflow, `${view} déborde à ${width}px`).toBeLessThanOrEqual(1);
+      // Seul .main-content défile : le document ne doit pas avoir de second défilement vertical sous le menu.
+      const documentExtra = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+      expect(documentExtra, `${view} ajoute un second défilement à ${width}px`).toBeLessThanOrEqual(0);
       if (width < 500) await expect(page.locator(".bottom-nav")).toBeVisible();
       else await expect(page.locator(".sidebar")).toBeVisible();
     }
@@ -324,6 +328,230 @@ test("le swipe mobile est natif, suit l’ordre du menu et conserve l’historiq
   await expect(page).toHaveURL(/#\/accueil$/);
   await page.goBack();
   await expect(page).toHaveURL(/#\/recherche$/);
+});
+
+const dropboxEntries = [
+  { ".tag": "file", id: "id:facture-fictive", name: "facture-piscine.txt", path_display: "/Maison/facture-piscine.txt", size: 64, rev: "version-1", server_modified: "2026-01-03T10:00:00Z" },
+  { ".tag": "file", id: "id:notice-fictive", name: "notice-pompe.txt", path_display: "/Maison/notice-pompe.txt", size: 40, rev: "version-2", server_modified: "2026-01-04T10:00:00Z" }
+];
+
+// Dropbox fictif : OAuth et API simulés, aucun appel réseau réel. `gate` retient la 2e page pour tester le parcours en cours.
+async function mockDropbox(page, { gate = null } = {}) {
+  const origin = "http://127.0.0.1:4173";
+  await page.context().route(/^https:\/\/(www\.dropbox\.com\/oauth2\/authorize|api\.dropboxapi\.com|content\.dropboxapi\.com)/, async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "www.dropbox.com") {
+      const redirect = `${origin}/dropbox-redirect.html?code=code-fictif&state=${encodeURIComponent(url.searchParams.get("state"))}`;
+      return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(redirect)})</script>` });
+    }
+    if (url.pathname === "/oauth2/token") {
+      return route.fulfill({ json: { access_token: "jeton-fictif", token_type: "bearer", account_id: "compte-fictif", expires_in: 3600, scope: "files.metadata.read files.content.read" } });
+    }
+    if (url.pathname === "/2/files/list_folder") {
+      return route.fulfill({ json: { entries: [dropboxEntries[0]], cursor: "suite", has_more: true } });
+    }
+    if (url.pathname === "/2/files/list_folder/continue") {
+      if (gate) await gate;
+      return route.fulfill({ json: { entries: [dropboxEntries[1]], cursor: "fin", has_more: false } });
+    }
+    if (url.pathname === "/2/files/download") {
+      const requested = JSON.parse(route.request().headers()["dropbox-api-arg"]).path;
+      const entry = dropboxEntries.find(item => item.id === requested);
+      return route.fulfill({
+        headers: { "Dropbox-API-Result": JSON.stringify(entry), "Access-Control-Expose-Headers": "Dropbox-API-Result" },
+        body: `Document fictif ${entry.name}\nMontant : 120 euros`
+      });
+    }
+    return route.abort();
+  });
+}
+
+async function startDropboxScan(page) {
+  await openView(page, "/#/importer");
+  const row = page.locator("#connect-dropbox");
+  await expect(row).toContainText("Lit tous les fichiers du compte, en lecture seule");
+  // La connexion part directement de la ligne Dropbox, sans étape de choix intermédiaire.
+  await expect(page.locator("#source-choice-dialog")).toBeHidden();
+  await row.click();
+  await expect(page.locator("#source-choice-title")).toHaveText("Indexation Dropbox");
+  await expect(page.locator("#dropbox-status")).toContainText("Dropbox connecté");
+  await expect(page.locator("#start-dropbox")).toBeFocused();
+  await page.locator("#start-dropbox").click();
+}
+
+test("l’indexation Dropbox continue en arrière-plan, dialogue fermé et vue changée, puis annonce son bilan", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release;
+  await mockDropbox(page, { gate: new Promise(resolve => { release = resolve; }) });
+  await startDropboxScan(page);
+
+  const bar = page.locator("[data-cloud-scan-bar='dropbox']");
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute("data-state", "running");
+  await expect(bar).toHaveAccessibleName(/Indexation Dropbox en cours/);
+
+  await page.locator("#close-source-choice").click();
+  await page.locator(".bottom-nav [data-nav='recherche']").click();
+  await expect(page.locator("#view-recherche")).toBeVisible();
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute("data-state", "running");
+  await expect(page.locator("#import-dropbox-availability")).toContainText("Indexation en cours");
+
+  release();
+  await expect(bar).toHaveAttribute("data-state", "done");
+  await expect(bar).toHaveAccessibleName(/Terminé · 2 fichier\(s\) parcouru\(s\), 2 copie\(s\) ajoutée\(s\)/);
+  await expect(page.locator("#cloud-scan-announcer")).toContainText("Indexation Dropbox : Terminé");
+
+  // Le détail n'apparaît qu'au clic sur la barre ; une indexation terminée est ensuite considérée comme consultée.
+  await expect(page.locator("#source-choice-dialog")).toBeHidden();
+  await bar.click();
+  await expect(page.locator("#source-choice-dialog")).toBeVisible();
+  await expect(page.locator("#dropbox-status")).toContainText("Parcours Dropbox terminé");
+  await expect(bar).toBeHidden();
+
+  const documents = await page.evaluate(async () => (await import("/db.js")).getAll("documents"));
+  expect(documents.map(document => document.name).sort()).toEqual(["facture-piscine.txt", "notice-pompe.txt"]);
+});
+
+test("depuis le détail ouvert par la barre, Arrêter interrompt l’indexation Dropbox et conserve les copies déjà ajoutées", async ({ page }) => {
+  await useIsolatedProfile(page);
+  let release;
+  await mockDropbox(page, { gate: new Promise(resolve => { release = resolve; }) });
+  await startDropboxScan(page);
+  await page.locator("#close-source-choice").click();
+
+  const bar = page.locator("[data-cloud-scan-bar='dropbox']");
+  await expect(bar).toHaveAttribute("data-state", "running");
+  await bar.click();
+  await expect(page.locator("#source-choice-dialog")).toBeVisible();
+  await expect(bar).toBeVisible();
+  await page.locator("#stop-dropbox").click();
+  await expect(bar).toHaveAttribute("data-state", "stopped");
+  await expect(bar).toHaveAccessibleName(/Arrêté.*conservées/);
+  await expect(page.locator("#dropbox-status")).toContainText("Indexation Dropbox arrêtée");
+  release();
+});
+
+test("chaque rappel a un responsable unique, filtrable par membre, conservé au rechargement et retiré avec le membre", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const due = new Date(Date.now() + 20 * 86_400_000);
+  const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
+  await openView(page, "/#/accueil");
+  await page.evaluate(async dueDate => {
+    const { put } = await import("/db.js");
+    await put("family", { id: "u-camille", name: "Camille", role: "Member", avatar: "C", access: "limited" });
+    await put("alerts", {
+      id: "alert-doc-chaudiere", docId: "doc-chaudiere", source: "document", sourceId: "local", documentType: "garantie",
+      title: "Garantie : Chaudière fictive", detail: "Échéance à prévoir.", type: "amber", dueDate, status: "active",
+      sourceExcerpt: "Garantie jusqu’à la date indiquée.", confidence: "high"
+    });
+  }, dueIso);
+  await page.goto("/#/alertes");
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+
+  const card = page.locator("[data-alert-card]");
+  await expect(page.locator("#alert-member-filter")).toBeVisible();
+  await expect(card).toContainText("Pour : Moi");
+
+  await card.getByText("Gérer cette alerte").click();
+  await card.locator("[data-alert-assignee]").selectOption("u-camille");
+  await expect(card).toContainText("Pour : Camille");
+
+  await page.locator("#alert-member-filter").selectOption({ label: "Moi" });
+  await expect(page.locator("[data-alert-card]")).toHaveCount(0);
+  await expect(page.locator("#alert-list")).toContainText("Aucun rappel enregistré pour ce membre");
+  await page.locator("#alert-member-filter").selectOption("u-camille");
+  await expect(page.locator("[data-alert-card]")).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator("[data-alert-card]")).toContainText("Pour : Camille");
+
+  await page.evaluate(async () => (await import("/state.js")).deleteFamilyMember("u-camille"));
+  const stored = await page.evaluate(async () => (await import("/db.js")).getAll("alerts"));
+  expect(stored.find(alert => alert.id === "alert-doc-chaudiere").assigneeId).toBeUndefined();
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator("#alert-member-filter-wrap")).toBeHidden();
+  await expect(page.locator("[data-alert-card]")).toHaveCount(1);
+});
+
+test("Envoyer mes rappels produit un agenda .ics et un résumé sans aucun détail de document", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const due = new Date(Date.now() + 20 * 86_400_000);
+  const dueIso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
+  await openView(page, "/#/accueil");
+  await page.evaluate(async dueDate => {
+    const { put } = await import("/db.js");
+    await put("alerts", {
+      id: "alert-doc-prive", docId: "doc-prive", source: "document", sourceId: "local", documentType: "garantie",
+      title: "Garantie : Chaudière Viessmann facture-4521.pdf", detail: "Échéance à prévoir.", type: "amber", dueDate, status: "active",
+      sourceExcerpt: "Contrat n° 998877, montant 1 234,56 euros", confidence: "high"
+    });
+  }, dueIso);
+  await page.goto("/#/alertes");
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+
+  await page.getByText("Envoyer mes rappels").click();
+  await expect(page.locator("#alert-export-count")).toContainText("1 rappel en cours");
+  const fileDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter pour l'agenda (.ics)" }).click();
+  const download = await fileDownload;
+  expect(download.suggestedFilename()).toBe("rappels-famili-ia.ics");
+  const ics = await readFile(await download.path(), "utf8");
+  expect(ics).toContain("BEGIN:VCALENDAR\r\n");
+  expect(ics).toContain(`DTSTART;VALUE=DATE:${dueIso.replaceAll("-", "")}`);
+  expect(ics).toContain("SUMMARY:Échéance garantie · Famili-IA");
+  for (const forbidden of ["Viessmann", "4521", "998877", "1 234", "doc-prive", "alert-doc"]) expect(ics).not.toContain(forbidden);
+  await expect(page.locator("#alert-export-status")).toContainText("téléchargé");
+
+  await page.getByRole("button", { name: "Copier le résumé" }).click();
+  await expect(page.locator("#alert-export-status")).toContainText("Résumé copié");
+  const summary = await page.evaluate(() => navigator.clipboard.readText());
+  expect(summary).toContain("Garantie (à anticiper)");
+  for (const forbidden of ["Viessmann", "4521", "998877"]) expect(summary).not.toContain(forbidden);
+
+  await page.locator("[data-alert-card]").getByText("Gérer cette alerte").click();
+  const singleDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter ce rappel (.ics)" }).click();
+  expect((await singleDownload).suggestedFilename()).toBe("rappel-famili-ia.ics");
+});
+
+test("toutes les modales portent l’habillage Aurore, en sombre comme en clair", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openView(page, "/#/alertes");
+  const appearance = page.getByRole("combobox", { name: "Apparence de Famili-IA" });
+  const expected = { dark: { color: "rgb(240, 239, 255)", surface: "rgb(16, 18, 38)" }, light: { color: "rgb(27, 31, 63)", surface: "rgb(248, 245, 255)" } };
+
+  for (const theme of ["dark", "light"]) {
+    await appearance.selectOption(theme);
+    await expect(page.locator("html")).toHaveAttribute("data-aurore", theme);
+    const audit = await page.evaluate(() => [...document.querySelectorAll("dialog.ui-dialog")].map(dialog => {
+      dialog.showModal();
+      const style = getComputedStyle(dialog);
+      const result = {
+        id: dialog.id, color: style.color, surface: style.backgroundImage, radius: style.borderTopLeftRadius,
+        position: style.position, backdrop: getComputedStyle(dialog, "::backdrop").backdropFilter
+      };
+      dialog.close();
+      return result;
+    }));
+    expect(audit.length).toBeGreaterThanOrEqual(10);
+    for (const dialog of audit) {
+      expect(dialog.color, `${dialog.id} (${theme}) : texte`).toBe(expected[theme].color);
+      expect(dialog.surface, `${dialog.id} (${theme}) : surface`).toContain(expected[theme].surface);
+      expect(dialog.radius, `${dialog.id} : bords`).toBe("26px");
+      expect(dialog.position, `${dialog.id} : feuille basse mobile`).toBe("fixed");
+      expect(dialog.backdrop, `${dialog.id} : fond flouté`).toContain("blur");
+    }
+  }
 });
 
 test("sans rappel actif, Rappels affiche une tuile datée et explique l’état vide", async ({ page }) => {

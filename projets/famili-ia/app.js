@@ -8,7 +8,10 @@ import { countInventorySources, filterInventoryDocuments, filterSearchResultsByC
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { installMobileViewSwipe, isSmartphoneScreen } from "./mobile-view-swipe.js";
+import { buildAlertsIcs, buildAlertsSummary, exportableAlerts } from "./alert-export.js";
 import { GoogleNativeAuth } from "./google-native-auth.js";
 import { nativeFormPost } from "./native-http.js";
 import { selectNativePhotoFiles } from "./native-photo-picker.js";
@@ -17,7 +20,7 @@ import { clearFamilyState, loadFamilyState } from "./family-storage.js";
 import {
   initState, getCurrentUser, getFamilyMembers, getEquipmentByCategory, getEquipmentDetail, getAlerts,
   getDocuments, addDocument, confirmDocumentAlert, confirmDocumentDeadline, deleteDocument, calculateAlertType, updateAlert,
-  updateAlertNotificationPreferences, updateUserProfile, updateDisplayName, getNameInitial, getFullState,
+  updateAlertNotificationPreferences, getAlertAssigneeId, setAlertAssignee, updateUserProfile, updateDisplayName, getNameInitial, getFullState,
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
   clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints
@@ -697,6 +700,68 @@ let oneDriveScanController = null;
 let oneDriveScanSettled = null;
 let dropboxScanController = null;
 let dropboxScanSettled = null;
+// Filtre « membre » de Rappels (valeur de session) ; déclaré ici car showView() s'exécute avant la définition de renderAlerts.
+let alertMemberFilter = "all";
+
+// Suivi des parcours OneDrive/Dropbox : une barre fine par source, visible dans toutes les vues tant que
+// l'application reste ouverte ; le détail (statut, arrêt, revue) s'ouvre au clic. Pas de pourcentage : le total est inconnu.
+const cloudScanBars = document.querySelector("#cloud-scan-bars");
+const cloudScanAnnouncer = document.querySelector("#cloud-scan-announcer");
+const cloudScanLabels = { onedrive: "OneDrive", dropbox: "Dropbox" };
+const cloudScanPhaseLabels = { running: "en cours", done: "terminée", stopped: "arrêtée", error: "interrompue" };
+const cloudScanProgressAt = {};
+
+function cloudScanBar(source) {
+  return cloudScanBars.querySelector(`[data-cloud-scan-bar="${source}"]`);
+}
+
+function describeCloudScanBar(source, phase, text) {
+  const bar = cloudScanBar(source);
+  bar.dataset.state = phase;
+  bar.title = text;
+  bar.setAttribute("aria-label", `Indexation ${cloudScanLabels[source]} ${cloudScanPhaseLabels[phase]}. ${text} Afficher le détail.`);
+}
+
+function showCloudScan(source, text, { phase = "running", announce = "" } = {}) {
+  describeCloudScanBar(source, phase, text);
+  cloudScanBar(source).hidden = false;
+  cloudScanBars.hidden = false;
+  if (announce) cloudScanAnnouncer.textContent = announce;
+}
+
+function updateCloudScanProgress(source, text) {
+  const now = Date.now();
+  if (now - (cloudScanProgressAt[source] || 0) < 1000) return;
+  cloudScanProgressAt[source] = now;
+  describeCloudScanBar(source, "running", text);
+}
+
+function hideCloudScan(source) {
+  cloudScanBar(source).hidden = true;
+  cloudScanBars.hidden = ![...cloudScanBars.querySelectorAll("[data-cloud-scan-bar]")].some(bar => !bar.hidden);
+}
+
+function finishCloudScan(source, { state, files, added, pending = 0, reason = "" }) {
+  const counts = `${files} fichier(s) parcouru(s), ${added} copie(s) ajoutée(s)`;
+  const text = state === "complete"
+    ? `Terminé · ${counts}${pending ? ` · ${pending} changement(s) à examiner` : ""}.`
+    : state === "interrupted"
+      ? `Arrêté · ${counts} ; les copies déjà ajoutées sont conservées.`
+      : `Interrompu${reason ? ` : ${reason}` : ""} · ${counts}.`;
+  showCloudScan(source, text, {
+    phase: state === "complete" ? "done" : state === "interrupted" ? "stopped" : "error",
+    announce: `Indexation ${cloudScanLabels[source]} : ${text}`
+  });
+}
+
+cloudScanBars.addEventListener("click", event => {
+  const bar = event.target.closest("[data-cloud-scan-bar]");
+  if (!bar) return;
+  const source = bar.dataset.cloudScanBar;
+  openCloudPanel(source);
+  // Une indexation terminée, arrêtée ou interrompue est considérée comme consultée une fois son détail ouvert.
+  if (bar.dataset.state !== "running") hideCloudScan(source);
+});
 
 function sourceName(sourceId) {
   return sourceId === "drive" ? "Google Drive" : sourceId === "onedrive" ? "OneDrive" : sourceId === "dropbox" ? "Dropbox" : "Local";
@@ -1206,7 +1271,6 @@ const googleDriveClient = hasGoogleNativeConfig ? new GoogleDriveClient({
 }) : null;
 const googleDriveSource = googleDriveClient ? new GoogleDriveSource({ client: googleDriveClient, sourceId: INDEX_SOURCES.drive }) : null;
 const sourceChoiceDialog = document.querySelector("#source-choice-dialog");
-const googleDriveChoiceDescription = document.querySelector("#google-drive-choice-description");
 const onboardingCompleteKey = "famili-ia-source-choice-complete";
 let googleDriveReady = false;
 const demoStatusLabel = document.querySelector("#demo-status-label");
@@ -1728,22 +1792,14 @@ function updateGoogleDriveButton() {
   if (connectGoogleDriveButton) {
     connectGoogleDriveButton.disabled = !googleDriveReady || driveFileCount >= maxDriveFiles;
   }
-  if (googleDriveChoiceDescription) {
-    if (isNativePlatform && !hasGoogleNativeConfig) {
-      googleDriveChoiceDescription.textContent = "La connexion Google n'est pas configurée dans cette version de l'application.";
-    } else if (!isNativePlatform && !hasGoogleDriveConfig) {
-      googleDriveChoiceDescription.textContent = "La connexion n'est pas configurée dans cette version web.";
-    } else if (!googleDriveReady) {
-      googleDriveChoiceDescription.textContent = "Connexion en cours de préparation…";
-    } else if (driveFileCount >= maxDriveFiles) {
-      googleDriveChoiceDescription.textContent = `Limite de ${maxDriveFiles} fichiers Google Drive atteinte.`;
-    } else if (isNativePlatform) {
-      googleDriveChoiceDescription.textContent = "Autoriser la lecture seule de votre Drive pour parcourir les fichiers, puis choisir ceux à importer.";
-    } else {
-      googleDriveChoiceDescription.textContent = "Connecter votre compte puis choisir les fichiers à consulter.";
-    }
-    document.querySelector("#import-google-availability").textContent = googleDriveChoiceDescription.textContent;
-  }
+  // Les permissions restent lisibles sur la ligne qui lance la connexion.
+  document.querySelector("#import-google-availability").textContent =
+    isNativePlatform && !hasGoogleNativeConfig ? "La connexion Google n'est pas configurée dans cette version de l'application."
+      : !isNativePlatform && !hasGoogleDriveConfig ? "La connexion n'est pas configurée dans cette version web."
+        : !googleDriveReady ? "Connexion en cours de préparation…"
+          : driveFileCount >= maxDriveFiles ? `Limite de ${maxDriveFiles} fichiers Google Drive atteinte.`
+            : isNativePlatform ? "Lecture seule du Drive pour lister les fichiers ; seuls ceux que vous choisissez sont importés."
+              : "Connexion puis choix de vos fichiers : seuls ceux-ci sont lus.";
 }
 
 function completeOnboarding() {
@@ -1751,31 +1807,22 @@ function completeOnboarding() {
   document.querySelector("#dashboard-content").hidden = false;
 }
 
-function openSourceChoices(source) {
-  const providerButton = source === "drive" ? "connect-google-drive" : source === "onedrive" ? "connect-onedrive" : source === "dropbox" ? "connect-dropbox" : null;
-  document.querySelector("#source-choice-title").textContent = source === "drive"
-    ? "Google Drive — accès aux fichiers"
-    : source === "onedrive" ? "OneDrive — accès aux fichiers" : source === "dropbox" ? "Dropbox — accès aux fichiers" : "Où se trouvent vos documents ?";
-  document.querySelector("#source-choice-intro").textContent = providerButton
-    ? "Vérifiez les permissions avant de continuer. Ouvrir ces options ne connecte aucun compte."
-    : "Choisissez uniquement les fichiers que vous souhaitez rechercher.";
-  sourceChoiceDialog.querySelectorAll(".source-choice").forEach(button => {
-    button.hidden = Boolean(providerButton) && button.id !== providerButton;
-  });
-  document.querySelector("#onedrive-options").hidden = source === "drive" || source === "dropbox";
-  document.querySelector("#dropbox-options").hidden = source !== "dropbox" && Boolean(providerButton);
-  document.querySelector("#source-choice-permissions").textContent = source === "drive"
-    ? isNativePlatform
-      ? "Google Drive autorise la lecture de tout le compte pour afficher les dossiers et fichiers. Seuls les fichiers sélectionnés sont importés ; aucune écriture ni suppression n'est demandée."
-      : "Google Drive ne donne accès qu'aux fichiers sélectionnés. Les photos JPEG/PNG sont enregistrées en métadonnées sans télécharger l'image ; le GPS n'est demandé qu'avec votre consentement."
-    : source === "dropbox"
-      ? "Full Dropbox peut autoriser la lecture de tous les fichiers existants du compte. Aucun droit d'écriture ou de suppression Dropbox n'est demandé. La connexion ne lance pas l'indexation."
-      : source === "onedrive"
-      ? "OneDrive peut autoriser l'accès à tous les fichiers du compte personnel. La connexion ne lance pas l'indexation."
-      : isNativePlatform
-        ? "Google Drive, OneDrive et Dropbox peuvent autoriser la lecture de tous les fichiers du compte. Pour Google Drive, seuls les fichiers choisis sont importés."
-        : "Google Drive ne donne accès qu'aux fichiers sélectionnés. OneDrive et Dropbox peuvent autoriser la lecture de tous les fichiers du compte.";
+// Détail d'indexation d'une source en ligne déjà connectée : statut, « Tout indexer », arrêt et revue des changements.
+function openCloudPanel(source) {
+  if (sourceChoiceDialog.open || !cloudScanLabels[source]) return;
+  const label = cloudScanLabels[source];
+  document.querySelector("#source-choice-title").textContent = `Indexation ${label}`;
+  document.querySelector("#source-choice-intro").textContent =
+    `Compte connecté en lecture seule. « Tout indexer » parcourt les fichiers du compte autorisé ; ${label} n'est jamais modifié.`;
+  sourceChoiceDialog.querySelectorAll(".source-choice").forEach(button => { button.hidden = true; });
+  document.querySelector("#onedrive-options").hidden = source !== "onedrive";
+  document.querySelector("#dropbox-options").hidden = source !== "dropbox";
+  document.querySelector("#source-choice-permissions").textContent = source === "dropbox"
+    ? "Full Dropbox peut autoriser la lecture de tous les fichiers existants du compte. Aucun droit d'écriture ou de suppression Dropbox n'est demandé."
+    : "OneDrive peut autoriser l'accès à tous les fichiers du compte personnel (Files.Read). Aucune écriture n'est demandée.";
   sourceChoiceDialog.showModal();
+  const start = source === "onedrive" ? oneDriveStartButton : dropboxStartButton;
+  if (!start.disabled) start.focus();
 }
 
 async function loadLocalFiles(files, sourceInput = localFilesInput) {
@@ -1931,9 +1978,10 @@ const oneDriveKeepCopiesButton = document.querySelector("#keep-onedrive-copies")
 let pendingOneDriveChanges = [];
 let oneDriveReady = false;
 let oneDriveConnecting = false;
+let oneDriveConnectError = "";
 
 function updateOneDriveActions() {
-  oneDriveConnectButton.disabled = !oneDriveReady || oneDriveConnecting || Boolean(oneDriveScanSettled);
+  oneDriveConnectButton.disabled = !oneDriveReady || oneDriveConnecting;
   oneDriveStartButton.disabled = !oneDriveAuth?.connected || oneDriveConnecting || Boolean(oneDriveScanSettled) || removingSessionFiles;
   oneDriveStopButton.hidden = !oneDriveScanSettled;
   oneDriveDisconnectButton.hidden = !oneDriveAuth?.connected;
@@ -1941,12 +1989,14 @@ function updateOneDriveActions() {
   oneDriveReviewList.querySelectorAll("input").forEach(input => { input.disabled = Boolean(oneDriveScanSettled) || removingSessionFiles; });
   oneDriveApplyUpdatesButton.disabled = Boolean(oneDriveScanSettled) || removingSessionFiles;
   oneDriveKeepCopiesButton.disabled = Boolean(oneDriveScanSettled) || removingSessionFiles;
-  document.querySelector("#import-onedrive-availability").textContent = !oneDriveReady
+  document.querySelector("#import-onedrive-availability").textContent = !oneDriveAuth
     ? "Connexion indisponible dans cette version."
-    : oneDriveConnecting ? "Connexion en cours…"
-      : oneDriveScanSettled ? "Indexation en cours, consultable dans les options."
-        : oneDriveAuth?.connected ? "Session connectée. Indexation sur demande."
-          : "Connexion facultative disponible, sur demande.";
+    : !oneDriveReady ? "Connexion en cours de préparation…"
+      : oneDriveConnecting ? "Connexion en cours…"
+        : oneDriveConnectError ? oneDriveConnectError
+          : oneDriveScanSettled ? "Indexation en cours. Touchez pour le détail."
+            : oneDriveAuth.connected ? "Connecté. Touchez pour tout indexer."
+              : "Lit tous les fichiers du compte, en lecture seule. Rien n'est indexé sans votre accord.";
 }
 
 function renderOneDriveReview(candidates) {
@@ -2065,7 +2115,13 @@ if (oneDriveAuth) {
 }
 
 oneDriveConnectButton.addEventListener("click", async () => {
-  if (!oneDriveAuth || oneDriveConnecting || oneDriveScanSettled || removingSessionFiles) return;
+  // Source déjà connectée ou en cours d'indexation : le clic ouvre le détail ; sinon il lance directement la connexion.
+  if (oneDriveAuth?.connected || oneDriveScanSettled) {
+    openCloudPanel("onedrive");
+    return;
+  }
+  if (!oneDriveAuth || oneDriveConnecting || removingSessionFiles) return;
+  oneDriveConnectError = "";
   oneDriveConnecting = true;
   updateOneDriveActions();
   try {
@@ -2075,11 +2131,19 @@ oneDriveConnectButton.addEventListener("click", async () => {
     oneDriveStatus.textContent = `Compte connecté (${formatOneDriveAccountFingerprint(oneDriveAccountFingerprint)}). L'indexation nécessite une action distincte.`;
   } catch (error) {
     oneDriveObservation = "error";
-    oneDriveStatus.textContent = `Connexion Microsoft impossible : ${error.message}`;
+    const reasons = {
+      interaction_in_progress: "une fenêtre de connexion Microsoft est déjà ouverte : terminez-la ou fermez-la, puis réessayez.",
+      user_cancelled: "connexion annulée.",
+      popup_window_error: "fenêtre bloquée : autorisez les fenêtres de connexion pour ce site."
+    };
+    oneDriveConnectError = `Connexion Microsoft impossible : ${reasons[error.errorCode] ?? error.message}`;
+    oneDriveStatus.textContent = oneDriveConnectError;
+    cloudScanAnnouncer.textContent = oneDriveConnectError;
   } finally {
     oneDriveConnecting = false;
     updateOneDriveActions();
     renderExperimentalSources();
+    if (oneDriveAuth?.connected) openCloudPanel("onedrive");
   }
 });
 
@@ -2105,6 +2169,7 @@ oneDriveStartButton.addEventListener("click", () => {
   let processedCount = 0;
   const summary = () => `${progress.files} fichier(s) parcouru(s), ${progress.pages} page(s), ${progress.foldersRead} dossier(s) ; ${added} copie(s) ajoutée(s), dont ${metadataOnly} en métadonnées seules ; copies existantes : ${compared.unchanged} même version observée, ${compared.changed} changement détecté, ${compared.unknown} version inconnue.`;
   oneDriveObservation = "working";
+  showCloudScan("onedrive", "Démarrage de l'indexation…", { announce: "Indexation OneDrive démarrée en arrière-plan." });
   oneDriveScanSettled = (async () => {
     await persistSourceRun({
       sourceId: "onedrive",
@@ -2117,7 +2182,11 @@ oneDriveStartButton.addEventListener("click", () => {
       await scanOneDrive({
         signal: controller.signal,
         getToken: () => oneDriveAuth.getToken(),
-        onProgress: value => { progress = value; oneDriveStatus.textContent = `Indexation en cours : ${summary()}`; },
+        onProgress: value => {
+          progress = value;
+          oneDriveStatus.textContent = `Indexation en cours : ${summary()}`;
+          updateCloudScanProgress("onedrive", `${progress.files} fichier(s) parcouru(s) · ${added} copie(s) ajoutée(s)`);
+        },
         onItem: async item => {
           const id = await oneDriveDocumentId(accountId, item.id);
           if (existing.has(id)) {
@@ -2174,6 +2243,10 @@ oneDriveStartButton.addEventListener("click", () => {
       });
       oneDriveScanController = null;
       oneDriveScanSettled = null;
+      finishCloudScan("onedrive", {
+        state: runState, files: progress.files, added,
+        pending: scanComplete ? candidates.length : 0, reason: failureReason || ""
+      });
       if (scanComplete && candidates.length) {
         renderOneDriveReview(candidates);
         oneDriveReviewStatus.textContent = `${candidates.length} changement(s) détecté(s). Sélectionnez les copies à actualiser ; rien ne sera remplacé sans confirmation.`;
@@ -2205,8 +2278,8 @@ oneDriveKeepCopiesButton.addEventListener("click", () => {
   oneDriveStatus.textContent = "Copies OneDrive actuelles conservées ; aucun remplacement effectué.";
 });
 sourceChoiceDialog.addEventListener("close", () => {
-  if (oneDriveScanSettled) oneDriveScanController?.abort();
-  clearOneDriveReview();
+  // Le parcours continue en arrière-plan ; seule une revue de changements sans parcours actif est écartée.
+  if (!oneDriveScanSettled) clearOneDriveReview();
 });
 oneDriveDisconnectButton.addEventListener("click", async () => {
   if (!oneDriveAuth?.connected || oneDriveScanSettled || oneDriveConnecting) return;
@@ -2225,12 +2298,6 @@ oneDriveDisconnectButton.addEventListener("click", async () => {
     updateOneDriveActions();
     renderExperimentalSources();
   }
-});
-document.querySelectorAll("[data-open-source-dialog]").forEach((button) => {
-  button.addEventListener("click", () => openSourceChoices());
-});
-document.querySelectorAll("[data-import-source]").forEach(button => {
-  button.addEventListener("click", () => openSourceChoices(button.dataset.importSource));
 });
 
 const dropboxAppKey = import.meta.env.VITE_DROPBOX_APP_KEY?.trim();
@@ -2251,13 +2318,14 @@ const dropboxKeepCopiesButton = document.querySelector("#keep-dropbox-copies");
 let pendingDropboxChanges = [];
 let dropboxResumeCheckpoint = null;
 let dropboxConnecting = false;
+let dropboxConnectError = "";
 
 function updateDropboxActions() {
   const busy = dropboxConnecting || Boolean(dropboxScanSettled) || removingSessionFiles;
-  dropboxConnectButton.disabled = !dropboxAuth || busy;
+  dropboxConnectButton.disabled = !dropboxAuth || removingSessionFiles;
   dropboxStartButton.disabled = !dropboxAuth?.connected || busy;
   dropboxStartButton.textContent = dropboxResumeCheckpoint
-    ? "Recommencer l'indexation Dropbox" : "Indexer Dropbox";
+    ? "Recommencer l'indexation Dropbox" : "Tout indexer Dropbox";
   dropboxResumeButton.hidden = !dropboxResumeCheckpoint;
   dropboxResumeButton.disabled = !dropboxAuth?.connected || busy;
   dropboxStopButton.hidden = !dropboxScanSettled;
@@ -2268,9 +2336,11 @@ function updateDropboxActions() {
   dropboxKeepCopiesButton.disabled = busy || pendingDropboxChanges.length === 0;
   document.querySelector("#import-dropbox-availability").textContent = !dropboxAuth
     ? "Non configuré ou indisponible sur cette plateforme."
-    : dropboxConnecting ? "Connexion en cours…"
-      : dropboxScanSettled ? "Indexation en cours, consultable dans les options."
-        : dropboxAuth.connected ? "Session connectée. Indexation sur demande." : "Connexion facultative, sans indexation automatique.";
+    : dropboxConnecting ? "Connexion en cours… Touchez pour annuler."
+      : dropboxConnectError ? dropboxConnectError
+        : dropboxScanSettled ? "Indexation en cours. Touchez pour le détail."
+          : dropboxAuth.connected ? "Connecté. Touchez pour tout indexer."
+            : "Lit tous les fichiers du compte, en lecture seule. Rien n'est indexé sans votre accord.";
 }
 
 function renderDropboxReview(candidates) {
@@ -2381,7 +2451,17 @@ dropboxStatus.textContent = dropboxAuth
   : "Dropbox n'est pas configuré : ajoutez VITE_DROPBOX_APP_KEY à .env.local, puis redémarrez Vite. Aucun secret client.";
 updateDropboxActions();
 dropboxConnectButton.addEventListener("click", async () => {
-  if (!dropboxAuth || dropboxConnecting || dropboxScanSettled || removingSessionFiles) return;
+  // Source déjà connectée ou en cours d'indexation : le clic ouvre le détail ; sinon il lance directement la connexion.
+  if (dropboxAuth?.connected || dropboxScanSettled) {
+    openCloudPanel("dropbox");
+    return;
+  }
+  if (dropboxConnecting) {
+    dropboxAuth?.cancelConnection();
+    return;
+  }
+  if (!dropboxAuth || removingSessionFiles) return;
+  dropboxConnectError = "";
   dropboxConnecting = true;
   dropboxResumeCheckpoint = null;
   updateDropboxActions();
@@ -2402,11 +2482,14 @@ dropboxConnectButton.addEventListener("click", async () => {
   } catch (error) {
     dropboxResumeCheckpoint = null;
     dropboxObservation = "error";
-    dropboxStatus.textContent = `Connexion Dropbox non aboutie : ${error.message}`;
+    dropboxConnectError = `Connexion Dropbox non aboutie : ${error.message}`;
+    dropboxStatus.textContent = dropboxConnectError;
+    cloudScanAnnouncer.textContent = dropboxConnectError;
   } finally {
     dropboxConnecting = false;
     updateDropboxActions();
     renderExperimentalSources();
+    if (dropboxAuth?.connected) openCloudPanel("dropbox");
   }
 });
 function startDropboxIndex({ resume = false } = {}) {
@@ -2436,6 +2519,9 @@ function startDropboxIndex({ resume = false } = {}) {
   let processedCount = 0;
   const summary = () => `${progress.files} fichier(s) parcouru(s), ${progress.pages} page(s), ${added} copie(s) ajoutée(s), dont ${metadata} en métadonnées seules ; ${changed} changement(s), ${unchanged} même(s) version(s), ${unknown} version(s) inconnue(s).`;
   dropboxObservation = "working";
+  showCloudScan("dropbox", resume ? "Reprise de l'indexation…" : "Démarrage de l'indexation…", {
+    announce: `Indexation Dropbox ${resume ? "reprise" : "démarrée"} en arrière-plan.`
+  });
   dropboxScanSettled = (async () => {
     let resumeCursor = null;
     let resumeExpired = false;
@@ -2476,6 +2562,7 @@ function startDropboxIndex({ resume = false } = {}) {
         onProgress: value => {
           progress = value;
           dropboxStatus.textContent = `${resume ? "Reprise" : "Indexation"} Dropbox en cours : ${summary()}`;
+          updateCloudScanProgress("dropbox", `${progress.files} fichier(s) parcouru(s) · ${added} copie(s) ajoutée(s)`);
         },
         onItem: async item => {
           const identity = await dropboxIdentity(accountId, item.id);
@@ -2554,6 +2641,10 @@ function startDropboxIndex({ resume = false } = {}) {
       });
       dropboxScanController = null;
       dropboxScanSettled = null;
+      finishCloudScan("dropbox", {
+        state: runState, files: progress.files, added,
+        pending: runState === "complete" ? candidates.length : 0, reason: failureReason || ""
+      });
       refreshExperimentalIndex();
       updateClearFilesButtonsVisibility();
       updateModeBanner();
@@ -2567,10 +2658,6 @@ function startDropboxIndex({ resume = false } = {}) {
 dropboxStartButton.addEventListener("click", () => startDropboxIndex());
 dropboxResumeButton.addEventListener("click", () => startDropboxIndex({ resume: true }));
 dropboxStopButton.addEventListener("click", () => dropboxScanController?.abort());
-sourceChoiceDialog.addEventListener("close", () => {
-  dropboxScanController?.abort();
-  dropboxAuth?.cancelConnection();
-});
 dropboxApplyUpdatesButton.addEventListener("click", () => {
   const selected = [...dropboxReviewList.querySelectorAll("input:checked")]
     .map(input => pendingDropboxChanges[Number(input.value)])
@@ -4083,6 +4170,8 @@ function initAlertsView(params = {}) {
   }
 
   // Add event listeners for filter tabs
+  document.querySelector("#export-alerts-ics").onclick = () => void exportAlertsIcs();
+  document.querySelector("#copy-alerts-summary").onclick = () => void copyAlertsSummary();
   const tabs = document.querySelectorAll('.alert-filter-tab');
   tabs.forEach(tab => {
     tab.onclick = () => {
@@ -4102,6 +4191,88 @@ function initAlertsView(params = {}) {
   renderAlerts(initialFilter);
 }
 
+// Export manuel (agenda .ics ou résumé texte) : catégorie, date et niveau seulement ; l'utilisateur l'envoie lui-même.
+// Sur Android, la WebView ne sait ni partager un fichier (pas de navigator.share) ni le télécharger (vérifié sur
+// émulateur) : le fichier passe par le cache privé de l'application puis par le menu de partage système.
+function alertsForExport(singleAlertId = null) {
+  const memberIds = getFamilyMembers().map(member => member.id);
+  const currentUserId = getCurrentUser().id;
+  return exportableAlerts(getAlerts().filter(alert => singleAlertId
+    ? alert.id === singleAlertId
+    : alertMemberFilter === "all" || getAlertAssigneeId(alert, memberIds, currentUserId) === alertMemberFilter));
+}
+
+function reportAlertExport(message) {
+  document.querySelector("#alert-export-status").textContent = message;
+  showDemoNotice(message);
+}
+
+// Partage système si l'appareil sait partager des fichiers, sinon téléchargement.
+async function deliverAlertsFile(filename, text, type) {
+  if (isNativePlatform) {
+    // Le fichier réécrit le même nom à chaque export et ne contient que catégorie, date et niveau.
+    const { uri } = await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    try {
+      await Share.share({ title: "Rappels Famili-IA", files: [uri], dialogTitle: "Envoyer mes rappels" });
+      return "shared";
+    } catch (error) {
+      if (/cancel/i.test(error?.message || "")) return "cancelled";
+      throw error;
+    }
+  }
+  const file = new File([text], filename, { type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "Rappels Famili-IA" });
+      return "shared";
+    } catch (error) {
+      if (error?.name === "AbortError") return "cancelled";
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return "downloaded";
+}
+
+async function exportAlertsIcs(singleAlertId = null) {
+  const alerts = alertsForExport(singleAlertId);
+  if (alerts.length === 0) {
+    reportAlertExport("Aucun rappel en cours à exporter.");
+    return;
+  }
+  const filename = singleAlertId ? "rappel-famili-ia.ics" : "rappels-famili-ia.ics";
+  try {
+    const outcome = await deliverAlertsFile(filename, await buildAlertsIcs(alerts), "text/calendar");
+    reportAlertExport(outcome === "cancelled" ? "Envoi annulé."
+      : outcome === "shared" ? (isNativePlatform ? "Choisissez l'application qui recevra le fichier agenda." : "Fichier agenda prêt à être envoyé.")
+        : `Fichier « ${filename} » téléchargé. Envoyez-le vous-même ou ouvrez-le dans votre agenda.`);
+  } catch (error) {
+    console.error("Impossible d'exporter les rappels.", error);
+    reportAlertExport("Le fichier agenda n'a pas pu être créé.");
+  }
+}
+
+async function copyAlertsSummary() {
+  const text = buildAlertsSummary(alertsForExport());
+  try {
+    await navigator.clipboard.writeText(text);
+    reportAlertExport("Résumé copié. Collez-le dans votre message.");
+  } catch {
+    try {
+      await navigator.share({ text });
+      reportAlertExport("Résumé prêt à être envoyé.");
+    } catch (error) {
+      reportAlertExport(error?.name === "AbortError" ? "Envoi annulé." : "Copie impossible depuis cet appareil.");
+    }
+  }
+}
+
 /**
  * Render alerts based on filter
  */
@@ -4109,11 +4280,41 @@ function renderAlerts(filter, restoreFocus = false) {
   const alertList = document.querySelector('#alert-list');
   if (!alertList) return;
 
+  // Un seul responsable par alerte, le profil courant par défaut ; pas de contrôle d'accès entre membres.
+  const familyMembers = getFamilyMembers();
+  const memberIds = familyMembers.map(member => member.id);
+  const currentUserId = getCurrentUser().id;
+  const hasMembers = memberIds.length > 0;
+  const memberNames = new Map([[currentUserId, "Moi"], ...familyMembers.map(member => [member.id, member.name])]);
+  const assigneeOf = alert => getAlertAssigneeId(alert, memberIds, currentUserId);
+  if (alertMemberFilter !== "all" && !memberNames.has(alertMemberFilter)) alertMemberFilter = "all";
+  const memberFilterWrap = document.querySelector('#alert-member-filter-wrap');
+  const memberFilter = document.querySelector('#alert-member-filter');
+  memberFilterWrap.hidden = !hasMembers;
+  if (hasMembers) {
+    memberFilter.replaceChildren(...[["all", "Tous les membres"], ...memberNames].map(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      return option;
+    }));
+    memberFilter.value = alertMemberFilter;
+    memberFilter.onchange = () => {
+      alertMemberFilter = memberFilter.value;
+      renderAlerts(document.querySelector('.alert-filter-tab[aria-pressed="true"]')?.dataset.filter || filter);
+    };
+  }
+
   const alerts = getAlerts().map(alert => ({
     ...alert,
     status: alert.status || "active",
     type: calculateAlertType(alert.dueDate, alert.type, alert.documentType)
-  }));
+  })).filter(alert => alertMemberFilter === "all" || assigneeOf(alert) === alertMemberFilter);
+
+  const exportCount = alertsForExport().length;
+  document.querySelector('#alert-export-count').textContent = `${exportCount} rappel${exportCount > 1 ? "s" : ""} en cours${alertMemberFilter === "all" ? "" : ` pour ${memberNames.get(alertMemberFilter)}`} seront inclus.`;
+  document.querySelector('#export-alerts-ics').disabled = exportCount === 0;
+  document.querySelector('#copy-alerts-summary').disabled = exportCount === 0;
   const activeAlerts = alerts.filter(alert => alert.status === "active");
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -4188,7 +4389,7 @@ function renderAlerts(filter, restoreFocus = false) {
       : hasDocuments ? 'recherche' : 'importer';
     const emptyAction = nextTab ? `Voir « ${nextTab.firstChild.textContent.trim()} »`
       : hasDocuments ? 'Rechercher une échéance' : 'Ajouter un document';
-    if (filter === 'actifs' && activeAlerts.length === 0) {
+    if (filter === 'actifs' && activeAlerts.length === 0 && alertMemberFilter === "all") {
       const currentDate = today.toLocaleDateString('fr-FR', { dateStyle: 'long' });
       const currentMonth = today.toLocaleDateString('fr-FR', { month: 'long' });
       alertList.innerHTML = `<article class="al alert-empty-date">
@@ -4209,7 +4410,8 @@ function renderAlerts(filter, restoreFocus = false) {
       return;
     }
     const emptyTitle = filter === 'terminés' ? 'Aucun rappel terminé' : 'Aucun rappel dans cette catégorie';
-    const emptyMessage = filter === 'terminés' ? 'Les rappels que vous terminez apparaissent ici.'
+    const emptyMessage = alertMemberFilter !== "all" ? 'Aucun rappel enregistré pour ce membre dans cette catégorie.'
+      : filter === 'terminés' ? 'Les rappels que vous terminez apparaissent ici.'
       : 'Les autres catégories restent disponibles. Cette liste ne couvre que vos rappels enregistrés.';
     alertList.innerHTML = `<section class="empty">
       <span class="bub" aria-hidden="true"><svg class="i"><use href="${auroreIcons}#i-bell"/></svg></span>
@@ -4295,6 +4497,7 @@ function renderAlerts(filter, restoreFocus = false) {
             <span class="st ${alert.status === 'resolved' ? 'done' : escapeHtml(alert.type)}">${stateLabel}</span>
             <span>${dueDate ? `Échéance : <time datetime="${dueDateIso}">${escapeHtml(dueDate)}</time>` : alert.dueDate ? 'Date à vérifier' : 'Date non renseignée'}</span>
             ${alert.source !== 'document' ? `<span class="alert-demo-label">${isExample ? 'Exemple fictif' : 'Source non renseignée'}</span>` : ''}
+            ${hasMembers ? `<span class="alert-assignee">Pour : ${escapeHtml(memberNames.get(assigneeOf(alert)))}</span>` : ''}
           </div>
           ${alert.detail && alert.source !== 'document' ? `<p>${escapeHtml(alert.detail)}</p>` : ''}
           ${snoozeNotice}
@@ -4307,11 +4510,13 @@ function renderAlerts(filter, restoreFocus = false) {
         <details class="prov alert-management">
           <summary>Gérer cette alerte<span class="visually-hidden"> : ${escapeHtml(alert.title)}</span>${auroreIcon('plus').outerHTML}</summary>
           ${alert.source === 'document' ? `<p>${escapeHtml(alertSource)}${alert.detail ? ` · ${escapeHtml(alert.detail)}` : ''}</p>` : ''}
+          ${hasMembers ? `<label class="ui-label alert-assignee-field">Responsable<select class="ui-input" data-alert-assignee>${[...memberNames].map(([value, label]) => `<option value="${escapeHtml(value)}"${value === assigneeOf(alert) ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select></label>` : ''}
           <div class="alert-status-actions">
             ${statusAction}
             <button class="ui-button ui-button--secondary alert-status-action" type="button" data-toggle-alert-read aria-pressed="false">Marquer comme lue</button>
           </div>
           ${correctionForm}
+          ${alert.source === "document" && exportableAlerts([alert]).length ? '<button class="ui-button ui-button--secondary" type="button" data-alert-export>Exporter ce rappel (.ics)</button>' : ''}
           ${alert.source === "document" ? `<button class="ui-button ui-button--secondary" type="button" data-open-view="recherche">Réexaminer les preuves dans Recherche</button>` : ''}
         </details>
         </div>
@@ -4367,6 +4572,28 @@ function renderAlerts(filter, restoreFocus = false) {
       } catch (error) {
         console.error("Impossible de mettre à jour le statut de l'alerte.", error);
         showDemoNotice("Le statut de cette alerte n'a pas pu être enregistré.");
+      }
+    });
+  });
+
+  alertList.querySelectorAll("[data-alert-export]").forEach(button => {
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      void exportAlertsIcs(button.closest("[data-alert-card]")?.dataset.alertId);
+    });
+  });
+
+  alertList.querySelectorAll("[data-alert-assignee]").forEach(select => {
+    select.addEventListener("change", async event => {
+      event.stopPropagation();
+      const card = select.closest("[data-alert-card]");
+      try {
+        await setAlertAssignee(card?.dataset.alertId, select.value);
+        renderAlerts(filter, true);
+      } catch (error) {
+        console.error("Impossible d'enregistrer le responsable de l'alerte.", error);
+        showDemoNotice("Le responsable de cette alerte n'a pas pu être enregistré.");
+        renderAlerts(filter);
       }
     });
   });

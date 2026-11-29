@@ -483,6 +483,10 @@
           <button class="fchip alert-filter-tab" type="button" data-filter="reportées" aria-pressed="false">Reportées<span class="alert-badge">0</span></button>
           <button class="fchip alert-filter-tab" type="button" data-filter="historique" aria-pressed="false">Ignorées / terminées<span class="alert-badge">0</span></button>
         </div>
+        <label class="alert-member-filter" id="alert-member-filter-wrap" hidden>
+          <span class="visually-hidden">Filtrer les rappels par membre</span>
+          <select class="ui-input" id="alert-member-filter"></select>
+        </label>
         <div class="alerts-list-heading">
           <div>
             <h2 id="alert-period-title">À traiter en premier</h2>
@@ -493,6 +497,16 @@
           <!-- Alertes seront générées dynamiquement par app.js -->
         </div>
         <button class="ui-button ui-button--text" id="mark-alerts-read" type="button" hidden>Tout marquer comme lu</button>
+        <details class="prov alert-export" id="alert-export">
+          <summary>Envoyer mes rappels<svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+          <p>Envoyez-vous, ou envoyez à un proche, un fichier agenda ou un texte. Il ne contient que la catégorie, la date et le niveau : jamais le nom ni le contenu du document. Une fois envoyé, Famili-IA ne peut ni le retirer ni le mettre à jour.</p>
+          <p id="alert-export-count"></p>
+          <div class="alert-status-actions">
+            <button class="ui-button ui-button--secondary" id="export-alerts-ics" type="button">Exporter pour l'agenda (.ics)</button>
+            <button class="ui-button ui-button--secondary" id="copy-alerts-summary" type="button">Copier le résumé</button>
+          </div>
+          <p id="alert-export-status" role="status" aria-live="polite"></p>
+        </details>
         </div>
         <div class="reminders-proposals">
         <details class="prop" id="search-deadline-panel">
@@ -586,9 +600,9 @@
           </div>
           <section aria-labelledby="import-sources-title">
           <h2 class="section" id="import-sources-title">Autres sources <small>sur autorisation</small></h2>
-          <button class="row" type="button" data-import-source="drive"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>Google Drive</b><small id="import-google-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-          <button class="row" type="button" data-import-source="onedrive"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>OneDrive personnel</b><small id="import-onedrive-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-          <button class="row" type="button" data-import-source="dropbox"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>Dropbox</b><small id="import-dropbox-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <button class="row" type="button" id="connect-google-drive" data-import-source="drive" disabled><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>Google Drive</b><small id="import-google-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <button class="row" type="button" id="connect-onedrive" data-import-source="onedrive" disabled><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>OneDrive personnel</b><small id="import-onedrive-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <button class="row" type="button" id="connect-dropbox" data-import-source="dropbox" disabled><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>Dropbox</b><small id="import-dropbox-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           </section>
           <details class="prov">
           <summary>D’autres façons d’ajouter <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
@@ -810,6 +824,11 @@
         </div>
       </section>
 
+      <p class="visually-hidden" id="cloud-scan-announcer" role="status" aria-live="polite"></p>
+      <div class="cloud-scan-bars" id="cloud-scan-bars" hidden>
+        <button class="cloud-scan-bar" type="button" data-cloud-scan-bar="onedrive" data-state="running" hidden><span class="cloud-scan-bar__label">OneDrive</span><span class="cloud-scan-bar__track" aria-hidden="true"><span class="cloud-scan-bar__fill"></span></span></button>
+        <button class="cloud-scan-bar" type="button" data-cloud-scan-bar="dropbox" data-state="running" hidden><span class="cloud-scan-bar__label">Dropbox</span><span class="cloud-scan-bar__track" aria-hidden="true"><span class="cloud-scan-bar__fill"></span></span></button>
+      </div>
     </main>
     <section class="view-tour" id="view-tour" role="region" aria-labelledby="view-tour-title" hidden>
       <div class="view-tour-copy">
@@ -889,10 +908,10 @@
 
   <dialog class="ui-dialog source-choice-dialog" id="source-choice-dialog" aria-labelledby="source-choice-title" aria-describedby="source-choice-intro">
     <div class="ui-dialog__header">
-      <div><p class="eyebrow">CHOIX DES SOURCES</p><h2 id="source-choice-title">Où se trouvent vos documents ?</h2></div>
-      <button class="ui-dialog__close" id="close-source-choice" type="button" aria-label="Fermer le choix des sources">×</button>
+      <div><p class="eyebrow">INDEXATION</p><h2 id="source-choice-title">Indexation de la source</h2></div>
+      <button class="ui-dialog__close" id="close-source-choice" type="button" aria-label="Fermer le détail de l'indexation">×</button>
     </div>
-    <p class="source-choice-intro" id="source-choice-intro">Choisissez uniquement les fichiers que vous souhaitez rechercher.</p>
+    <p class="source-choice-intro" id="source-choice-intro">Compte connecté en lecture seule.</p>
     <div class="source-choice-list">
       <button class="ui-card source-choice" id="choose-local-files" type="button">
         <span class="ui-icon source-choice-icon" aria-hidden="true"><svg viewBox="548 233 344 344" focusable="false"><image href="assets/icone/Dossier.svg" width="1440" height="810"></image></svg></span>
@@ -909,29 +928,18 @@
         <span><strong>Photos sur l'appareil (sélection ponctuelle)</strong><small>Choisir jusqu'à cinq photos JPEG ou PNG dans le sélecteur système. Seules les photos choisies sont importées.</small></span>
         <span class="source-choice-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="ui-card source-choice" id="connect-google-drive" type="button" disabled>
-        <span class="ui-icon source-choice-icon" aria-hidden="true"><svg viewBox="548 233 344 344" focusable="false"><image href="assets/icone/google-drive.svg" width="1440" height="810"></image></svg></span>
-        <span><strong>Google Drive</strong><small id="google-drive-choice-description">Disponible dans la version web de test, si elle est configurée.</small></span>
-        <span class="source-choice-arrow" aria-hidden="true">›</span>
-      </button>
-      <button class="ui-card source-choice" id="connect-onedrive" type="button" aria-describedby="onedrive-status" disabled>
-        <span class="ui-icon source-choice-icon" aria-hidden="true"><svg viewBox="548 233 344 344" focusable="false"><image href="assets/icone/onedrive.svg" width="1440" height="810"></image></svg></span>
-        <span><strong>Connecter OneDrive personnel</strong><small>La permission Microsoft Files.Read peut donner accès à tous les fichiers du compte. La connexion ne lance pas l'indexation.</small></span>
-      </button>
       <button class="ui-card source-choice" id="open-drive-picker" type="button">
         <span class="ui-icon source-choice-icon" aria-hidden="true"><svg viewBox="548 233 344 344" focusable="false"><image href="assets/icone/baguette.svg" width="1440" height="810"></image></svg></span>
         <span><strong>Exemples de démonstration</strong><small>Voir des résultats fictifs, sans connecter de compte ni ajouter de fichiers.</small></span>
         <span class="source-choice-arrow" aria-hidden="true">›</span>
       </button>
     </div>
-    <button class="ui-card source-choice" id="connect-dropbox" type="button" aria-describedby="dropbox-status" disabled>
-      <span class="ui-icon source-choice-icon" aria-hidden="true"><img src="assets/icone/dropbox.svg" width="48" height="48" alt=""></span>
-      <span><strong>Connecter Dropbox</strong><small>Accès Full Dropbox en lecture seule selon la configuration de l'application. La connexion ne lance pas l'indexation.</small></span>
-    </button>
-    <p class="source-choice-footnote" id="source-choice-permissions">Sur Android, Google Drive peut lire tout le Drive pour afficher la liste des fichiers ; seuls ceux que vous sélectionnez sont importés dans Famili-IA. OneDrive et Dropbox peuvent également autoriser la lecture de tous les fichiers du compte.</p>
+    <p class="source-choice-footnote" id="source-choice-permissions">OneDrive et Dropbox peuvent autoriser la lecture de tous les fichiers du compte.</p>
     <div id="onedrive-options">
-    <p>OneDrive : l'indexation complète est facultative et s'arrête à la fermeture de l'onglet. TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR web. Les autres fichiers ne fournissent que leurs métadonnées. Les changements détectés sont proposés ici avant remplacement. Les éléments absents du parcours ne sont pas déclarés supprimés.</p>
-    <button class="ui-button ui-button--secondary" id="start-onedrive" type="button" disabled>Indexer ou vérifier les changements OneDrive</button>
+    <p>« Tout indexer » continue en arrière-plan si vous fermez cette fenêtre ou changez d'écran, tant que Famili-IA reste ouvert au premier plan. Vous pouvez l'arrêter à tout moment.</p>
+    <details class="prov"><summary>Formats, limites et changements détectés</summary>
+    <p>TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR web. Les autres fichiers ne fournissent que leurs métadonnées. Les changements détectés sont proposés ici avant remplacement. Les éléments absents du parcours ne sont pas déclarés supprimés.</p></details>
+    <button class="ui-button ui-button--secondary" id="start-onedrive" type="button" disabled>Tout indexer OneDrive</button>
     <button class="ui-button ui-button--secondary" id="stop-onedrive" type="button" hidden>Arrêter l'indexation</button>
     <p id="onedrive-status" role="status" aria-live="polite">OneDrive non configuré.</p>
     <section id="onedrive-review-panel" aria-labelledby="onedrive-review-title" hidden>
@@ -944,10 +952,12 @@
     </section>
     </div>
     <section id="dropbox-options" aria-label="Indexation Dropbox" hidden>
-      <p>Parcours Web expérimental du compte autorisé, sans écriture Dropbox. TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR Web. Les photos et autres formats restent en métadonnées seules, sans EXIF ni reconnaissance. Les changements de nom, d'emplacement ou de version vérifiable sont soumis à votre revue ; rien n'est remplacé sans sélection et confirmation. Les versions ou comptes non vérifiables ne sont pas actualisés. Les absences ne prouvent pas une suppression. Un point de reprise est conservé localement, par compte, après chaque page ; après fermeture, reconnectez-vous et choisissez Reprendre. Aucune reprise en arrière-plan.</p>
+      <p>« Tout indexer » continue en arrière-plan si vous fermez cette fenêtre ou changez d'écran, tant que Famili-IA reste ouvert au premier plan. Vous pouvez l'arrêter à tout moment.</p>
+      <details class="prov"><summary>Formats, limites et reprise</summary>
+      <p>TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR Web. Les photos et autres formats restent en métadonnées seules, sans EXIF ni reconnaissance. Les changements de nom, d'emplacement ou de version vérifiable sont soumis à votre revue ; rien n'est remplacé sans sélection et confirmation. Les versions ou comptes non vérifiables ne sont pas actualisés. Les absences ne prouvent pas une suppression. Un point de reprise est conservé localement, par compte, après chaque page ; après fermeture de l'application, reconnectez-vous et choisissez Reprendre. Aucune reprise automatique.</p></details>
       <div class="management-actions">
         <button class="ui-button ui-button--secondary" id="resume-dropbox" type="button" aria-describedby="dropbox-status" hidden>Reprendre l'indexation Dropbox</button>
-        <button class="ui-button ui-button--primary" id="start-dropbox" type="button" disabled>Indexer Dropbox</button>
+        <button class="ui-button ui-button--primary" id="start-dropbox" type="button" disabled>Tout indexer Dropbox</button>
         <button class="ui-button ui-button--secondary" id="stop-dropbox" type="button" hidden>Arrêter l'indexation Dropbox</button>
         <button class="ui-button ui-button--secondary" id="disconnect-dropbox" type="button" hidden>Déconnecter la session Dropbox</button>
       </div>

@@ -10,6 +10,7 @@ Statut : décisions du 18/11/2026 intégrées ; cadrage à confirmer avant les e
 | Services/receivers DataTransport | `JobInfoSchedulerService`, `AlarmManagerSchedulerBroadcastReceiver`, `TransportBackendDiscovery` | Même chaîne ML Kit ; envoi de télémétrie ML Kit vers Google |
 | `MlKitInitProvider`, `MlKitComponentDiscoveryService`, `GoogleApiActivity` | Initialisation ML Kit au démarrage de l'app | ML Kit |
 | Permission de lecture médias/stockage | **Absente** | — |
+| `@capacitor/share` (29 nov. 2026) | **Aucune permission ajoutée** (vérifié par `aapt dump permissions` sur l'APK construit : `INTERNET`, `ACCESS_NETWORK_STATE` et la permission interne de receveur dynamique uniquement). Utilise le `FileProvider` de l'application, restreint au cache privé et au stockage externe déjà déclarés dans `file_paths.xml` | Envoi manuel d'un fichier agenda depuis Rappels |
 | `allowBackup` | `false` | Manifeste de l'app |
 | `capacitor.config.json` | Aucun `server.url`, aucune liste `allowNavigation` | Ressources Web embarquées |
 

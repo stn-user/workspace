@@ -1,10 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  assignAlert,
+  getAlertAssigneeId,
   hashLegacyRecord,
   reconcileDocumentAlerts,
   removeUnmodifiedLegacyRecords
 } from "../state.js";
+
+test("le responsable d'une alerte est unique, le profil courant par défaut, et rien n'est stocké pour lui", () => {
+  const members = ["u-camille", "u-alex"];
+  const alert = { id: "alert-doc-1", docId: "doc-1", source: "document" };
+
+  assert.equal(getAlertAssigneeId(alert, members, "u1"), "u1");
+  const assigned = assignAlert(alert, "u-camille", members, "u1");
+  assert.equal(assigned.assigneeId, "u-camille");
+  assert.equal(getAlertAssigneeId(assigned, members, "u1"), "u-camille");
+  assert.equal(alert.assigneeId, undefined);
+
+  const reassigned = assignAlert(assigned, "u-alex", members, "u1");
+  assert.equal(reassigned.assigneeId, "u-alex");
+  assert.equal("assigneeId" in assignAlert(reassigned, "u1", members, "u1"), false);
+  assert.throws(() => assignAlert(alert, "u-inconnu", members, "u1"), /n'existe plus/);
+});
+
+test("un responsable supprimé retombe sur le profil courant et la réconciliation conserve l'attribution", () => {
+  const alert = { id: "alert-doc-1", docId: "doc-1", source: "document", assigneeId: "u-parti", dueDate: "2027-01-15" };
+  assert.equal(getAlertAssigneeId(alert, ["u-camille"], "u1"), "u1");
+
+  const generated = [{ id: "alert-doc-1", docId: "doc-1", dueDate: "2027-01-15", status: "active", source: "document" }];
+  const reconciled = reconcileDocumentAlerts([{ ...alert, assigneeId: "u-camille" }], generated);
+  assert.equal(reconciled.alerts[0].assigneeId, "u-camille");
+});
 
 test("removes only exact legacy-state matches and preserves edited records", async () => {
   const unchanged = { id: "legacy-user", name: "Synthetic example", preferences: { localAccess: true } };

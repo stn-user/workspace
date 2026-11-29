@@ -460,6 +460,8 @@ body {
   grid-row: 2;
   min-width: 0;
   min-height: 0;
+  /* Contient les éléments absolus (ex. .visually-hidden) : sans cela, ils étendent le document et créent un second défilement. */
+  position: relative;
   padding: var(--space-xl);
   background: var(--gradient-page);
   overflow-y: auto;
@@ -4375,6 +4377,86 @@ body.ui-theme.ui-warm {
   font-size: 1.25rem;
   font-weight: bold;
 }
+
+/* Suivi des parcours OneDrive/Dropbox : barre fine collée en bas du contenu ; le détail s'ouvre au clic. */
+.cloud-scan-bars {
+  position: sticky;
+  bottom: 0.25rem;
+  z-index: 6;
+  display: grid;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  pointer-events: none;
+}
+
+.main-content:has(> .cloud-scan-bars:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content:has(> .cloud-scan-bars:not([hidden])) > * { flex-shrink: 0; }
+
+.cloud-scan-bars[hidden],
+.cloud-scan-bar[hidden] { display: none; }
+
+.cloud-scan-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(22rem, 100%);
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 0 0.9rem;
+  border: 1px solid var(--au-line, var(--ui-border));
+  border-radius: 22px;
+  background: var(--au-glass, var(--ui-tint));
+  color: var(--au-muted, var(--ui-muted));
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(14px);
+}
+
+.cloud-scan-bar:focus-visible { outline: 3px solid var(--au-accent, var(--ui-brand)); outline-offset: 2px; }
+
+.cloud-scan-bar__track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--au-line, var(--ui-border));
+}
+
+.cloud-scan-bar__fill {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--au-sky, var(--ui-tint)), var(--au-accent, var(--ui-brand)));
+}
+
+.cloud-scan-bar[data-state="running"] .cloud-scan-bar__fill { animation: cloud-scan-slide 1.4s ease-in-out infinite; }
+.cloud-scan-bar[data-state="done"] .cloud-scan-bar__fill { width: 100%; background: var(--au-accent, var(--ui-brand)); }
+.cloud-scan-bar[data-state="stopped"] .cloud-scan-bar__fill { width: 100%; background: var(--au-muted, var(--ui-muted)); opacity: 0.5; }
+.cloud-scan-bar[data-state="error"] .cloud-scan-bar__fill { width: 100%; background: var(--ui-danger, #dc2626); }
+
+@keyframes cloud-scan-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-scan-bar[data-state="running"] .cloud-scan-bar__fill { width: 100%; opacity: 0.6; animation: none; }
+}
+
+.alert-member-filter { display: block; margin: 0.25rem 0 0.5rem; }
+.alert-member-filter[hidden] { display: none; }
+.alert-member-filter .ui-input { width: 100%; min-height: 44px; }
+.alert-assignee-field { display: grid; gap: 0.25rem; margin: 0.5rem 0; }
 
 .source-choice-footnote {
   font-size: 0.8rem;
