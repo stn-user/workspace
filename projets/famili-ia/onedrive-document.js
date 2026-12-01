@@ -233,7 +233,9 @@ export async function readOneDriveDocument({
     try {
       extracted = await readPdfFileWithSegments(new Blob([bytes], { type: "application/pdf" }));
     } catch (error) {
-      return { document, coverage: "metadata", reason: "PDF illisible, scanné ou dépassant 20 pages" };
+      if (signal?.aborted || error?.name === "AbortError") throw error;
+      const reason = error instanceof Error ? error.message : "Erreur de lecture inconnue.";
+      return { document, coverage: "metadata", reason: `PDF non extrait : ${reason}` };
     }
     document.content = extracted.content;
     segments = extracted.segments;

@@ -367,8 +367,9 @@ export async function readDropboxDocument({
       document.content = parsed.content;
       segments = parsed.segments;
     } catch (error) {
-      if (signal?.aborted) throw error;
-      return metadataOnly("PDF non extrait : illisible, scanné ou au-delà des limites du lecteur Web (20 pages).");
+      if (signal?.aborted || error?.name === "AbortError") throw error;
+      const reason = error instanceof Error ? error.message : "Erreur de lecture inconnue.";
+      return metadataOnly(`PDF non extrait : ${reason}`);
     }
   } else {
     document.content = new TextDecoder().decode(bytes);

@@ -2,95 +2,12 @@ import { Capacitor } from "@capacitor/core";
 import { Filesystem } from "@capacitor/filesystem";
 import { Ocr } from "@jcesarmobile/capacitor-ocr";
 import { parseDocument } from "./document-parser.js";
-
-// Top-level await pour charger la version appropriée de pdf.js
-const pdfjs = typeof window === "undefined"
-  ? await import("pdfjs-dist/legacy/build/pdf.mjs")
-  : await import("pdfjs-dist");
-
-const maxPdfPages = 20;
-const renderScale = 1.5;
+import { readPdfFileWithSegments } from "./document-reader.js";
 
 // mammoth/xlsx sont chargés à la demande : le bundle principal (et le test
 // natif Node) évite ainsi les parser superflus.
 const loadMammoth = () => import("mammoth");
 const loadXLSX = () => import("xlsx");
-
-// Sur Vite, pdfWorkerUrl est résolu à l'build ; sur Node (tests), on laisse
-// pdf.js déléguer sa gestion côté thread principal.
-if (typeof window !== "undefined") {
-  import("pdfjs-dist/build/pdf.worker.min.mjs?url").then((mod) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = mod.default;
-  }).catch(() => {});
-}
-
-function getEmbeddedPageText(items) {
-  return items
-    .filter((item) => "str" in item)
-    .map((item) => `${item.str}${item.hasEOL ? "\n" : " "}`)
-    .join("")
-    .trim();
-}
-
-async function recognizePage(page) {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error("OCR is not available in web demo. Use native mobile app for scanned PDF OCR.");
-  }
-
-  const viewport = page.getViewport({ scale: renderScale });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  const canvasContext = canvas.getContext("2d");
-  if (!canvasContext) throw new Error("Impossible de préparer une page PDF pour l'OCR.");
-
-  try {
-    await page.render({ canvas, canvasContext, viewport }).promise;
-    const { results } = await Ocr.process({ image: canvas.toDataURL("image/jpeg", 0.85) });
-    return results.map(({ text }) => text.trim()).filter(Boolean).join("\n");
-  } finally {
-    canvas.width = 0;
-    canvas.height = 0;
-  }
-}
-
-async function readPdfFile(fileBlob) {
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await fileBlob.arrayBuffer()) });
-  let pdf;
-
-  try {
-    pdf = await loadingTask.promise;
-    if (pdf.numPages > maxPdfPages) {
-      throw new Error(`Ce PDF contient ${pdf.numPages} pages. La limite actuelle est de ${maxPdfPages} pages.`);
-    }
-
-    const pageContents = [];
-    const extractedSegments = [];
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const textContent = await page.getTextContent();
-      const embeddedText = getEmbeddedPageText(textContent.items);
-
-      // Sur le web (non-native), l'OCR n'est pas disponible. On se limite au texte embarqué.
-      let pageText;
-      if (embeddedText) {
-        pageText = embeddedText;
-        extractedSegments.push(embeddedText);
-      } else if (Capacitor.isNativePlatform()) {
-        // Seule l'application mobile peut faire de l'OCR sur les PDFs scannés
-        pageText = await recognizePage(page);
-        if (pageText.trim()) extractedSegments.push(pageText.trim());
-      } else {
-        pageText = "[Texte extrait impossible sans OCR mobile - PDF scanné]";
-      }
-
-      if (pageText) pageContents.push(`Page ${pageNumber}\n${pageText}`);
-    }
-    return { text: pageContents.join("\n\n"), extractedSegments };
-  } finally {
-    await loadingTask.destroy();
-  }
-}
 
 /**
  * Reads a DOCX file and extracts text content
@@ -148,9 +65,9 @@ async function readFileContent(fileBlob, filename) {
   switch (extension) {
     case 'pdf':
       {
-        const pdf = await readPdfFile(fileBlob);
-        textContent = pdf.text;
-        extractedSegments = pdf.extractedSegments;
+        const pdf = await readPdfFileWithSegments(fileBlob);
+        textContent = pdf.content;
+        extractedSegments = pdf.segments;
       }
       break;
     case 'docx':

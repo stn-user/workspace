@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { IndexSession } from "../index-session.js";
 import { createContentProvenance } from "../content-index.js";
 import { GoogleDriveClient, googleDriveScope, prepareDriveDocumentForIndex } from "../google-drive.js";
-import { readPdfFile } from "../document-reader.js";
+import { readPdfFile, readPdfFileWithSegments } from "../document-reader.js";
 import { readFile } from "node:fs/promises";
 
 function makePdf(pages) {
@@ -90,13 +90,47 @@ test("vrai PDF Drive simulé : extraction, indexation et restauration sans nouve
   assert.deepEqual(counts(), [1, 2]);
 });
 
-test("contrat lecteur PDF et refus Web des pages sans texte, même mixtes", async (t) => {
+test("contrat lecteur PDF et erreur explicite sans navigateur pour les pages scannées", async (t) => {
   const content = await readPdfFile(new Blob([makePdf(["Preuve unique"])]));
   assert.equal(content, "Page 1\nPreuve unique");
+  await assert.rejects(
+    readPdfFileWithSegments(new Blob([makePdf([""])])),
+    /OCR PDF local nécessite un navigateur/
+  );
   for (const pages of [[""], ["Texte incorpore", ""]]) {
     const { client } = mockClient(t, makePdf(pages));
-    await assert.rejects(client.pickFiles(1), /OCR.*pas disponible/);
+    await assert.rejects(client.pickFiles(1));
   }
+});
+
+test("PDF mixte : les pages OCR rejoignent les segments indexables", async () => {
+  const parsed = await readPdfFileWithSegments(
+    new Blob([makePdf(["", "Texte natif de la seconde page"])]),
+    { ocrPage: async () => "Montant total : 123 EUR" }
+  );
+  assert.equal(parsed.content, "Page 1\nMontant total : 123 EUR\n\nPage 2\nTexte natif de la seconde page");
+  assert.deepEqual(parsed.segments, ["Montant total : 123 EUR", "Texte natif de la seconde page"]);
+
+  const document = {
+    id: "ocr-pdf",
+    name: "Facture scannée.pdf",
+    type: "PDF",
+    isLocal: true,
+    driveSource: true,
+    content: parsed.content
+  };
+  document.contentProvenance = await createContentProvenance(document, parsed.segments, "drive-pdf-text");
+  const index = new IndexSession();
+  index.trustExtractedContent(document, parsed.segments);
+  index.syncDocuments([document]);
+  assert.equal(index.search("123 EUR")[0]?.itemId, "ocr-pdf");
+});
+
+test("PDF sans texte reconnu : erreur explicite, aucun contenu de remplacement indexable", async () => {
+  await assert.rejects(
+    readPdfFileWithSegments(new Blob([makePdf([""])]), { ocrPage: async () => "" }),
+    /Aucun texte exploitable/
+  );
 });
 
 test("fichiers Drive vides, PDF invalides et limite de pages rejetés", async (t) => {

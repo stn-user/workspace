@@ -801,7 +801,7 @@
     <div id="onedrive-options">
     <p>« Tout indexer » continue en arrière-plan si vous fermez cette fenêtre ou changez d'écran, tant que Famili-IA reste ouvert au premier plan. Vous pouvez l'arrêter à tout moment.</p>
     <details class="prov"><summary>Formats, limites et changements détectés</summary>
-    <p>TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR web. Les autres fichiers ne fournissent que leurs métadonnées. Les changements détectés sont proposés ici avant remplacement. Les éléments absents du parcours ne sont pas déclarés supprimés.</p></details>
+    <p>TXT/Markdown : 1 Mo maximum ; PDF : 10 Mo et 20 pages maximum, texte intégré ou OCR local en français pour les pages scannées. Les autres fichiers ne fournissent que leurs métadonnées. Les changements détectés sont proposés ici avant remplacement. Les éléments absents du parcours ne sont pas déclarés supprimés.</p></details>
     <button class="ui-button ui-button--secondary" id="start-onedrive" type="button" disabled>Tout indexer OneDrive</button>
     <button class="ui-button ui-button--secondary" id="stop-onedrive" type="button" hidden>Arrêter l'indexation</button>
     <p id="onedrive-status" role="status" aria-live="polite">OneDrive non configuré.</p>
@@ -817,7 +817,7 @@
     <section id="dropbox-options" aria-label="Indexation Dropbox" hidden>
       <p>« Tout indexer » continue en arrière-plan si vous fermez cette fenêtre ou changez d'écran, tant que Famili-IA reste ouvert au premier plan. Vous pouvez l'arrêter à tout moment.</p>
       <details class="prov"><summary>Formats, limites et reprise</summary>
-      <p>TXT/Markdown : 1 Mo maximum ; PDF texte : 10 Mo et 20 pages maximum, sans OCR Web. Les photos et autres formats restent en métadonnées seules, sans EXIF ni reconnaissance. Les changements de nom, d'emplacement ou de version vérifiable sont soumis à votre revue ; rien n'est remplacé sans sélection et confirmation. Les versions ou comptes non vérifiables ne sont pas actualisés. Les absences ne prouvent pas une suppression. Un point de reprise est conservé localement, par compte, après chaque page ; après fermeture de l'application, reconnectez-vous et choisissez Reprendre. Aucune reprise automatique.</p></details>
+      <p>TXT/Markdown : 1 Mo maximum ; PDF : 10 Mo et 20 pages maximum, texte intégré ou OCR local en français pour les pages scannées. Les photos et autres formats restent en métadonnées seules, sans EXIF ni reconnaissance. Les changements de nom, d'emplacement ou de version vérifiable sont soumis à votre revue ; rien n'est remplacé sans sélection et confirmation. Les versions ou comptes non vérifiables ne sont pas actualisés. Les absences ne prouvent pas une suppression. Un point de reprise est conservé localement, par compte, après chaque page ; après fermeture de l'application, reconnectez-vous et choisissez Reprendre. Aucune reprise automatique.</p></details>
       <div class="management-actions">
         <button class="ui-button ui-button--secondary" id="resume-dropbox" type="button" aria-describedby="dropbox-status" hidden>Reprendre l'indexation Dropbox</button>
         <button class="ui-button ui-button--primary" id="start-dropbox" type="button" disabled>Tout indexer Dropbox</button>
