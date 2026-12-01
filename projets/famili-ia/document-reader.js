@@ -9,6 +9,52 @@ const maxPdfPages = 20;
 const renderScale = 1.5;
 let browserOcrWorkerPromise;
 
+function ensureReadableStreamAsyncIterator() {
+  if (typeof ReadableStream === "undefined" || !Symbol.asyncIterator ||
+      typeof ReadableStream.prototype.getReader !== "function" ||
+      ReadableStream.prototype[Symbol.asyncIterator]) return;
+
+  Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, {
+    configurable: true,
+    value() {
+      const reader = this.getReader();
+      let finished = false;
+      const iterator = {
+        async next() {
+          if (finished) return { done: true, value: undefined };
+          try {
+            const result = await reader.read();
+            if (result.done) {
+              finished = true;
+              reader.releaseLock();
+            }
+            return result;
+          } catch (error) {
+            finished = true;
+            reader.releaseLock();
+            throw error;
+          }
+        },
+        async return(value) {
+          if (!finished) {
+            finished = true;
+            try {
+              await reader.cancel(value);
+            } finally {
+              reader.releaseLock();
+            }
+          }
+          return { done: true, value };
+        },
+        [Symbol.asyncIterator]() {
+          return this;
+        }
+      };
+      return iterator;
+    }
+  });
+}
+
 if (typeof window !== "undefined") {
   import("pdfjs-dist/build/pdf.worker.min.mjs?url").then((mod) => {
     pdfjs.GlobalWorkerOptions.workerSrc = mod.default;
@@ -70,6 +116,8 @@ async function recognizePage(page) {
 }
 
 export async function readPdfFileWithSegments(file, { ocrPage = recognizePage } = {}) {
+  // PDF.js 6 uses for-await on this stream; WebKit does not yet provide its async iterator.
+  ensureReadableStreamAsyncIterator();
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   let pdf;
   const segments = [];

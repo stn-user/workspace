@@ -103,6 +103,28 @@ test("contrat lecteur PDF et erreur explicite sans navigateur pour les pages sca
   }
 });
 
+test("lecture PDF compatible avec WebKit sans itérateur asynchrone sur ReadableStream", async (t) => {
+  const prototype = ReadableStream.prototype;
+  const original = Object.getOwnPropertyDescriptor(prototype, Symbol.asyncIterator);
+  if (original && !original.configurable) {
+    t.skip("L’itérateur natif ne peut pas être remplacé dans cet environnement.");
+    return;
+  }
+
+  Object.defineProperty(prototype, Symbol.asyncIterator, {
+    configurable: true,
+    value: undefined
+  });
+  try {
+    const parsed = await readPdfFileWithSegments(new Blob([makePdf(["Texte iOS"])]));
+    assert.equal(parsed.content, "Page 1\nTexte iOS");
+    assert.equal(typeof prototype[Symbol.asyncIterator], "function");
+  } finally {
+    if (original) Object.defineProperty(prototype, Symbol.asyncIterator, original);
+    else delete prototype[Symbol.asyncIterator];
+  }
+});
+
 test("PDF mixte : les pages OCR rejoignent les segments indexables", async () => {
   const parsed = await readPdfFileWithSegments(
     new Blob([makePdf(["", "Texte natif de la seconde page"])]),
