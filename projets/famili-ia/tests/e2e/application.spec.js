@@ -88,6 +88,28 @@ async function expectAuroreActionPill(page, selector, name) {
   expect(await styles(action)).toEqual(await styles(reference));
 }
 
+test("l’écran de garde reprend le style de l’onboarding avec le logo centré", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/accueil");
+
+  const splash = page.locator("#app-splash");
+  const hero = splash.locator(".app-splash-hero");
+  await expect(splash).toBeVisible();
+  await expect(hero.locator(".logo-mark")).toBeVisible();
+  await expect(hero.locator(".app-splash-name")).toHaveText("Famili-IA");
+  await expect(splash.locator("h1, h2, button")).toHaveCount(0);
+  await expect(splash.locator(".bgs i")).toHaveCount(3);
+  await expect(splash.locator(".bgs i").first()).toHaveCSS("width", "120px");
+  await expect(splash.locator(".bgs i").first()).toHaveCSS("position", "absolute");
+  const halo = await hero.evaluate(element => getComputedStyle(element, "::before").backgroundImage);
+  expect(halo).toContain("radial-gradient");
+
+  const bounds = await hero.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(Math.abs(bounds.y + bounds.height / 2 - 422)).toBeLessThan(2);
+  await expect(splash).toBeHidden({ timeout: 15_000 });
+});
+
 test("les vues et le sélecteur d’apparence restent utilisables sur mobile et ordinateur", async ({ page }) => {
   await useIsolatedProfile(page);
   const uncaughtErrors = [];
@@ -182,7 +204,7 @@ test("les vues et le sélecteur d’apparence restent utilisables sur mobile et 
   expect(uncaughtErrors).toEqual([]);
 });
 
-test("l’onboarding personnalise le profil et sa démo reste fictive", async ({ page }) => {
+test("l’onboarding personnalise le profil, garde sa démo fictive et permet de créer son espace", async ({ page }) => {
   const uncaughtErrors = [];
   page.on("pageerror", error => uncaughtErrors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -191,13 +213,18 @@ test("l’onboarding personnalise le profil et sa démo reste fictive", async ({
   const onboarding = page.getByRole("dialog", { name: "Découvrir Famili-IA" });
   await expect(onboarding).toBeVisible();
   await onboarding.getByRole("button", { name: "Commencer" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Comment voulez-vous commencer ?" })).toBeVisible();
+  await onboarding.getByRole("button", { name: /Créer mon espace/ }).click();
   await expect(onboarding.getByRole("heading", { name: "Comment vous appeler ?" })).toBeVisible();
-  await expect(onboarding.getByText("Aperçu", { exact: true })).toHaveCount(0);
-  const name = onboarding.getByRole("textbox", { name: "Prénom ou surnom" });
+  const name = onboarding.getByRole("textbox", { name: "Votre prénom ou surnom" });
+  await expect(onboarding.locator("[data-name-initial]")).toHaveText("?");
+  await expect(onboarding.locator("[data-name-greeting]")).toHaveText("là");
   await name.fill("Test Famili-IA");
+  await expect(onboarding.locator("[data-name-initial]")).toHaveText("T");
+  await expect(onboarding.locator("[data-name-greeting]")).toHaveText("Test");
   await name.press("Enter");
 
-  await onboarding.getByRole("button", { name: /Créer mon espace/ }).click();
+  await expect(onboarding.getByRole("heading", { name: "Où sont vos documents ?" })).toBeVisible();
   const drive = onboarding.locator('[data-source="1"]');
   await drive.click();
   await expect(drive).toHaveAttribute("aria-pressed", "true");
@@ -222,8 +249,37 @@ test("l’onboarding personnalise le profil et sa démo reste fictive", async ({
   await expect(onboarding.getByRole("status")).toContainText("aucun rappel ajouté");
   await onboarding.getByRole("button", { name: "Terminer la démo" }).click();
   await expect(page).toHaveURL(/#\/plus$/);
+  await page.locator("#view-plus [data-replay-onboarding]").click();
+  await expect(onboarding.getByRole("heading", { name: "Bienvenue dans Famili-IA" })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Commencer" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Comment voulez-vous commencer ?" })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Découvrir avec un exemple" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Posez-la comme à un proche" })).toBeVisible();
+  await expect(onboarding.getByRole("textbox", { name: "Votre prénom ou surnom" })).toHaveCount(0);
+  await onboarding.getByRole("button", { name: "Quitter" }).click();
+  await expect(onboarding).toBeHidden();
+  await expect(page).toHaveURL(/#\/plus$/);
   await page.goto("/#/profil");
   await expect(page.locator("#profile-name")).toHaveText("Test Famili-IA");
+
+  await page.goto("/#/plus");
+  await page.locator("#view-plus [data-replay-demo]").click();
+  await expect.poll(() => onboarding.locator("[data-question-text]").textContent())
+    .toBe("Quand se termine le contrat habitation ?");
+  await onboarding.getByRole("button", { name: "Voir la réponse" }).click();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Créer mon espace" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Comment vous appeler ?" })).toBeVisible();
+  await expect(onboarding.locator(".onbdots")).toHaveAttribute("aria-label", "Étape 1 sur 3");
+  await onboarding.getByRole("textbox", { name: "Votre prénom ou surnom" }).fill("Espace créé après la démo");
+  await expect(onboarding.locator("[data-name-initial]")).toHaveText("E");
+  await expect(onboarding.locator("[data-name-greeting]")).toHaveText("Espace");
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Ouvrir mon espace" }).click();
+  await expect(onboarding).toBeHidden();
+  await page.goto("/#/profil");
+  await expect(page.locator("#profile-name")).toHaveText("Espace créé après la démo");
   expect(uncaughtErrors).toEqual([]);
 });
 

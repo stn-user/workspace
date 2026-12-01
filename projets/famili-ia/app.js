@@ -70,7 +70,6 @@ let resumePhotoThumbnailRendering = () => {};
 let renderUnifiedPhotoResults = () => {};
 let replayOnboarding = false;
 let onboarding;
-let extendedDemo = false;
 let demoReturnContext = null;
 
 /**
@@ -96,17 +95,14 @@ function isOnboardingComplete() {
 function manageOnboardingWizardVisibility() {
   if (!onboarding) return;
   const dialog = document.querySelector('#onboarding-wizard');
-  const visible = activeView === 'accueil' && !viewTourActive && (replayOnboarding || !isOnboardingComplete());
+  const visible = activeView === 'accueil' && (replayOnboarding || !isOnboardingComplete());
   const appearance = document.querySelector('.appearance-control');
-  const before = document.querySelector(visible
-    ? extendedDemo ? '#step-3-title' : '#onboarding-wizard .onbskip'
-    : '#open-app-settings');
+  const before = document.querySelector(visible ? '#onboarding-wizard .onbskip' : '#open-app-settings');
   if (appearance.nextElementSibling !== before) before.before(appearance);
-  document.querySelector('#extended-demo').hidden = !(visible && extendedDemo);
-  if (visible && !extendedDemo && !dialog.open) {
+  if (visible && !dialog.open) {
     dialog.showModal();
     onboarding.focus();
-  } else if ((!visible || extendedDemo) && dialog.open) dialog.close();
+  } else if (!visible && dialog.open) dialog.close();
 }
 
 function finishOnboarding() {
@@ -114,7 +110,6 @@ function finishOnboarding() {
   const origin = demoReturnContext;
   demoReturnContext = null;
   replayOnboarding = false;
-  extendedDemo = false;
   manageOnboardingWizardVisibility();
   showView(origin?.view || 'accueil', { addHistory: !origin, params: origin?.params || {} });
   if (origin?.focus?.isConnected && !origin.focus.closest('[hidden], dialog:not([open])')) origin.focus.focus();
@@ -128,73 +123,12 @@ function initOnboardingWizard() {
       if (name && !replayOnboarding && name !== getCurrentUser().name) await updateDisplayName(name);
     },
     finish: finishOnboarding,
-    explore() {
-      extendedDemo = true;
-      manageOnboardingWizardVisibility();
-      startDemoGuide();
-      document.querySelector('#step-3-title').focus();
+    startSpaceCreation() {
+      replayOnboarding = false;
     }
   });
   onboarding.start('first');
   manageOnboardingWizardVisibility();
-  document.querySelector('#finish-onboarding-demo').addEventListener('click', finishOnboarding);
-
-  // Écouteurs pour les questions de démo préremplies (Écran 4)
-  const demoQuestions = document.querySelectorAll('.demo-question');
-  demoQuestions.forEach(button => {
-    button.addEventListener('click', (e) => {
-      const questionType = e.currentTarget.dataset.demoQuestion;
-      handleDemoQuestion(questionType, { showResults: false });
-      if (demoGuideStep > 0) setDemoGuideStep(1);
-      document.querySelector('#demo-query').focus();
-    });
-  });
-  document.querySelector('#demo-search-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    handleDemoQuestion(document.querySelector('.demo-question[aria-pressed="true"]').dataset.demoQuestion);
-    if (demoGuideStep > 0) setDemoGuideStep(2);
-    document.querySelector('#demo-result-heading').focus();
-  });
-  document.querySelector('#demo-start-guided').addEventListener('click', startGuidedDemo);
-  document.querySelector('#demo-start-free').addEventListener('click', startDemoExploration);
-  document.querySelectorAll('[data-demo-screen]').forEach(button => {
-    button.addEventListener('click', () => {
-      setDemoGuideStep(0);
-      showDemoScreen(button.dataset.demoScreen);
-      document.querySelector('#demo-screen-title').focus();
-    });
-  });
-  document.querySelector('#demo-confirm-alert').addEventListener('click', () => {
-    document.querySelector('#demo-alert-status').textContent =
-      'Le rappel est prêt à être créé. Rien n’a été ajouté à votre espace.';
-  });
-  document.querySelector('#demo-open-warranty').addEventListener('click', () => {
-    setDemoGuideStep(0);
-    handleDemoQuestion('garantie-pompe');
-    showDemoScreen('recherche');
-    document.querySelector('#demo-result-heading').focus();
-  });
-  document.querySelector('#demo-guide-next').addEventListener('click', () => {
-    if (demoGuideStep === DEMO_GUIDE_STEPS.length) {
-      setDemoGuideStep(0);
-      document.querySelector('#demo-guide-restart').focus();
-    } else {
-      setDemoGuideStep(demoGuideStep + 1);
-      focusDemoGuideStep();
-    }
-  });
-  document.querySelector('#demo-guide-prev').addEventListener('click', () => {
-    setDemoGuideStep(demoGuideStep - 1);
-    focusDemoGuideStep();
-  });
-  document.querySelector('#demo-guide-skip').addEventListener('click', () => {
-    setDemoGuideStep(0);
-    document.querySelector('#demo-guide-restart').focus();
-  });
-  document.querySelector('#demo-guide-restart').addEventListener('click', () => {
-    startGuidedDemo();
-  });
-
 }
 
 // Écran de garde : visible dès le chargement, retiré quand l'application est prête
@@ -3048,50 +2982,6 @@ const NAV_SECTION_OF = {
   famille: "maison"
 };
 
-const VIEW_TOUR_STEPS = [
-  {
-    view: "recherche",
-    headingId: "page-title",
-    title: "Recherche",
-    description: "La recherche locale porte sur les contenus indexés disponibles. Sa couverture dépend des sources et des éléments effectivement indexés."
-  },
-  {
-    view: "maison",
-    headingId: "house-title",
-    title: "Foyer",
-    description: "Retrouvez ici les biens et équipements du foyer. La visite ne modifie aucun élément."
-  },
-  {
-    view: "famille",
-    headingId: "family-title",
-    title: "Famille",
-    description: "Cette vue présente les fiches locales de votre cercle familial. Elles ne créent aucun compte ni partage."
-  },
-  {
-    view: "alertes",
-    headingId: "alerts-title",
-    title: "Rappels",
-    description: "Consultez les rappels et échéances. Aucune alerte n’est créée ni modifiée pendant la visite."
-  },
-  {
-    view: "vos-donnees",
-    headingId: "data-title",
-    title: "Vos données",
-    description: "L’inventaire indique les fichiers visibles et leur provenance. Cette vue peut afficher des données locales déjà présentes."
-  },
-  {
-    view: "importer",
-    headingId: "import-title",
-    title: "Importer",
-    description: "Les commandes d’ajout ne sont pas utilisées pendant la visite : aucun fichier n’est sélectionné ni importé."
-  }
-];
-let viewTourActive = false;
-let viewTourNavigating = false;
-let viewTourStepIndex = 0;
-let viewTourReturnView = "accueil";
-let viewTourReturnFocus = null;
-
 /**
  * Parses the URL hash into a view and parameters.
  * Supports formats:
@@ -3231,10 +3121,6 @@ function showView(name, { addHistory = true, params = {} } = {}) {
   }
   if (name !== "assistant") abortAssistantQwenRequest();
   if (name !== "recherche") abortSearchQwenRequest();
-  const currentTourStep = VIEW_TOUR_STEPS[viewTourStepIndex];
-  if (viewTourActive && !viewTourNavigating && name !== currentTourStep?.view) {
-    finishViewTour({ restoreView: false, restoreFocus: false });
-  }
   suspendPhotoThumbnailRendering();
 
   // Gestion spéciale : Si un document est demandé, l'ouvrir dans le sourceDialog
@@ -3318,86 +3204,6 @@ function showView(name, { addHistory = true, params = {} } = {}) {
   // Mettre à jour la visibilité des boutons de gestion de fichiers
   updateClearFilesButtonsVisibility();
 }
-
-function showViewTourStep(stepIndex) {
-  viewTourStepIndex = stepIndex;
-  const step = VIEW_TOUR_STEPS[stepIndex];
-  const panel = document.querySelector("#view-tour");
-  panel.hidden = false;
-  document.querySelector("#view-tour-progress").textContent =
-    `Étape ${stepIndex + 1} sur ${VIEW_TOUR_STEPS.length} · ${step.title}`;
-  document.querySelector("#view-tour-description").textContent = step.description;
-  document.querySelector("#view-tour-prev").hidden = stepIndex === 0;
-  document.querySelector("#view-tour-next").textContent =
-    stepIndex === VIEW_TOUR_STEPS.length - 1 ? "Terminer la visite" : "Suivant";
-  document.querySelectorAll(".view-tour-highlight").forEach((heading) => {
-    heading.classList.remove("view-tour-highlight");
-  });
-
-  viewTourNavigating = true;
-  try {
-    showView(step.view, { addHistory: false });
-  } finally {
-    viewTourNavigating = false;
-  }
-
-  const heading = document.getElementById(step.headingId);
-  heading.classList.add("view-tour-highlight");
-  heading.tabIndex = -1;
-  heading.focus();
-}
-
-function startViewTour(returnFocus = document.activeElement) {
-  viewTourReturnView = Object.hasOwn(pageTitles, activeView) ? activeView : "accueil";
-  viewTourReturnFocus = returnFocus instanceof HTMLElement ? returnFocus : null;
-  viewTourActive = true;
-  document.body.classList.add("view-tour-active");
-  showViewTourStep(0);
-}
-
-function finishViewTour({ restoreView = true, restoreFocus = true } = {}) {
-  if (!viewTourActive) return;
-
-  const returnView = viewTourReturnView;
-  const returnFocus = viewTourReturnFocus;
-  viewTourActive = false;
-  document.body.classList.remove("view-tour-active");
-  document.querySelector("#view-tour").hidden = true;
-  document.querySelectorAll(".view-tour-highlight").forEach((heading) => {
-    heading.classList.remove("view-tour-highlight");
-  });
-  viewTourReturnFocus = null;
-
-  if (restoreView && activeView !== returnView) showView(returnView, { addHistory: false });
-  else if (restoreView) manageOnboardingWizardVisibility();
-  if (restoreFocus && returnFocus?.isConnected && !returnFocus.closest("[hidden]")) {
-    returnFocus.focus();
-  } else if (restoreFocus) {
-    const headingId = VIEW_TOUR_STEPS.find(step => step.view === activeView)?.headingId;
-    if (headingId) document.getElementById(headingId)?.focus();
-  }
-}
-
-function initViewTour() {
-  document.querySelector("#start-view-tour-profile").addEventListener("click", (event) => {
-    startViewTour(event.currentTarget);
-  });
-  document.querySelector("#start-view-tour-demo").addEventListener("click", (event) => {
-    startViewTour(event.currentTarget);
-  });
-  document.querySelector("#view-tour-prev").addEventListener("click", () => {
-    if (viewTourStepIndex > 0) showViewTourStep(viewTourStepIndex - 1);
-  });
-  document.querySelector("#view-tour-next").addEventListener("click", () => {
-    if (viewTourStepIndex < VIEW_TOUR_STEPS.length - 1) {
-      showViewTourStep(viewTourStepIndex + 1);
-    } else {
-      finishViewTour();
-    }
-  });
-  document.querySelector("#view-tour-exit").addEventListener("click", () => finishViewTour());
-}
-
 
 window.addEventListener("popstate", (event) => {
   // If state is available from pushState/replaceState, use it
@@ -3830,6 +3636,7 @@ function initCategoryTabs() {
 }
 
 document.querySelectorAll('[data-replay-demo]').forEach(button => button.addEventListener('click', () => startOnboardingReplay('demo')));
+document.querySelectorAll('[data-replay-onboarding]').forEach(button => button.addEventListener('click', () => startOnboardingReplay()));
 
 // The house category filtering is now handled by initCategoryTabs() and renderEquipmentList()
 // This duplicate event listener is removed to avoid conflicts
@@ -6911,374 +6718,11 @@ function startOnboardingReplay(mode = 'review') {
   if (!onboarding) return showDemoNotice("La découverte se prépare. Réessayez dans un instant.");
   demoReturnContext = { view: activeView, params: parseHash().params, focus: document.activeElement };
   replayOnboarding = true;
-  extendedDemo = false;
   onboarding.start(mode);
   showView('accueil', { addHistory: false });
   manageOnboardingWizardVisibility();
 }
 
-let demoGuideStep = 0;
-let demoTypingTimer = 0;
-let demoSpotlightFrame = 0;
-
-const DEMO_IMAGES = {
-  home: new URL('./assets/maison/maison-photo.jpg', import.meta.url).href,
-  pool: new URL('./assets/demo/am-piscine.jpg', import.meta.url).href,
-  pergola: new URL('./assets/demo/gouter-pergola.jpg', import.meta.url).href
-};
-
-const DEMO_EXAMPLES = {
-  'facture-piscine': {
-    question: 'Tu me retrouves la facture de la piscine ?',
-    heading: 'Facture de la piscine',
-    results: [{
-      title: 'Facture piscine.pdf',
-      content: 'Réfection du bassin et mise en service.',
-      evidence: 'Total TTC : 8 900 €',
-      date: '12 juin 2024',
-      source: 'OneDrive · Maison',
-      sourceKind: 'drive',
-      location: 'Dossier Maison'
-    }]
-  },
-  'contrat-habitation': {
-    question: 'Quand faut-il renouveler l’assurance de la maison ?',
-    heading: 'Contrat habitation',
-    results: [{
-      title: 'Contrat habitation.pdf',
-      content: 'Contrat multirisque de la maison.',
-      evidence: 'Échéance annuelle : 31 décembre 2026',
-      date: '30 novembre 2025',
-      source: 'Google Drive · Documents maison',
-      sourceKind: 'drive',
-      location: 'Dossier Assurances'
-    }]
-  },
-  'garantie-pompe': {
-    question: 'Jusqu’à quand la pompe est-elle garantie ?',
-    heading: 'Garantie de la pompe',
-    results: [{
-      title: 'Garantie pompe piscine.pdf',
-      content: 'Garantie de l’équipement installé à la maison.',
-      evidence: 'Valable jusqu’au 12 juin 2027',
-      deadline: '12 juin 2027',
-      date: '12 juin 2024',
-      source: 'OneDrive · Maison',
-      sourceKind: 'drive',
-      location: 'Dossier Maison'
-    }]
-  },
-  'photos-ete': {
-    question: 'Montre-moi nos souvenirs de l’été',
-    heading: 'Un été à la maison',
-    results: [{
-      title: 'Après-midi à la piscine',
-      content: 'Camille, Alex et Léa · été 2025',
-      evidence: 'Repères ajoutés : vacances · piscine · famille',
-      evidenceLabel: 'Annotations',
-      date: '10 août 2025',
-      source: 'Photos locales',
-      sourceKind: 'local',
-      location: 'Album Été 2025',
-      image: DEMO_IMAGES.pool,
-      imageAlt: 'Piscine de la maison au soleil'
-    }, {
-      title: 'Le goûter sous la pergola',
-      content: 'Une pause au jardin avec toute la famille.',
-      evidence: 'Repères ajoutés : jardin · après-midi · famille',
-      evidenceLabel: 'Annotations',
-      date: '23 août 2025',
-      source: 'Photos locales',
-      sourceKind: 'local',
-      location: 'Album Été 2025',
-      image: DEMO_IMAGES.pergola,
-      imageAlt: 'Pergola dans le jardin de la maison'
-    }]
-  }
-};
-
-const DEMO_SCREENS = {
-  recherche: { title: 'Recherche', benefit: 'Une question du quotidien devient une recherche ciblée.' },
-  alertes: { title: 'Échéance', benefit: 'Vérifier la preuve avant de préparer un rappel.' },
-  maison: { title: 'Maison', benefit: 'Relier un équipement aux documents qui le concernent.' },
-  photos: { title: 'Souvenirs', benefit: 'Retrouver des moments grâce aux annotations choisies.' },
-  donnees: { title: 'Provenance', benefit: 'Voir quelle copie et quelle source sont utilisées.' }
-};
-
-const DEMO_GUIDE_STEPS = [
-  { title: 'La question', screen: 'recherche', target: '#demo-search-form', focus: '#demo-query',
-    instruction: 'Camille cherche la facture de la piscine. Regardez sa question se composer, puis ouvrez la réponse.', next: 'Voir la réponse' },
-  { title: 'La preuve', screen: 'recherche', target: '#demo-results', focus: '#demo-result-heading',
-    instruction: 'Le montant est surligné dans l’extrait. La date et la source aident à vérifier le résultat.', next: 'Vérifier une échéance' },
-  { title: 'Le rappel', screen: 'alertes', target: '#demo-alert-preview', focus: '#demo-alert-title',
-    instruction: 'La garantie approche. Un rappel n’est créé qu’après confirmation ; ici, vous pouvez en voir l’aperçu.', next: 'Voir la maison' },
-  { title: 'La maison', screen: 'maison', target: '#demo-house-preview', focus: '#demo-house-title',
-    instruction: 'La pompe et ses documents restent liés à la maison. Plus besoin de se souvenir dans quel dossier chercher.', next: 'Retrouver un souvenir' },
-  { title: 'Les souvenirs', screen: 'photos', target: '#demo-photo-list', focus: '#demo-photos-title',
-    instruction: 'Les mots-clés ajoutés par la famille font remonter ces moments. Aucun visage n’est reconnu.', next: 'Voir les sources' },
-  { title: 'La provenance', screen: 'donnees', target: '#demo-data-list', focus: '#demo-data-title',
-    instruction: 'Chaque résultat indique sa copie et son origine. Vos originaux restent chez leur fournisseur.', next: 'Explorer librement' }
-];
-
-function showDemoScreen(screen) {
-  const definition = DEMO_SCREENS[screen];
-  if (!definition) throw new TypeError(`Vue de démo inconnue : ${screen}`);
-  document.querySelectorAll('[data-demo-panel]').forEach(panel => {
-    panel.hidden = panel.dataset.demoPanel !== screen;
-  });
-  document.querySelectorAll('[data-demo-screen]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.demoScreen === screen));
-  });
-  document.querySelector('#demo-screen-title').textContent = definition.title;
-  document.querySelector('#demo-screen-benefit').textContent = definition.benefit;
-  document.querySelector('#demo-screen-kicker').textContent = screen === 'photos'
-    ? 'Camille, Alex & Léa · été 2025'
-    : 'Chez Camille & Alex';
-}
-
-function clearDemoQueryAnimation() {
-  window.clearTimeout(demoTypingTimer);
-  demoTypingTimer = 0;
-}
-
-function animateDemoQuery(question) {
-  clearDemoQueryAnimation();
-  const query = document.querySelector('#demo-query');
-  const next = document.querySelector('#demo-guide-next');
-  const status = document.querySelector('#demo-typing-status');
-  query.value = '';
-  next.disabled = true;
-  next.textContent = 'La question s’écrit…';
-  status.textContent = 'La question se compose à l’écran.';
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    query.value = question;
-    next.disabled = false;
-    next.textContent = 'Voir la réponse';
-    status.textContent = 'La question est prête.';
-    return;
-  }
-
-  let character = 0;
-  const typeNextCharacter = () => {
-    character += 1;
-    query.value = question.slice(0, character);
-    if (character >= question.length) {
-      demoTypingTimer = 0;
-      next.disabled = false;
-      next.textContent = 'Voir la réponse';
-      status.textContent = 'La question est prête.';
-      return;
-    }
-    demoTypingTimer = window.setTimeout(typeNextCharacter, 32);
-  };
-  demoTypingTimer = window.setTimeout(typeNextCharacter, 360);
-}
-
-function updateDemoGuideSpotlight() {
-  const spotlight = document.querySelector('#demo-guide-spotlight');
-  const target = document.querySelector('#step-3 .demo-guide-highlight');
-  if (!spotlight || spotlight.hidden || !target) return;
-
-  const rect = target.getBoundingClientRect();
-  const width = document.documentElement.clientWidth;
-  const height = window.innerHeight;
-  const inset = 10;
-  const left = Math.max(0, rect.left - inset);
-  const top = Math.max(0, rect.top - inset);
-  const right = Math.min(width, rect.right + inset);
-  const bottom = Math.min(height, rect.bottom + inset);
-  const regions = {
-    top: { left: 0, top: 0, width, height: top },
-    left: { left: 0, top, width: left, height: bottom - top },
-    right: { left: right, top, width: width - right, height: bottom - top },
-    bottom: { left: 0, top: bottom, width, height: height - bottom }
-  };
-
-  spotlight.querySelectorAll('[data-spotlight-region]').forEach(region => {
-    const bounds = regions[region.dataset.spotlightRegion];
-    region.style.left = `${bounds.left}px`;
-    region.style.top = `${bounds.top}px`;
-    region.style.width = `${Math.max(0, bounds.width)}px`;
-    region.style.height = `${Math.max(0, bounds.height)}px`;
-  });
-  const frame = spotlight.querySelector('[data-spotlight-frame]');
-  frame.style.left = `${left}px`;
-  frame.style.top = `${top}px`;
-  frame.style.width = `${Math.max(0, right - left)}px`;
-  frame.style.height = `${Math.max(0, bottom - top)}px`;
-}
-
-function scheduleDemoSpotlightUpdate() {
-  window.cancelAnimationFrame(demoSpotlightFrame);
-  demoSpotlightFrame = window.requestAnimationFrame(updateDemoGuideSpotlight);
-}
-
-window.addEventListener('resize', scheduleDemoSpotlightUpdate, { passive: true });
-window.addEventListener('scroll', scheduleDemoSpotlightUpdate, { capture: true, passive: true });
-
-function setDemoGuideStep(step) {
-  if (!Number.isInteger(step) || step < 0 || step > DEMO_GUIDE_STEPS.length) {
-    throw new RangeError(`Étape de démo inconnue : ${step}`);
-  }
-  clearDemoQueryAnimation();
-  demoGuideStep = step;
-  const guide = document.querySelector('#demo-guide');
-  guide.hidden = step === 0;
-  document.querySelector('#demo-guide-restart').hidden = step !== 0;
-  if (step > 0) document.querySelector('#demo-intro').hidden = true;
-  document.querySelector('#demo-workspace').hidden = false;
-  document.querySelector('#demo-screen-nav').hidden = step !== 0;
-  document.querySelector('.demo-examples').hidden = step !== 0;
-  document.querySelector('#demo-guide-spotlight').hidden = step === 0;
-  document.querySelectorAll('#step-3 .demo-guide-highlight').forEach(target => {
-    target.classList.remove('demo-guide-highlight');
-    target.removeAttribute('aria-describedby');
-  });
-  if (step === 0) return;
-  const definition = DEMO_GUIDE_STEPS[step - 1];
-  showDemoScreen(definition.screen);
-  document.querySelectorAll('[data-demo-panel]').forEach(panel => {
-    if (!panel.hidden) {
-      panel.classList.remove('demo-panel-enter');
-      void panel.offsetWidth;
-      panel.classList.add('demo-panel-enter');
-    }
-  });
-  document.querySelector('#demo-guide-counter').textContent = `${String(step).padStart(2, '0')} / 06`;
-  const target = document.querySelector(definition.target);
-  target.classList.add('demo-guide-highlight');
-  target.setAttribute('aria-describedby', 'demo-guide-instruction');
-  document.querySelector('#demo-guide-progress').textContent = `Étape ${step} sur ${DEMO_GUIDE_STEPS.length} · ${definition.title}`;
-  document.querySelector('#demo-guide-instruction').textContent = definition.instruction;
-  document.querySelector('#demo-guide-prev').hidden = step === 1;
-  document.querySelector('#demo-guide-next').textContent = definition.next;
-  document.querySelector('#demo-guide-next').disabled = false;
-  if (step === 1) {
-    const questionType = document.querySelector('.demo-question[aria-pressed="true"]').dataset.demoQuestion;
-    handleDemoQuestion(questionType, { showResults: false });
-    animateDemoQuery(DEMO_EXAMPLES[questionType].question);
-  } else {
-    handleDemoQuestion(document.querySelector('.demo-question[aria-pressed="true"]').dataset.demoQuestion);
-  }
-  scheduleDemoSpotlightUpdate();
-}
-
-function focusDemoGuideStep() {
-  document.querySelector(DEMO_GUIDE_STEPS[demoGuideStep - 1].focus).focus();
-  scheduleDemoSpotlightUpdate();
-}
-
-function startDemoGuide() {
-  clearDemoQueryAnimation();
-  demoGuideStep = 0;
-  document.querySelector('#demo-alert-status').textContent = 'Aucun rappel n’a été ajouté.';
-  const warranty = DEMO_EXAMPLES['garantie-pompe'].results[0];
-  document.querySelector('#demo-alert-date').textContent = warranty.deadline;
-  document.querySelector('#demo-alert-source').textContent = `${warranty.title} · ${warranty.source}`;
-  document.querySelector('#demo-alert-evidence').textContent = warranty.evidence;
-  document.querySelector('#demo-house-documents').replaceChildren(
-    ...['facture-piscine', 'garantie-pompe'].map(key => {
-      const item = document.createElement('li');
-      item.textContent = DEMO_EXAMPLES[key].results[0].title;
-      return item;
-    })
-  );
-  document.querySelector('#demo-photo-list').replaceChildren(
-    ...DEMO_EXAMPLES['photos-ete'].results.map(createResultElement)
-  );
-  document.querySelector('#demo-data-list').replaceChildren(
-    ...Object.values(DEMO_EXAMPLES).flatMap(example => example.results).map(createResultElement)
-  );
-  document.querySelector('.demo-examples').open = false;
-  document.querySelector('#demo-intro').hidden = false;
-  document.querySelector('#demo-guide').hidden = true;
-  document.querySelector('#demo-workspace').hidden = true;
-  document.querySelector('#demo-guide-restart').hidden = true;
-  document.querySelector('#demo-guide-spotlight').hidden = true;
-  showDemoScreen('recherche');
-  handleDemoQuestion('facture-piscine', { showResults: false });
-}
-
-function startGuidedDemo() {
-  document.querySelector('#demo-intro').hidden = true;
-  document.querySelector('#demo-workspace').hidden = false;
-  setDemoGuideStep(1);
-  focusDemoGuideStep();
-}
-
-function startDemoExploration() {
-  document.querySelector('#demo-intro').hidden = true;
-  document.querySelector('#demo-workspace').hidden = false;
-  setDemoGuideStep(0);
-  showDemoScreen('recherche');
-  handleDemoQuestion('facture-piscine', { showResults: false });
-  document.querySelector('#demo-query').focus();
-}
-
-function handleDemoQuestion(questionType, { showResults = true } = {}) {
-  clearDemoQueryAnimation();
-  const documentList = document.querySelector('#demo-document-list');
-  const example = DEMO_EXAMPLES[questionType];
-  if (!example) throw new TypeError(`Exemple de démo inconnu : ${questionType}`);
-  const { results, heading } = example;
-  document.querySelector('#demo-query').value = example.question;
-  document.querySelector('#demo-typing-status').textContent = '';
-  document.querySelector('#demo-results').hidden = !showResults;
-  document.querySelector('#demo-result-heading').textContent =
-    `${heading} · ${results.length} ${results.length === 1 ? 'résultat' : 'résultats'}`;
-  documentList.replaceChildren(...results.map(createResultElement));
-  document.querySelectorAll('.demo-question').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.demoQuestion === questionType));
-  });
-}
-
-/**
- * Crée un élément de résultat HTML pour les données de démo
- * @param {Object} result - Les données du résultat
- * @returns {HTMLElement}
- */
-function createResultElement(result) {
-  const div = document.createElement('div');
-  div.className = `ui-card onboarding-demo-result${result.image ? ' has-image' : ''}`;
-  const badge = document.createElement('span');
-  badge.className = `provenance-badge ${result.sourceKind === 'local' ? 'local' : 'drive'}`;
-  badge.textContent = result.source;
-
-  if (result.image) {
-    const image = document.createElement('img');
-    image.className = 'demo-result-photo';
-    image.src = result.image;
-    image.alt = result.imageAlt;
-    image.loading = 'lazy';
-    div.appendChild(image);
-  }
-
-  const title = document.createElement('h4');
-  title.className = 'result-title';
-  title.textContent = result.title;
-
-  const content = document.createElement('p');
-  content.className = 'result-content';
-  content.textContent = result.content;
-
-  const dateEl = document.createElement('small');
-  dateEl.textContent = `${result.date} · ${result.location}`;
-  const evidence = document.createElement('blockquote');
-  evidence.className = 'demo-evidence';
-  const evidenceLabel = document.createElement('small');
-  evidenceLabel.textContent = result.evidenceLabel || 'Extrait du document';
-  const highlight = document.createElement('mark');
-  highlight.textContent = result.evidence;
-  evidence.append(evidenceLabel, highlight);
-
-  div.insertBefore(badge, div.firstChild);
-  div.append(title, content);
-  div.appendChild(evidence);
-  div.appendChild(dateEl);
-
-  return div;
-}
 
 /**
  * Attache le gestionnaire d'événement au bouton de réinitialisation de l'onboarding
@@ -7292,5 +6736,4 @@ function initResetOnboardingButton() {
 
 // Initialiser le bouton de réinitialisation de l'onboarding
 initResetOnboardingButton();
-initViewTour();
 initCoverPhotoDialog();

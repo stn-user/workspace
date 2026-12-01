@@ -15,9 +15,16 @@
 </head>
 <body>
   <div class="app-splash" id="app-splash" role="status" aria-label="Chargement de Famili-IA">
-    <div class="app-splash-content">
-      <img class="launch-orbit" src="assets/prisme/aurore-orbite.svg" width="92" height="92" alt="">
-      <h2>Famili-IA</h2>
+    <div class="app-splash-content aurore-kit">
+      <div class="onb on">
+        <div class="bgs" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="onbhero app-splash-hero" aria-hidden="true">
+          <div class="app-splash-brand">
+            <img class="logo-mark" src="assets/prisme/aurore-orbite.svg" width="116" height="116" alt="">
+            <span class="app-splash-name">Famili-IA</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
   <div class="app-shell">
@@ -81,135 +88,6 @@
             <div class="onbfoot"></div>
           </div>
         </dialog>
-        <section class="onboarding-page-white" id="extended-demo" aria-label="Visite guidée" hidden>
-          <div class="wizard-step" id="step-3" aria-labelledby="step-3-title">
-            <h2 id="step-3-title" tabindex="-1">Une maison, des souvenirs,<br>moins de recherches.</h2>
-            <p>Suivons Camille et Alex : retrouver un document, vérifier une échéance et revoir un moment d’été.</p>
-            <p class="demo-disclosure"><strong>Univers de démonstration.</strong> Fichiers, dates et comptes sont préparés ; aucune connexion ni écriture réelle.</p>
-            <div class="demo-layout">
-            <section class="demo-intro" id="demo-intro" aria-labelledby="demo-intro-title">
-              <div class="demo-intro-copy">
-                <p class="eyebrow">VISITE GUIDÉE · ENVIRON 2 MINUTES</p>
-                <h3 id="demo-intro-title">Bienvenue chez Camille &amp; Alex</h3>
-                <p>Les papiers de la maison sont rangés, les souvenirs d’été aussi. On va suivre leur histoire pas à pas.</p>
-                <div class="demo-intro-actions">
-                  <button class="ui-button ui-button--primary" type="button" id="demo-start-guided">Commencer la visite</button>
-                  <button class="ui-button ui-button--text" type="button" id="demo-start-free">Explorer librement</button>
-                </div>
-              </div>
-              <div class="demo-intro-gallery" aria-label="La maison et les souvenirs d’été de la famille">
-                <img id="demo-intro-home-image" class="demo-intro-home-image" src="assets/maison/maison-photo.jpg" alt="Maison de famille au soleil">
-                <img id="demo-intro-memory-image" class="demo-intro-memory-image" src="assets/piscine/piscine-photo.jpg" alt="Piscine de la maison, un jour d’été">
-                <span>La maison de Camille &amp; Alex</span>
-              </div>
-            </section>
-            <section class="ui-card demo-guide" id="demo-guide" aria-label="Étapes de la visite guidée" hidden>
-              <div role="status" aria-live="polite" aria-atomic="true">
-                <p class="demo-guide-progress" id="demo-guide-progress"></p>
-                <p class="demo-guide-instruction" id="demo-guide-instruction"></p>
-              </div>
-              <div class="demo-guide-actions">
-                <button class="ui-button ui-button--secondary" type="button" id="demo-guide-prev" hidden>Précédent</button>
-                <button class="ui-button ui-button--primary" type="button" id="demo-guide-next">Voir la réponse</button>
-                <button class="ui-button ui-button--text" type="button" id="demo-guide-skip">Passer la visite</button>
-              </div>
-            </section>
-            <section class="ui-card demo-workspace" id="demo-workspace" aria-labelledby="demo-screen-title" hidden>
-              <div class="demo-workspace-heading">
-                <div>
-                  <p class="eyebrow" id="demo-screen-kicker">Chez Camille &amp; Alex</p>
-                  <h3 id="demo-screen-title" tabindex="-1">Recherche</h3>
-                  <p id="demo-screen-benefit"></p>
-                </div>
-                <span class="demo-guide-counter" id="demo-guide-counter" aria-hidden="true">01 / 06</span>
-              </div>
-              <nav class="demo-screen-nav" id="demo-screen-nav" aria-label="Vues de démonstration">
-                <button class="ui-button ui-button--secondary" type="button" data-demo-screen="recherche" aria-pressed="true">Recherche</button>
-                <button class="ui-button ui-button--secondary" type="button" data-demo-screen="alertes" aria-pressed="false">Alertes</button>
-                <button class="ui-button ui-button--secondary" type="button" data-demo-screen="maison" aria-pressed="false">Maison</button>
-                <button class="ui-button ui-button--secondary" type="button" data-demo-screen="photos" aria-pressed="false">Photos</button>
-                <button class="ui-button ui-button--secondary" type="button" data-demo-screen="donnees" aria-pressed="false">Vos données</button>
-              </nav>
-              <section id="demo-search-panel" data-demo-panel="recherche" aria-label="Recherche">
-            <form class="demo-search-form" id="demo-search-form">
-              <label class="ui-label" for="demo-query">La question de Camille</label>
-              <textarea class="ui-input" id="demo-query" rows="2" readonly aria-describedby="demo-query-note"></textarea>
-              <p id="demo-query-note">La question se compose ici, puis la réponse apparaît à l’étape suivante.</p>
-              <p id="demo-typing-status" class="visually-hidden" role="status" aria-live="polite"></p>
-              <button class="ui-button ui-button--primary" type="submit">Voir cette réponse</button>
-            </form>
-            <details class="demo-examples">
-              <summary>Choisir une autre question</summary>
-            <div class="demo-questions" aria-label="Exemples de recherche">
-              <button class="demo-question" type="button" data-demo-question="facture-piscine">
-                <span class="question-icon" aria-hidden="true">⌕</span>
-                <span class="question-text">Tu me retrouves la facture de la piscine ?</span>
-              </button>
-              <button class="demo-question" type="button" data-demo-question="contrat-habitation">
-                <span class="question-icon" aria-hidden="true">⌕</span>
-                <span class="question-text">Quand faut-il renouveler l’assurance de la maison ?</span>
-              </button>
-              <button class="demo-question" type="button" data-demo-question="garantie-pompe">
-                <span class="question-icon" aria-hidden="true">⌕</span>
-                <span class="question-text">Jusqu’à quand la pompe est-elle garantie ?</span>
-              </button>
-              <button class="demo-question" type="button" data-demo-question="photos-ete">
-                <span class="question-icon" aria-hidden="true">⌕</span>
-                <span class="question-text">Montre-moi nos souvenirs de l’été</span>
-              </button>
-            </div>
-            </details>
-            <section class="onboarding-demo-results" id="demo-results" aria-live="polite" aria-atomic="true">
-              <p id="demo-result-heading" tabindex="-1"></p>
-              <div class="document-list" id="demo-document-list"></div>
-            </section>
-              </section>
-              <section data-demo-panel="alertes" aria-labelledby="demo-alert-title" hidden>
-                <article class="ui-card demo-preview-card" id="demo-alert-preview">
-                  <span class="ui-badge">À confirmer</span>
-                  <h4 id="demo-alert-title" tabindex="-1">Garantie de la pompe</h4>
-                  <p>Échéance proposée : <mark id="demo-alert-date"></mark></p>
-                  <blockquote class="demo-evidence"><small id="demo-alert-source"></small><mark id="demo-alert-evidence"></mark></blockquote>
-                  <p>Dans votre espace, une échéance trouvée ne devient une alerte qu'après votre confirmation.</p>
-                  <button class="ui-button ui-button--primary" type="button" id="demo-confirm-alert">Prévisualiser le rappel</button>
-                  <p id="demo-alert-status" role="status">Aucun rappel n’a été ajouté.</p>
-                </article>
-              </section>
-              <section data-demo-panel="maison" aria-labelledby="demo-house-title" hidden>
-                <article class="ui-card demo-preview-card" id="demo-house-preview">
-                  <img class="demo-preview-image" src="assets/maison/maison-photo.jpg" alt="Maison de Camille et Alex" loading="lazy">
-                  <h4 id="demo-house-title" tabindex="-1">La maison de Camille &amp; Alex</h4>
-                  <p>La pompe, sa facture et sa garantie sont réunies au même endroit.</p>
-                  <ul id="demo-house-documents"></ul>
-                  <button class="ui-button ui-button--secondary" type="button" id="demo-open-warranty">Ouvrir la garantie</button>
-                </article>
-              </section>
-              <section data-demo-panel="photos" aria-labelledby="demo-photos-title" hidden>
-                <h4 id="demo-photos-title" tabindex="-1">Un été à la maison</h4>
-                <p>Les repères viennent des annotations ajoutées par la famille, pas d’une reconnaissance de visages.</p>
-                <div id="demo-photo-list" class="demo-preview-list"></div>
-              </section>
-              <section data-demo-panel="donnees" aria-labelledby="demo-data-title" hidden>
-                <h4 id="demo-data-title" tabindex="-1">La provenance, toujours visible</h4>
-                <p>Chaque résultat indique la copie utilisée et sa source. L’original reste chez son fournisseur.</p>
-                <div id="demo-data-list" class="demo-preview-list"></div>
-              </section>
-            </section>
-            </div>
-            <div class="demo-spotlight" id="demo-guide-spotlight" aria-hidden="true" hidden>
-              <span data-spotlight-region="top"></span>
-              <span data-spotlight-region="left"></span>
-              <span data-spotlight-region="right"></span>
-              <span data-spotlight-region="bottom"></span>
-              <span data-spotlight-frame></span>
-            </div>
-            <button class="ui-button ui-button--text" type="button" id="demo-guide-restart" hidden>Revoir la visite</button>
-            <p class="view-tour-invitation">Vous pouvez aussi parcourir les autres vues. Elles peuvent afficher les données déjà présentes sur cet appareil.</p>
-            <button class="ui-button ui-button--secondary ui-button--full" type="button" id="start-view-tour-demo">Visiter les autres vues</button>
-            <button class="ui-button ui-button--primary ui-button--full" type="button" id="finish-onboarding-demo">Terminer et accéder à mon espace</button>
-          </div>
-        </section>
-
         <div class="aurore-kit home-aurore">
           <button type="button" class="find" data-open-view="recherche"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg><span class="txt">Retrouver un fichier</span><span class="mic" aria-hidden="true"><svg class="i"><use href="./assets/prisme/aurore-icones.svg#i-arr"/></svg></span></button>
           <section aria-labelledby="home-featured-title">
@@ -743,7 +621,7 @@
           <section class="settings-group" aria-labelledby="settings-help-title">
             <h2 class="section" id="settings-help-title">Aide</h2>
             <button class="row" type="button" data-replay-demo><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Revoir la démo</b><small>Une histoire fictive, sans vos fichiers</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-            <button class="ui-button ui-button--text" type="button" id="start-view-tour-profile">Visiter les autres vues</button>
+            <button class="row" type="button" data-replay-onboarding><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Revoir l'onboarding</b><small>Reprendre les étapes de découverte</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           </section>
           <section class="settings-group" aria-labelledby="settings-offers-title">
             <h2 class="section" id="settings-offers-title">Offres et abonnement</h2>
@@ -830,21 +708,6 @@
         <button class="cloud-scan-bar" type="button" data-cloud-scan-bar="dropbox" data-state="running" hidden><span class="cloud-scan-bar__label">Dropbox</span><span class="cloud-scan-bar__track" aria-hidden="true"><span class="cloud-scan-bar__fill"></span></span></button>
       </div>
     </main>
-    <section class="view-tour" id="view-tour" role="region" aria-labelledby="view-tour-title" hidden>
-      <div class="view-tour-copy">
-        <h2 id="view-tour-title">Visite guidée des vues</h2>
-        <div class="view-tour-status" role="status" aria-live="polite" aria-atomic="true">
-          <p id="view-tour-progress"></p>
-          <p id="view-tour-description"></p>
-        </div>
-        <p class="view-tour-privacy">Lecture seule : aucune donnée n’est modifiée, aucun fichier importé, aucune connexion ni permission demandée. Les vues peuvent afficher des données locales déjà présentes.</p>
-      </div>
-      <div class="view-tour-actions">
-        <button class="ui-button ui-button--secondary" type="button" id="view-tour-prev" hidden>Précédent</button>
-        <button class="ui-button ui-button--primary" type="button" id="view-tour-next">Suivant</button>
-        <button class="ui-button ui-button--text" type="button" id="view-tour-exit">Quitter</button>
-      </div>
-    </section>
     <nav class="bottom-nav" aria-label="Navigation principale (mobile)">
         <button class="nav-item is-active" type="button" data-nav="accueil" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Accueil</button>
         <button class="nav-item" type="button" data-nav="recherche"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>Recherche</button>

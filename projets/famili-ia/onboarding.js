@@ -7,8 +7,9 @@ const sources = [
   ["OneDrive", "Selon la configuration · non vérifié ici", "cloud"],
   ["Dropbox", "Selon la configuration · non vérifié ici", "cloud"]
 ];
-const introduction = ["welcome", "name", "choice"];
-const personal = [...introduction, "sources", "ready"];
+const introduction = ["welcome", "choice"];
+const spaceCreation = ["name", "sources", "ready"];
+const personal = [...introduction, ...spaceCreation];
 const example = ["question", "proof", "reminder"];
 const demoQuestion = "Quand se termine le contrat habitation ?";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,12 +21,17 @@ const caption = text => `<span class="demochip mono">Exemple fictif</span><p cla
 const choice = (action, cls, glyph, label, sub) => button(action,
   `<span class="bub2">${icon(glyph)}</span>${action === "demo" ? '<span class="badge">Sans vos fichiers</span>' : ""}<b>${label}</b><span class="d">${sub}</span><span class="go">${icon("go")}</span>`, `choice ${cls}`);
 
-export function createOnboarding(dialog, { saveName, finish, explore }) {
+export function createOnboarding(dialog, { saveName, finish, startSpaceCreation }) {
   const main = dialog.querySelector(".onbmain"), foot = dialog.querySelector(".onbfoot");
   const back = dialog.querySelector('[data-action="back"]'), skip = dialog.querySelector('[data-action="skip"]');
   const dots = dialog.querySelector(".onbdots");
   let flow, index, name, selected, response, mode, busy = false, typingTimer = 0;
   const focus = () => main.querySelector("h1").focus({ preventScroll: true });
+  function updateNamePreview(value) {
+    const trimmed = value.trim();
+    main.querySelector("[data-name-initial]").textContent = (Array.from(trimmed)[0] || "?").toLocaleUpperCase("fr");
+    main.querySelector("[data-name-greeting]").textContent = trimmed.split(/\s+/)[0] || "là";
+  }
 
   function render() {
     clearInterval(typingTimer);
@@ -45,8 +51,7 @@ export function createOnboarding(dialog, { saveName, finish, explore }) {
         foot.replaceChildren();
         break;
       case "name":
-        main.innerHTML = `${title("Comment vous appeler ?")}<p class="osub">Un prénom ou un surnom suffit. Il est facultatif et restera sur cet appareil.</p><label class="field2"><input autocomplete="given-name" maxlength="40" aria-label="Prénom ou surnom" placeholder="Prénom ou surnom"></label><p class="osub">Il personnalisera votre accueil et pourra être modifié plus tard.</p>`;
-        main.querySelector("input").value = name;
+        main.innerHTML = `${title("Comment vous appeler ?")}<p class="osub">Un prénom ou un surnom suffit. Il reste sur cet appareil.</p><label class="field2"><input autocomplete="given-name" maxlength="40" aria-label="Votre prénom ou surnom" placeholder="Prénom ou surnom"></label><div class="preview"><span class="av" data-name-initial aria-hidden="true">?</span><div><small class="mono" style="color:var(--muted)">Aperçu</small><b>Bonjour <span class="grad" data-name-greeting>là</span></b></div></div>`;
         break;
       case "sources":
         main.innerHTML = `${title("Où sont vos documents ?")}<p class="osub">Indiquez les sources à explorer ensuite.</p>` + sources.map(([label, sub, glyph], i) =>
@@ -68,8 +73,12 @@ export function createOnboarding(dialog, { saveName, finish, explore }) {
       case "reminder":
         main.innerHTML = caption("3 · Agir, avec votre accord") + title("Un rappel, seulement si vous le voulez") + `<div class="coralmini"><div class="dt"><b>12</b><span>DÉC</span></div><div><h3>Contrat habitation</h3><p>Rappel proposé · exemple fictif</p></div></div><div class="confirmbar">${button("simulate","Simuler le rappel")}${button("decline","Pas maintenant","btn ghost")}</div><p role="status"></p>`;
         if (response) showResponse();
-        foot.innerHTML = button("finish", "Terminer la démo") + button("explore", "Explorer la visite détaillée", "btn ghost");
+        foot.innerHTML = button("finish", "Terminer la démo") + button("create-space", "Créer mon espace", "btn ghost");
         break;
+    }
+    if (step === "name") {
+      main.querySelector("input").value = name;
+      updateNamePreview(name);
     }
     main.scrollTop = 0;
     if (step === "question") {
@@ -97,7 +106,10 @@ export function createOnboarding(dialog, { saveName, finish, explore }) {
     if (dialog.open) status.focus();
   }
   dialog.addEventListener("input", e => {
-    if (flow[index] === "name" && e.target.matches("input")) name = e.target.value;
+    if (flow[index] === "name" && e.target.matches("input")) {
+      name = e.target.value;
+      updateNamePreview(name);
+    }
   });
   dialog.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.isComposing && e.target.matches("input")) {
@@ -115,8 +127,18 @@ export function createOnboarding(dialog, { saveName, finish, explore }) {
       return;
     }
     const action = el.dataset.action;
-    if (action === "explore") return explore();
     if (action === "simulate" || action === "decline") { response = action; showResponse(); return; }
+    if (action === "create-space") {
+      startSpaceCreation();
+      mode = "first";
+      flow = spaceCreation;
+      index = 0;
+      name = "";
+      response = "";
+      selected = new Set([0]);
+      render();
+      return;
+    }
     if (["save", "finish", "skip"].includes(action)) {
       clearInterval(typingTimer);
       busy = true;

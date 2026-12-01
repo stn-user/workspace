@@ -34,7 +34,7 @@ Parcours principal d'un utilisateur au démarrage de l'application :
 
 **Principe directeur :** la barre basse ne porte que les *actions* (consulter, rechercher, ajouter, organiser, admin). Tout le reste vit dans «Plus». Chaque écran n'offre qu'une seule action principale évidente.
 
-**Accompagnement transversal (lot D), ajusté après retour utilisateur :** pas de bloc « Quelques repères » sur les onze vues, ni d'icône ou infobulle permanente de remplacement. L'espace revient au contenu et aux actions, surtout sur smartphone. L'aide reste liée au besoin : état vide avec action directe, erreur explicite, confirmation après sauvegarde ; permissions avant connexion, provenance près du résultat et portée avant suppression. Découverte et visite sont accessibles sur demande depuis Profil. Aucune préférence de consultation des vues n'est utilisée ; clavier, cibles de 48 px et mouvement réduit sont préservés. La validation sur appareil physique reste distincte.
+**Accompagnement transversal (lot D), ajusté après retour utilisateur :** pas de bloc « Quelques repères » sur les onze vues, ni d'icône ou infobulle permanente de remplacement. L'espace revient au contenu et aux actions, surtout sur smartphone. L'aide reste liée au besoin : état vide avec action directe, erreur explicite, confirmation après sauvegarde ; permissions avant connexion, provenance près du résultat et portée avant suppression. La démo fictive et le rejeu de l'onboarding sont accessibles sur demande dans Aide des Paramètres. Clavier, cibles de 48 px et mouvement réduit sont préservés. La validation sur appareil physique reste distincte.
 
 ---
 
@@ -211,7 +211,7 @@ Retour : bouton retour natif/hash (`#/plus` pousse l'historique, bouton retour r
   - Enregistrement par bouton ou Entrée → sauvegarde attendue avant publication de l'identité ; bouton désactivé pendant l'opération et résultat annoncé. Nom blanc refusé explicitement. Avatar personnalisé conservé, initiale automatique actualisée.
   - Les contrôles de télémétrie/partage et l'aperçu non relié d'accès local, scan automatique, répertoires et connexion Drive sont retirés. Rôle, anciennes préférences, consentements et métadonnées restent enregistrés sans être réinitialisés lors d'un renommage.
   - GPS : prochains imports uniquement, sans relecture automatique des copies. Désactiver conserve la purge locale existante des coordonnées/faits/index et ne modifie aucun original. En cas d'erreur, la saisie reste disponible et la case reflète le consentement réellement enregistré ; des coordonnées déjà effacées ne sont pas restaurées.
-  - « Vos fichiers et vos rappels » conserve les accès aux données et ajoute des raccourcis vers Importer et Alertes. « Un coup de main » réunit « Revoir la découverte » et « Visiter les autres vues », sans aide imposée.
+  - « Vos fichiers et vos rappels » conserve les accès aux données et ajoute des raccourcis vers Importer et Alertes. La section Aide des Paramètres propose « Revoir la démo » et « Revoir l'onboarding » avec le même style de bouton, sans aide imposée.
 
 ### 10. Vos données (issue du menu «Plus»)
 - **Contenu** : fichiers enregistrés dans Famili-IA, issus de l'appareil, Google Drive, OneDrive ou Dropbox, avec provenance et couverture. Sans fichier personnel, les exemples intégrés restent disponibles et sont explicitement distingués des données de l'utilisateur. L'inventaire ne représente pas l'ensemble des comptes.

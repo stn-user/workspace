@@ -28,7 +28,6 @@
 .app-shell .brand { gap: .5rem; color: var(--au-ink); letter-spacing: -.05em; }
 .aurore-logo { flex: none; }
 #app-splash { background: var(--au-page); color: var(--au-ink); }
-#app-splash h2 { color: inherit; }
 #onboarding-wizard {
   position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
   width: 100%; max-width: none; height: 100%; max-height: none; background: var(--au-page);
