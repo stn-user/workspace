@@ -4,6 +4,7 @@ dist/
 build/
 android/app/build/
 tests/fixtures/photo-exif/device-corpus/
+tests/ground-truth.csv
 test-results/
 playwright-report/
 
