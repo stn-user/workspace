@@ -20,7 +20,11 @@ gère l'initialisation, les requêtes séquentielles, les erreurs, l'annulation 
 terminaison du worker et sa fermeture. Modèles et pixels sont transférés au worker :
 leurs buffers sont détachés côté appelant. Le worker reçoit les références pour la
 seule analyse en cours, ne renvoie pas d'embeddings et ne persiste rien. Son E2E
-utilise des pixels synthétiques sans profil, donc les détections restent inconnues.
+utilise un lot paresseux de 50 images synthétiques via `face-analysis-task.js` ; sans
+profil, les deux détections du premier élément restent inconnues.
+L'E2E vérifie aussi que les buffers des modèles et de chaque image sont détachés
+avant de générer l'image suivante. Cela valide le transfert séquentiel, pas une
+mesure de mémoire maximale ni un test sur appareil.
 Le build Vite a été revérifié après l'ajout du client ; il n'embarque ni le client,
 ni le worker, ni les poids ni ONNX Runtime, puisque rien ne les importe dans
 l'application.
@@ -49,9 +53,82 @@ valide le raccordement mécanique, pas la qualité du seuil ni la reconnaissance
 identité réelle.
 Ces essais ne valident ni la détection sur des visages réels, ni la qualité biométrique,
 ni les performances sur un appareil cible.
-Le décodage des photos, le raccordement à l'application et les mesures sur appareils
-restent à faire. Le score maximal par profil et les seuils de rapprochement restent
-non qualifiés ; aucun résultat synthétique ne vaut validation biométrique.
+Une mesure exploratoire d'une seule exécution du même E2E sur Windows, avec le serveur
+Vite local et Chromium headless, a relevé 96,6 ms pour charger les modèles locaux,
+684 ms pour initialiser le worker/ORT, 2 354,1 ms pour le lot de 50 (47,1 ms/image)
+et 208,5 ms jusqu'au premier résultat. Sur la page de test sans interface, la sonde
+`requestAnimationFrame` a recueilli 140 intervalles, p95/max 16,8 ms. `performance.memory`
+a indiqué 15 Mio de tas JS avant et après, arrondis au Mio et hors mémoire WASM/native.
+Un échantillonnage Windows toutes les 100 ms des nouveaux processus `chrome*` a observé
+au plus 814,4 Mio de working set cumulé et 660,6 Mio de mémoire privée cumulée, sur
+quatre processus au maximum. Ces valeurs ne sont ni un pic garanti ni une mesure de
+l'application intégrée ; la sonde sur page sans interface ne prouve pas la fluidité
+utilisateur. Ce relevé unique n'est pas représentatif d'une campagne de performance.
+Une mesure exploratoire a ensuite été faite sur l'AVD `FamiliIA_API36` (Android 16,
+API 36, x86_64, RAM configurée à 4 Gio, `MemTotal` 4 013 816 kB) dans le WebView Shell
+Chromium 133.0.6943.137, pas dans l'APK Famili-IA. Sur le même lot paresseux de
+50 images synthétiques, le chargement des modèles a pris 4 234,2 ms, l'initialisation
+worker/ORT 4 314,7 ms, le lot 4 227,2 ms (84,5 ms/image) et le premier résultat
+480,6 ms. Les 50 résultats et buffers transférés ont été vérifiés ; les deux visages
+du premier élément sont restés « unknown » sans profil, puis l'annulation après le
+premier résultat a produit `AbortError` sans générer l'élément suivant.
+Sur le document sans interface, la sonde `requestAnimationFrame` a recueilli
+243 intervalles (p95 16,8 ms, maximum 50 ms). `performance.memory` a rapporté
+10 Mio de tas JS avant et après, hors mémoire native/WASM. `ps`, échantillonné toutes
+les 500 ms, a mesuré un RSS cumulé maximal de 256 132 kB (~250,1 Mio) pour un processus ;
+`dumpsys meminfo` a rapporté un PSS de 82 732 kB avant et 83 180 kB après. Le contexte
+WebView a été placé hors réseau après le chargement local des modèles et l'initialisation ;
+aucune requête externe n'a été observée pendant la mesure.
+Un précontrôle distinct depuis la page d'accueil de l'application avait néanmoins
+chargé trois scripts Google (`accounts.google.com` et `apis.google.com`) ; le WebView
+a été arrêté avant l'analyse, puis remplacé par le document local inerte. Aucun pixel
+photo, embedding ou poids de modèle n'a été envoyé à ces hôtes, mais ces requêtes
+peuvent exposer des métadonnées de connexion. Ne pas utiliser la page d'accueil pour
+rejouer ce banc tant que ces chargements n'ont pas été cadrés.
+Une mesure physique exploratoire a ensuite été faite le 3 décembre 2026 sur une
+Galaxy Tab A8 SM-X200 (Spreadtrum T618, ARM64, Android 14/API 34, `MemTotal`
+3 567 112 kB). Le test tournait dans Chrome 152.0.7977.76, pas dans le fournisseur
+Android System WebView installé (158.0.8127.46), l'APK ou l'application Famili-IA.
+Via une page vierge du serveur Vite local, limitée aux origines locales par CSP, trois
+lots de 50 images synthétiques ont été traités : 50/50 résultats par lot, buffers
+transférés, deux visages « unknown » sans profils ni embeddings exposés et annulation
+après le premier résultat (`AbortError`, un seul élément généré). Selon le passage,
+le chargement des modèles a pris 157–1 179,8 ms, l'initialisation worker/ORT
+3 221,1–4 800,2 ms, le lot 16 114,6–17 452,2 ms (322,3–349 ms/image), le premier
+résultat 1 286,8–1 609,6 ms. `requestAnimationFrame` : p95 16,7 ms sur les trois
+passages, maxima 149,9–233,1 ms ; tas JS 10 Mio avant et après. Sur 55 échantillons
+`ps`, le RSS cumulé des processus Chrome hors zygote a culminé à 1 156 492 kB sur
+jusqu'à cinq processus ; cette somme peut compter plusieurs fois des pages mémoire
+partagées et n'est pas un pic PSS garanti. `dumpsys meminfo com.android.chrome` a
+fourni un PSS package de 130 841 kB au premier échantillon, 132 818 kB au maximum et
+130 062 kB au dernier ; ce chiffre n'est pas un total garanti de l'arbre de processus.
+La page n'a rapporté aucune requête non locale, mais la connectivité du terminal n'a
+pas été désactivée : ce n'est pas un test hors ligne système. La mesure porte sur
+Chrome, sans interface produit ni décodage photo ; elle ne qualifie ni l'APK ni le
+WebView de l'application. Les seuils de rapprochement restent non qualifiés et aucun
+résultat synthétique ne vaut validation biométrique.
+
+Une mesure physique exploratoire distincte a ensuite utilisé Android System WebView
+158.0.8127.46 sur la même tablette, confirmé par l'agent utilisateur et
+`dumpsys webviewupdate`. Trois passages ont été lancés dans un APK de banc temporaire
+à identifiant distinct (`fr.familiia.webviewbench`), sans remplacer ni ouvrir
+l'application Famili-IA. Le document était servi par Vite local via `adb reverse`,
+avec CSP et `WebViewClient` limitant les ressources aux ports loopback ; le réseau
+système n'a pas été désactivé. Les trois lots synthétiques ont traité 50/50 éléments,
+transféré les buffers, gardé deux détections « unknown » sans profils ni embeddings,
+et validé `AbortError` pour l'annulation entre éléments et en cours d'analyse.
+Chargement modèles / initialisation worker-ORT / lot de 50 / premier résultat :
+1 224,5/4 964/17 809,8/1 554,6 ms ; 1 190,9/4 778,7/18 837,7/2 484,5 ms ;
+1 202,4/4 462,3/18 347,7/1 922,6 ms (356,2–376,8 ms/image). `requestAnimationFrame`
+a donné p95 16,7 ms, maxima 176,7/176,8/260,5 ms ; le tas JS était de 10 Mio avant
+et après chaque lot. Sur 50 relevés `dumpsys meminfo` pendant deux passages, le PSS
+package était de 112 323 kB au premier relevé, 131 366 kB au maximum échantillonné et
+123 430 kB au dernier ; ce n'est pas un pic mémoire garanti. La page n'a observé
+aucune ressource externe et l'hôte n'a journalisé aucune requête non locale, mais ce
+n'est pas un test hors ligne système. L'APK temporaire et les redirections ADB ont
+été supprimés après l'essai. Ce banc ne valide toujours pas l'APK ni l'intégration de
+Famili-IA et ne ferme pas E.5 ; les performances sur photos et les seuils restent
+non qualifiés.
 
 Contraintes produit données par l'utilisateur :
 
@@ -101,8 +178,9 @@ Références : [matrice officielle des fournisseurs ONNX Runtime Web](https://on
 
 **Vérifications effectuées le 2 décembre 2026 :** les métadonnées npm indiquent
 `onnxruntime-web` 1.31.1, licence MIT, et 150 622 959 octets décompressés pour le
-paquet complet. Cette taille n'est pas celle du build livré : la sortie Vite et la
-taille des ressources WASM effectivement distribuées restent à mesurer. La
+paquet complet. Cette taille n'est pas celle du build produit vérifié, qui n'importe
+pas le client, le worker, le runtime ou les poids ; un artefact temporaire séparé a été
+mesuré. Aucun APK n'a été construit ou inspecté dans cette étape. La
 documentation officielle liste WASM CPU sur Chrome Android et WebGPU seulement sur
 des versions de Chromium données ; le prototype doit donc garder WASM comme chemin
 de base et ne pas supposer WebGPU sur les appareils visés.
@@ -138,19 +216,60 @@ reçu, sans valider l'interruption coopérative d'une inférence par ONNX Runtim
 deux E2E du worker synthétique précédent passent également, sans requête vers un
 hôte externe. Un E2E utilise `face-onnx-analysis.js` pour initialiser
 `face-onnx-analysis.worker.js`, transférer les modèles des fixtures et analyser une
-image synthétique sans profil ; il vérifie les deux détections, le statut « inconnu »
-et l'absence d'embeddings dans la réponse. Il vérifie aussi qu'une annulation
-transmise au client rejette avec `AbortError` et arrête le worker. Le build Vite
-réussit et son dossier de sortie ne contient ni le client, ni le worker, ni les
-modèles, ni ONNX Runtime. Aucun test sur appareil ni mesure de distribution de
-l'adaptateur intégré n'a été effectué.
+source asynchrone de 50 images via `face-analysis-task.js` ; il vérifie la progression
+jusqu'à 50/50, les 50 résultats, les deux détections inconnues du premier élément et
+l'absence d'embeddings dans la réponse. L'annulation après le premier résultat ferme
+la source sans générer l'image suivante. Le client expose `onAnalysisStarted` ; l'E2E
+annule après ce signal, vérifie `AbortError` et termine le worker. Cela ne démontre
+pas l'interruption coopérative d'une inférence ONNX. Une référence synthétique
+invalide transmise via l'orchestrateur fait remonter `TypeError` ; aucun résultat
+n'est émis et la progression reste à zéro. Une requête valide suivante réussit, ce
+qui vérifie la récupération du worker après erreur. Le build Vite réussit et son dossier de sortie ne contient ni le client, ni le worker,
+ni les modèles, ni ONNX Runtime. Le worker synthétique ONNX a depuis été exercé sur un
+appareil physique via Chrome (détails ci-dessus), mais pas dans le WebView de
+l'application ni dans un APK ; aucune mesure de distribution de l'adaptateur intégré
+n'a été effectuée.
 Pendant l'initialisation, ORT émet des avertissements non bloquants sur des
 initializers également déclarés comme entrées du graphe ; le runtime indique que
-cela peut empêcher certaines optimisations. La performance n'est pas qualifiée.
-Le build Vite vérifié avant l'ajout du worker n'embarque ni les poids ni les
-ressources ORT. Aucun build n'a vérifié la distribution depuis cet ajout, et le
-worker n'est importé par aucun parcours applicatif. Aucun test sur appareil ni mesure
-de distribution de l'adaptateur intégré n'a été effectué.
+cela peut empêcher certaines optimisations. Les mesures Windows et AVD ci-dessus ne
+qualifient pas l'intégration dans l'application. Le worker n'est importé par aucun
+parcours applicatif ; le build de l'application n'en valide donc pas la distribution
+hors ligne.
+
+**Artefact hors ligne exploratoire (2 décembre 2026).** Un répertoire de test a été
+construit dans le dossier temporaire, avec Vite 8.3.4 en mode bibliothèque et
+`publicDir:false` : client 6 278 octets, worker 79 147 560 octets (WASM intégré),
+modèles servis localement sous `models/`, total 118 103 797 octets avec les fixtures,
+le harnais et les notices partielles. Les SHA-256 des copies YuNet/SFace correspondent
+aux fixtures épinglées. Chromium a chargé le client, le worker et les deux poids depuis
+`127.0.0.1`, puis le réseau a été coupé via CDP après l'initialisation : deux visages
+synthétiques restent « unknown » sans profils, 50 images synthétiques supplémentaires
+sont traitées, aucun embedding n'est exposé et le nombre de requêtes ne progresse pas
+hors ligne (6 requêtes locales avant coupure, aucune requête externe). Cela valide
+uniquement ces chemins locaux et ce bundle temporaire, pas l'application, l'APK, un
+appareil Android ou une distribution produit ; l'artefact temporaire a été supprimé.
+Les licences des modèles sont vérifiées à la source épinglée : les copies locales
+YuNet et SFace correspondent aux blobs `LICENSE` d'OpenCV Zoo au commit indiqué dans
+les fixtures ; le README SFace confirme explicitement Apache 2.0 pour les fichiers
+de son répertoire. Les métadonnées officielles du registre npm pour
+`onnxruntime-web@1.31.1` déclarent MIT et publient un tarball signé dont l'intégrité
+SHA-512 est identique à celle épinglée dans le lockfile. En revanche, la copie locale
+ne contient pas de fichier `LICENSE`/`ThirdPartyNotices.txt` exploitable pour le
+runtime. L'inspection du tarball officiel via `npm pack` (511 fichiers) confirme
+la présence des artefacts `ort-wasm*.wasm`, sans fichier `LICENSE`, `NOTICE`,
+`ThirdPartyNotices.txt` ni répertoire de licences. Cette absence de notice dans
+l'archive ne permet pas d'identifier les composants tiers du WASM ni d'établir
+leurs licences ; la déclaration MIT provient uniquement des métadonnées npm.
+Les références Microsoft consultées pour les notices et tags exacts renvoient 404 ;
+le dépôt
+miroir `chxfly/onnxruntime-v1.31.1` cité comme autre source indique
+`VERSION_NUMBER=0.5.0` et un commit de 2019, donc ne prouve pas les notices de la
+version 1.31.1. L'inspection de la source map de l'entrée navigateur sélectionnée ne
+retrouve pas les sources des dépendances npm déclarées telles que `guid-typescript`
+ou `protobufjs`, mais cela ne résout pas les composants tiers inclus dans le binaire
+WASM. La notice complète du runtime reste donc à établir à partir d'une source
+officielle correspondant à l'artefact exact ; aucune notice consolidée n'est
+présentée comme complète et E.6 reste ouverte.
 
 ## Légende
 
@@ -238,7 +357,7 @@ estimateur d'âge.
 | Profils | Profil courant et proches : nom, initiales/avatar texte et données de fiche ; aucune photo faciale de référence n'est prévue dans le formulaire actuel. | Ajouter une ou plusieurs références par profil, un état d'autorisation séparé et un retrait explicite. La photo ne vaut pas consentement. |
 | Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, lire les octets des photos trouvées par « Tout indexer » seulement après opt-in facial distinct ; ne pas élargir les portées sans décision dédiée. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
-| Analyse | `face-onnx-engine.js` exécute les poids YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM ; les modèles et notices restent dans les fixtures de test. `face-onnx-analysis.worker.js` reçoit modèles et pixels par messages ; il n'est démarré que par son E2E synthétique, sans profil, sans persistance et sans renvoyer les embeddings. `face-analysis-task.js` accepte des sources asynchrones à total déclaré ; le lot E2E génère ainsi les pixels séquentiellement, sans préconstruire 50 images. Aucun raccordement au décodeur photo ou appel applicatif ; le build n'a pas été relancé depuis l'ajout du worker. | Le worker reste à intégrer dans un parcours local annulable avec erreurs explicites, puis à mesurer (mémoire, démarrage, inférence, taille hors ligne) sur les plateformes visées avant toute donnée réelle. YuNet+SFace demeure un candidat ; seuils et qualité non qualifiés. |
+| Analyse | `face-onnx-engine.js` exécute les poids YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM ; les modèles et notices restent dans les fixtures de test. `face-onnx-analysis.worker.js` reçoit modèles et pixels par messages ; il n'est démarré que par ses E2E synthétiques, sans profil, sans persistance et sans renvoyer les embeddings. `face-analysis-task.js` accepte des sources asynchrones à total déclaré ; les lots E2E génèrent les pixels séquentiellement. Des mesures exploratoires existent sous Windows, AVD et Chrome sur Galaxy Tab A8 physique, mais aucune ne concerne l'APK ou le WebView de l'application. Aucun raccordement au décodeur photo ou appel applicatif ; le build de l'application réussit sans importer le client/worker ni distribuer les modèles ou ONNX Runtime. | Le worker reste à intégrer dans un parcours local annulable avec erreurs explicites, puis à mesurer (mémoire, démarrage, inférence, taille hors ligne) sur les plateformes visées avant toute donnée réelle. YuNet+SFace demeure un candidat ; seuils et qualité non qualifiés. |
 | Rapprochement | `photoAnnotations.personIds` représente des associations manuelles ; aucun détecteur, vecteur facial ou traitement des photos n'est intégré aux parcours de l'application. Le worker E2E utilise un embedding SFace sur une référence synthétique temporaire et vérifie les cas sans référence et ambigus ; les vecteurs ne quittent pas le worker. Les prototypes ne sont raccordés ni aux photos utilisateur ni aux fiches familiales. | Comparer les vecteurs temporaires aux seuls profils enrôlés ; non-match et ambiguïté restent « inconnu ». Une association photo-personne n'est enregistrée qu'après confirmation humaine. |
 | Persistance et suppression | Aucun coffre biométrique n'existe. `deleteDocument` supprime la fiche ; l'original utilisateur n'est pas supprimé par l'application. | Coffre biométrique local chiffré pour les seuls embeddings de référence, hors exports/synchronisation ; design de clés, accès, rétention, migration et purge requis. Supprimer gabarits au retrait/changement de référence et associations à la demande, sans supprimer les originaux. |
 | Recherche par âge | Recherche photo actuelle fondée sur métadonnées et annotations ; [Qwen](./assistant-evaluation.md) n'analyse pas les pixels. | Une requête comme « à deux ans » doit reposer sur dates de naissance et de prise de vue/annotations fiables, pas sur une estimation d'âge faciale. Qwen ne reçoit ni photo, ni recadrage, ni vecteur. |

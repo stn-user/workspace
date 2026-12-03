@@ -135,7 +135,16 @@ export function createYuNetSFaceAnalyzer(options = {}) {
       terminate(new Error("Réponse hors séquence du worker facial."));
       return;
     }
-    if (data.type === "analysis-started" && data.itemId === activeRequest.itemId) return;
+    if (data.type === "analysis-started" && data.itemId === activeRequest.itemId) {
+      if (typeof activeRequest.onAnalysisStarted === "function") {
+        try {
+          activeRequest.onAnalysisStarted({ itemId: data.itemId });
+        } catch (error) {
+          terminate(error);
+        }
+      }
+      return;
+    }
     if (data.type === "error") {
       settleRequest(activeRequest, createWorkerError(data.error));
       return;
@@ -192,10 +201,13 @@ export function createYuNetSFaceAnalyzer(options = {}) {
   return {
     ready,
 
-    analyzeItem(item, { signal } = {}) {
+    analyzeItem(item, { signal, onAnalysisStarted } = {}) {
       if (closed || closing) throw new Error("Le worker facial est fermé ou en cours de fermeture.");
       if (activeRequest) throw new Error("Le worker ne peut traiter qu'un élément à la fois.");
       validateSignal(signal);
+      if (onAnalysisStarted !== undefined && typeof onAnalysisStarted !== "function") {
+        throw new TypeError("Le suivi du démarrage d'analyse doit être une fonction.");
+      }
       if (!item || typeof item !== "object" || typeof item.id !== "string" || !item.id.trim()) {
         throw new TypeError("L'élément à analyser doit avoir un identifiant.");
       }
@@ -210,6 +222,7 @@ export function createYuNetSFaceAnalyzer(options = {}) {
           requestId: `analysis-${nextRequestId++}`,
           itemId: item.id,
           signal,
+          onAnalysisStarted,
           resolve,
           reject,
           onAbort: null

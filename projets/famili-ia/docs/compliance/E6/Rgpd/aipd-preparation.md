@@ -7,6 +7,35 @@ entre les visages présents dans les photos et les personnes ayant un profil ins
 L'identification n'est pas automatique : les propositions sont à confirmer par
 l'utilisateur.
 
+## Orientations produit confirmées — 3 décembre 2026
+
+Ces choix cadrent la trajectoire ; ils ne constituent ni une AIPD achevée, ni un
+avis juridique, ni une preuve que les protections sont déjà implémentées.
+
+- Les sources peuvent être utilisées si leur API et leurs autorisations le
+  permettent ; aucun plafond fixe du nombre de photos par tâche. Le volume total
+  des photos source est limité à 500 Mo par tâche.
+- Google Drive reste en sélection explicite des fichiers, sans parcours automatique
+  de tout le compte ni élargissement implicite des permissions. La lecture des
+  octets photo et les méthodes/scopes nécessaires restent à valider.
+- La tâche peut continuer après fermeture du sélecteur ou changement de vue, tant
+  que l'application reste ouverte. La poursuite après fermeture de l'application
+  n'est pas retenue dans ce lot.
+- Seuls les embeddings de références de profils peuvent persister, dans un coffre
+  local chiffré. Les embeddings des photos analysées restent éphémères ; aucun
+  embedding biométrique n'est exporté ou synchronisé, et aucune photo, aucun
+  embedding ni résultat facial n'est envoyé à un service d'IA.
+- L'opt-in de l'utilisateur pour une tâche/source ne remplace pas l'autorisation
+  faciale distincte de chaque personne inscrite. L'absence de restriction d'âge
+  produit est conditionnée à l'établissement du consentement approprié ; la
+  procédure applicable aux mineurs et la revue juridique restent préalables aux
+  données réelles.
+
+**État applicatif vérifié :** le code ne comporte pas de consentement facial par
+personne. La sélection d'une source ou d'un fichier et le consentement photo GPS
+existant ne valent pas consentement biométrique. Le plafond de 500 Mo, le coffre et
+la tâche Drive en arrière-plan restent des cibles, pas des capacités livrées.
+
 ## Données
 
 - Photo
@@ -24,17 +53,27 @@ Utilisateur principal, proches inscrits avec photo(s) de référence, ainsi que 
 personne reconnaissable présente dans les photos analysées, même si elle n'a pas de
 profil. Un visage non rapproché doit rester « inconnu » ; il peut néanmoins être
 détecté et comparé temporairement pour déterminer l'absence de correspondance.
-L'inclusion de mineurs, visiteurs et autres tiers nécessite un cadrage spécifique ;
-aucune donnée réelle ne sera traitée avant la revue E.6.
+L'orientation produit n'exclut pas les mineurs par principe si le consentement
+approprié est établi. La représentation légale, la prise en compte de l'enfant,
+l'information, le retrait et l'intérêt du mineur doivent toutefois être cadrés et
+validés avec un conseil compétent ; aucune donnée réelle de mineur ne sera traitée
+avant cette revue. Les visiteurs et tiers non autorisés ne sont pas inscrits et
+restent inconnus ; leur présence dans les photos doit être couverte par la revue
+E.6.
 
 ## Stockage
 
 Calcul facial sur l'appareil ; aucun envoi de photo, visage, embedding ou résultat
 à un service d'IA ou stockage cloud ; aucune synchronisation biométrique.
 
-OneDrive et Dropbox sont envisagés comme sources en lecture : les octets des photos
-seraient transférés depuis la source vers l'appareil après un opt-in facial distinct
-par session, puis analysés localement. Cela ne signifie ni traitement par le cloud ni
+Google Drive, OneDrive et Dropbox sont envisagés comme sources en lecture si leurs
+API et autorisations le permettent. Drive reste limité aux fichiers explicitement
+choisis ; aucun accès à tout le compte ni élargissement de portée n'est présumé.
+Après l'opt-in de tâche/source et les consentements individuels requis, les octets
+seraient transférés vers l'appareil puis analysés localement. La tâche peut continuer
+après fermeture du sélecteur ou changement de vue, mais pas après fermeture de
+l'application dans ce lot. Le volume total est plafonné à 500 Mo par tâche, sans
+plafond fixe du nombre de photos. Cela ne signifie ni traitement par le cloud ni
 stockage/synchronisation du coffre chez le fournisseur. Les portées et la portée du
 scan doivent rester visibles et être revues.
 
@@ -65,18 +104,21 @@ ne jamais les supprimer depuis le connecteur dans le cadre de la purge applicati
 ## Consentement
 
 Une photo inscrite au profil ne vaut pas consentement au rapprochement facial.
-Une autorisation distincte, informée, documentée, retirable et liée à une portée
-précise est requise par personne ; le mécanisme et le fondement juridique restent
-à examiner. L'opt-in de session pour analyser une source ne remplace pas
-l'autorisation des personnes représentées.
+L'orientation produit exige deux niveaux distincts : l'opt-in informé de la tâche
+et de sa source par l'utilisateur, et une autorisation faciale par personne
+inscrite, informée, documentée, retirable et liée à une portée précise. Le
+mécanisme et le fondement juridique restent à examiner avec un conseil compétent.
+Le consentement à l'indexation documentaire, la sélection dans un Picker et le
+consentement GPS photo ne sont pas des autorisations biométriques.
 
 ## Mineurs
 
-La cible fonctionnelle demandée inclut des profils de tout âge, mais l'inscription
-d'une photo par l'utilisateur principal ne suffit pas à autoriser le traitement
-biométrique d'un mineur. Représentation légale, prise en compte de l'enfant selon
-son âge, information, retrait et intérêt du mineur sont à examiner avec un conseil
-compétent. Pas de données réelles de mineurs avant cette revue.
+La cible fonctionnelle n'exclut pas les profils mineurs dès lors que le consentement
+approprié peut être établi. L'inscription d'une photo par l'utilisateur principal
+ne suffit pas à autoriser le traitement biométrique d'un mineur. Représentation
+légale, prise en compte de l'enfant selon son âge, information, retrait et intérêt
+du mineur sont à examiner et valider avec un conseil compétent. Pas de données
+réelles de mineurs avant cette revue.
 
 ## Analyse des risques
 
