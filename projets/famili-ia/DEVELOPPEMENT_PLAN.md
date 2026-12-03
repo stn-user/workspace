@@ -312,62 +312,95 @@ Le détail des composants et parcours cibles est décrit dans
    synthétiques ne justifie ni remplacement ni qualification globale ; A2.2 reste
    non qualifiée. Garder l'analyse faciale indépendante : ne transmettre à Qwen ni
    photo, ni recadrage, ni embedding, et ne lui confier aucune décision d'identité.
-2. **E.6 — Arrêter le cycle de vie avant d'ajouter la persistance :** décisions
-   utilisateur consignées le 3 décembre 2026 : coffre local chiffré pour les seuls
-   gabarits de référence ; opt-in de tâche/source plus consentement facial distinct
-   par personne ; pas d'exclusion produit des mineurs une fois le consentement
-   approprié établi, sous réserve de la procédure représentant légal/enfant et de
-   sa validation juridique. La tâche est limitée à 500 Mo de photos source au total.
-   Le traitement local peut utiliser les sources autorisées par leur fournisseur,
-   sans élargir leurs permissions. L'AIPD/revue France-UE, le mécanisme de
-   consentement, le chiffrement et la gestion des clés, la conservation/purge et la
-   provenance/licence des artefacts exacts restent à concevoir ou valider avant
-   données réelles ; aucun contenu photo ou vecteur ne part vers un service d'IA.
-3. **E.4 — Qualifier avant d'afficher des propositions nominatives :** arbitrer les
-   désaccords d'annotation déjà constatés, puis séparer références, calibration et
-   test tenu à l'écart, sans doublons de photo/rafale entre ensembles. Fixer les
-   critères d'acceptation et les seuils avant le test ; mesurer FAR/FRR, identification
-   1:N, abstention sur inconnus, conditions, temps et mémoire. Si les critères ne
-   sont pas atteints, ne pas activer les propositions d'identité. « Inconnu »,
-   ambiguïté et confirmation humaine restent obligatoires ; aucun regroupement
-   automatique.
-4. **E.5 — Raccorder le parcours local :** relier le worker ONNX existant à une tâche
-   applicative annulable, en n'utilisant que les octets originaux et en gardant les
-   embeddings d'analyse éphémères dans le worker. Ajouter progression, erreurs,
-   libération des buffers et une file séquentielle à mémoire bornée. Une proposition
-   n'est enregistrée qu'après confirmation humaine ; l'enrôlement persistant attend
-   le coffre et les décisions E.6.
+   - [x] État actuel consigné : intégrations Qwen présentes, prototype facial isolé
+     et non raccordé au parcours de l'application ; aucun changement de modèle
+     n'est justifié par le benchmark.
+   - [ ] Cartographier les points de construction et d'envoi des requêtes Qwen sur
+     PC et Android, puis vérifier leurs champs réellement sérialisés. Ne conserver
+     que la question et les éléments textuels documentaires vérifiés prévus par
+     leurs contrats ; exclure les octets photo, recadrages, embeddings et données
+     de profil.
+   - [ ] Vérifier que le worker facial et ses résultats ne sont pas importés ni
+     routés vers le contexte Qwen, les journaux ou une action d'identité.
+   - [ ] Ajouter ou compléter des tests de non-régression avec des marqueurs
+     synthétiques (photo et embedding) pour les chemins PC et Android ; inspecter
+     les requêtes capturées et vérifier que ces marqueurs n'y figurent pas.
+   - [ ] Exécuter les tests ciblés des contextes documentaires et des deux clients
+     Qwen ; consigner le résultat sans assimiler cette vérification à une
+     qualification de qualité du modèle.
+2. **E.6 — Arrêter le cycle de vie avant d'ajouter la persistance :**
+   - [x] Consigner les décisions utilisateur du 3 décembre 2026 : coffre local
+     chiffré pour les seuls gabarits de référence ; opt-in de tâche/source et
+     consentement facial distinct par personne ; pas d'exclusion produit des
+     mineurs une fois le consentement approprié établi, sous réserve de la procédure
+     représentant légal/enfant et de sa validation juridique ; plafond de 500 Mo
+     de photos source par tâche.
+   - [ ] Réaliser l'AIPD et la revue France-UE ; valider notamment la procédure de
+     consentement, y compris pour les mineurs, avant toute donnée réelle.
+   - [ ] Concevoir et valider le chiffrement du coffre, la gestion/protection des
+     clés, l'accès local, la conservation, la révocation et la purge.
+   - [ ] Vérifier la provenance et les licences des versions exactes des artefacts
+     redistribués ; consigner la décision et les notices à joindre.
+   - [ ] Confirmer que les permissions des fournisseurs sont suffisantes sans
+     élargissement implicite et qu'aucun contenu photo ou vecteur ne part vers un
+     service d'IA. Aucun gabarit persistant ne doit être créé avant validation des
+     points précédents.
+3. **E.4 — Qualifier avant d'afficher des propositions nominatives :**
+   - [ ] Arbitrer les désaccords d'annotation déjà constatés et documenter les
+     décisions.
+   - [ ] Séparer les références, la calibration et le test tenu à l'écart, sans
+     doublons de photo ou de rafale entre ensembles.
+   - [ ] Fixer les critères d'acceptation et les seuils avant le test indépendant ;
+     mesurer FAR/FRR, identification 1:N, abstention sur inconnus, conditions,
+     temps et mémoire.
+   - [ ] Publier les résultats et limites. Si les critères ne sont pas atteints,
+     ne pas activer les propositions d'identité. « Inconnu », ambiguïté et
+     confirmation humaine restent obligatoires ; aucun regroupement automatique.
+4. **E.5 — Raccorder le parcours local :**
+   - [ ] Relier le worker ONNX existant à une tâche applicative annulable, après
+     validation E.4/E.6, en n'utilisant que les octets originaux.
+   - [ ] Garder les embeddings d'analyse éphémères dans le worker ; ajouter
+     progression, erreurs explicites, libération des buffers et file séquentielle
+     à mémoire bornée.
+   - [ ] Vérifier l'annulation entre et pendant les inférences et le nettoyage des
+     ressources sur succès, erreur et arrêt.
+   - [ ] N'enregistrer une proposition qu'après confirmation humaine ; garder
+     l'enrôlement persistant bloqué jusqu'à validation du coffre et des décisions
+     E.6.
 5. **E.5 — Ajouter les sources par étapes :**
-   - Traiter les sources locales et cloud autorisées sans plafond fixe de nombre de
-     photos ; permettre les sélections Android successives dans la même tâche. Le
-     plafond produit retenu est de 500 Mo de photos source par tâche, tous les
+   - [ ] Traiter les sources locales et cloud autorisées sans plafond fixe du
+     nombre de photos ; permettre les sélections Android successives dans la même
+     tâche. Respecter le plafond de 500 Mo de photos source par tâche, tous les
      éléments confondus.
-   - Pour Google Drive, conserver le Picker et la sélection explicite, sans scan du
-     Drive entier ni élargissement OAuth implicite. **État constaté :** `app.js`
-     applique actuellement `maxDriveFiles = 50` aux fichiers Drive de tous types
-     (ce n'est pas une limite de cinq photos) ; les photos restent en métadonnées
-     seules et la sélection est traitée séquentiellement dans son gestionnaire,
-     pas par une tâche de fond durable.      **Cible demandée :** supprimer le plafond
-     fixe total en nombre pour une tâche photo, tout en respectant le plafond de
-     500 Mo par tâche ; traiter la file en tâche locale de fond pendant que
-     l'application reste ouverte, avec progression, arrêt, erreurs, mémoire bornée
-     et ajout de sélections successives si le Picker limite un appel.
-     Vérifier d'abord que la lecture des octets photo est permise par la portée et
-     les méthodes API validées ; conserver les limites par fichier et le périmètre
-     explicitement choisi.
-   - Ajouter Google Drive, OneDrive et Dropbox selon leurs capacités et autorisations
-     validées, avec opt-in de tâche et consentements faciaux requis ; aucune
-     synchronisation biométrique. Une session s'arrête à la fermeture de l'application ;
-     l'exécution après fermeture n'est pas dans ce lot.
-6. **Valider le lot intégré avant activation :** tester erreurs, annulation entre et
-   pendant inférence, révocation, doublons, reprises de sélection, absence de fuite
-   réseau et suppression des dérivés avec des    fixtures synthétiques. Vérifier plus
-   de 50 éléments synthétiques et un total de 500 Mo au plus par tâche pour la file
-   Drive, puis mesurer le parcours intégré
-   dans le WebView Android physique 4 Go et sur Windows : mémoire, fluidité,
-   démarrage, inférence, batterie et taille hors ligne. Les mesures existantes sur
-   banc isolé ne remplacent pas ces tests. N'activer le parcours utilisateur qu'après
-   les critères E.4/E.6 et les validations sources correspondantes.
+   - [ ] Pour Google Drive, conserver le Picker et la sélection explicite, sans
+     scan du Drive entier ni élargissement OAuth implicite. **État constaté :**
+     `app.js` applique actuellement `maxDriveFiles = 50` aux fichiers Drive de
+     tous types (ce n'est pas une limite de cinq photos) ; les photos restent en
+     métadonnées seules et la sélection est traitée séquentiellement dans son
+     gestionnaire, pas par une tâche de fond durable.
+   - [ ] **Cible demandée :** supprimer le plafond fixe total en nombre pour une
+     tâche photo, tout en respectant le plafond de 500 Mo par tâche ; traiter la
+     file en tâche locale de fond pendant que l'application reste ouverte, avec
+     progression, arrêt, erreurs, mémoire bornée et ajout de sélections
+     successives si le Picker limite un appel.
+   - [ ] Vérifier d'abord que la lecture des octets photo est permise par la portée
+     et les méthodes API validées ; conserver les limites par fichier et le
+     périmètre explicitement choisi.
+   - [ ] Ajouter Google Drive, OneDrive et Dropbox selon leurs capacités et
+     autorisations validées, avec opt-in de tâche et consentements faciaux requis ;
+     aucune synchronisation biométrique. Une session s'arrête à la fermeture de
+     l'application ; l'exécution après fermeture n'est pas dans ce lot.
+6. **Valider le lot intégré avant activation :**
+   - [ ] Tester erreurs, annulation entre et pendant inférence, révocation,
+     doublons, reprises de sélection, absence de fuite réseau et suppression des
+     dérivés avec des fixtures synthétiques.
+   - [ ] Vérifier plus de 50 éléments synthétiques et un total maximal de 500 Mo
+     par tâche pour la file Drive.
+   - [ ] Mesurer le parcours intégré dans le WebView Android physique 4 Go et sur
+     Windows : mémoire, fluidité, démarrage, inférence, batterie et taille hors
+     ligne. Les mesures existantes sur banc isolé ne remplacent pas ces tests.
+   - [ ] N'activer le parcours utilisateur qu'après satisfaction des critères
+     E.4/E.6 et des validations sources correspondantes.
 
 #### Scénario d'implémentation demandé — rapprochement avec profils (2 décembre 2026)
 
