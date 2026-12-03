@@ -77,6 +77,49 @@ test("limite l'appel à huit passages vérifiés et applique le schéma local Qw
   }
 });
 
+test("n'envoie aucun marqueur facial synthétique à Ollama et interdit les décisions d'identité", async () => {
+  const originalFetch = globalThis.fetch;
+  const markers = [
+    "SYNTHETIC_PHOTO_BYTES_MARKER",
+    "SYNTHETIC_CROP_PIXELS_MARKER",
+    "SYNTHETIC_FACE_EMBEDDING_MARKER",
+    "SYNTHETIC_PROFILE_MARKER",
+    "SYNTHETIC_FACE_MATCH_MARKER"
+  ];
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ message: { role: "assistant", content: "{}" } })
+    };
+  };
+  try {
+    await requestLocalQwenRawOutput({
+      question: "Question fictive",
+      evidence: [{
+        ...evidence[0],
+        photoBytes: markers[0],
+        cropPixels: markers[1],
+        faceEmbedding: markers[2],
+        profile: { id: markers[3] },
+        faceMatch: { result: markers[4] }
+      }]
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const body = JSON.parse(request.options.body);
+  const input = JSON.parse(body.messages[1].content);
+  assert.deepEqual(input, {
+    question: "Question fictive",
+    evidence: [{ id: "evidence-1", text: evidence[0].text, verified: true }]
+  });
+  assert.ok(markers.every(marker => !request.options.body.includes(marker)));
+  assert.match(body.messages[0].content, /Si une question demande une décision d'identité, abstenez-vous/);
+});
+
 test("permet au benchmark local de conserver la sortie brute avant validation stricte", async () => {
   const originalFetch = globalThis.fetch;
   const rawOutput = JSON.stringify({

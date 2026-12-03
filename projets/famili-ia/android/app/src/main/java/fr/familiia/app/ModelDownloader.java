@@ -23,13 +23,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * n'est envoyée : seul un GET anonyme est émis.
  */
 final class ModelDownloader {
-    static final String MODEL_NAME = "Qwen3-1.7B-Q4_K_M";
-    private static final String FILE_NAME = "Qwen3-1.7B-Q4_K_M.gguf";
+    static final String MODEL_NAME = "Qwen3-1.7B-Q8_0";
+    private static final String FILE_NAME = "Qwen3-1.7B-Q8_0.gguf";
     // Révision figée du dépôt : tout changement du fichier distant échoue à la vérification SHA-256.
     private static final String URL_SOURCE =
-        "https://huggingface.co/lmstudio-community/Qwen3-1.7B-GGUF/resolve/e5e31bf4d96de5da2ce124fa86673f0be7c82346/Qwen3-1.7B-Q4_K_M.gguf";
-    static final long SIZE_BYTES = 1_282_439_328L;
-    private static final String SHA256 = "e0801cbda7e2f3fd00bea4d73b53b422b14b13aa130e778f6414b6b641920b7e";
+        "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf";
+    static final long SIZE_BYTES = 1_834_426_016L;
+    private static final String SHA256 = "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a";
     private static final long FREE_SPACE_MARGIN = 300L * 1024 * 1024;
     private static final int MAX_REDIRECTS = 5;
 
@@ -52,7 +52,17 @@ final class ModelDownloader {
         void onChange();
     }
 
-    private final Context context;
+    interface DownloadEnvironment {
+        boolean isUnmeteredWifi();
+        long availableBytes(File directory);
+        HttpURLConnection openConnection(URL url) throws IOException;
+    }
+
+    private final long expectedSize;
+    private final String expectedSha256;
+    private final String sourceUrl;
+    private final long freeSpaceMargin;
+    private final DownloadEnvironment environment;
     private final Listener listener;
     private final File modelFile;
     private final File partFile;
@@ -63,18 +73,73 @@ final class ModelDownloader {
     private Thread worker;
 
     ModelDownloader(Context context, Listener listener) {
-        this.context = context.getApplicationContext();
+        Context applicationContext = context.getApplicationContext();
         this.listener = listener;
-        File directory = new File(this.context.getFilesDir(), "models");
+        this.expectedSize = SIZE_BYTES;
+        this.expectedSha256 = SHA256;
+        this.sourceUrl = URL_SOURCE;
+        this.freeSpaceMargin = FREE_SPACE_MARGIN;
+        this.environment = new AndroidDownloadEnvironment(applicationContext);
+        File directory = new File(applicationContext.getFilesDir(), "models");
         directory.mkdirs();
         modelFile = new File(directory, FILE_NAME);
         partFile = new File(directory, FILE_NAME + ".part");
-        if (modelFile.length() == SIZE_BYTES) {
+        initializeState();
+    }
+
+    ModelDownloader(File directory, Listener listener, long expectedSize, String expectedSha256,
+                    String sourceUrl, long freeSpaceMargin, DownloadEnvironment environment) {
+        this.listener = listener;
+        this.expectedSize = expectedSize;
+        this.expectedSha256 = expectedSha256;
+        this.sourceUrl = sourceUrl;
+        this.freeSpaceMargin = freeSpaceMargin;
+        this.environment = environment;
+        directory.mkdirs();
+        modelFile = new File(directory, FILE_NAME);
+        partFile = new File(directory, FILE_NAME + ".part");
+        initializeState();
+    }
+
+    private void initializeState() {
+        if (modelFile.length() == expectedSize) {
             state = State.READY;
-            downloadedBytes = SIZE_BYTES;
+            downloadedBytes = expectedSize;
         } else {
             state = State.ABSENT;
             downloadedBytes = partFile.length();
+        }
+    }
+
+    private static final class AndroidDownloadEnvironment implements DownloadEnvironment {
+        private final Context context;
+
+        AndroidDownloadEnvironment(Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public boolean isUnmeteredWifi() {
+            ConnectivityManager manager =
+                (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return false;
+            Network network = manager.getActiveNetwork();
+            NetworkCapabilities capabilities = network == null ? null : manager.getNetworkCapabilities(network);
+            return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                && (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+        }
+
+        @Override
+        public long availableBytes(File directory) {
+            return new StatFs(directory.getAbsolutePath()).getAvailableBytes();
+        }
+
+        @Override
+        public HttpURLConnection openConnection(URL url) throws IOException {
+            return (HttpURLConnection) url.openConnection();
         }
     }
 
@@ -96,7 +161,7 @@ final class ModelDownloader {
 
     synchronized void start() {
         if (state == State.READY || (worker != null && worker.isAlive())) return;
-        if (!isUnmeteredWifi()) {
+        if (!environment.isUnmeteredWifi()) {
             update(State.WAITING_WIFI, "En attente d'une connexion Wi-Fi.");
             return;
         }
@@ -107,7 +172,7 @@ final class ModelDownloader {
 
     /** Appelé quand le réseau change : reprend seulement si l'on attendait le Wi-Fi. */
     void onNetworkChanged() {
-        if (state == State.WAITING_WIFI && isUnmeteredWifi()) start();
+        if (state == State.WAITING_WIFI && environment.isUnmeteredWifi()) start();
     }
 
     void stop() {
@@ -120,33 +185,21 @@ final class ModelDownloader {
         listener.onChange();
     }
 
-    private boolean isUnmeteredWifi() {
-        ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (manager == null) return false;
-        Network network = manager.getActiveNetwork();
-        NetworkCapabilities capabilities = network == null ? null : manager.getNetworkCapabilities(network);
-        return capabilities != null
-            && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            && (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
-    }
-
     private void download() {
         try {
             long offset = partFile.exists() ? partFile.length() : 0;
-            if (offset > SIZE_BYTES) {
+            if (offset > expectedSize) {
                 partFile.delete();
                 offset = 0;
             }
-            long free = new StatFs(modelFile.getParent()).getAvailableBytes();
-            if (free < SIZE_BYTES - offset + FREE_SPACE_MARGIN) {
+            long free = environment.availableBytes(modelFile.getParentFile());
+            if (free < expectedSize - offset + freeSpaceMargin) {
                 update(State.ERROR, "Espace de stockage insuffisant pour télécharger le modèle.");
                 return;
             }
             downloadedBytes = offset;
             update(State.DOWNLOADING, "");
-            if (offset < SIZE_BYTES && !transfer(offset)) return;
+            if (offset < expectedSize && !transfer(offset)) return;
             verifyAndPublish();
         } catch (IOException error) {
             update(State.ERROR, "Téléchargement interrompu : " + error.getMessage());
@@ -170,7 +223,7 @@ final class ModelDownloader {
                 update(State.ERROR, "Le serveur du modèle a renvoyé une reprise incohérente.");
                 return false;
             }
-            long expectedLength = SIZE_BYTES - (resumed ? offset : 0);
+            long expectedLength = expectedSize - (resumed ? offset : 0);
             long announced = connection.getContentLengthLong();
             if (announced != -1 && announced != expectedLength) {
                 update(State.ERROR, "La taille annoncée du modèle ne correspond pas à celle attendue.");
@@ -193,7 +246,7 @@ final class ModelDownloader {
                     long now = System.nanoTime();
                     if (now - lastNetworkCheck > 1_000_000_000L) {
                         lastNetworkCheck = now;
-                        if (!isUnmeteredWifi()) {
+                        if (!environment.isUnmeteredWifi()) {
                             update(State.WAITING_WIFI, "Téléchargement en pause : le Wi-Fi n'est plus disponible.");
                             return false;
                         }
@@ -204,7 +257,7 @@ final class ModelDownloader {
                     }
                 }
             }
-            if (partFile.length() != SIZE_BYTES) {
+            if (partFile.length() != expectedSize) {
                 update(State.ERROR, "Le modèle téléchargé est incomplet ; la reprise est possible.");
                 return false;
             }
@@ -215,9 +268,9 @@ final class ModelDownloader {
     }
 
     private HttpURLConnection open(long offset) throws IOException {
-        URL url = new URL(URL_SOURCE);
+        URL url = new URL(sourceUrl);
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            HttpURLConnection connection = environment.openConnection(url);
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(15_000);
             connection.setReadTimeout(30_000);
@@ -247,7 +300,7 @@ final class ModelDownloader {
         }
         StringBuilder hex = new StringBuilder();
         for (byte value : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", value));
-        if (!SHA256.contentEquals(hex)) {
+        if (!expectedSha256.contentEquals(hex)) {
             partFile.delete();
             downloadedBytes = 0;
             update(State.ERROR, "Le modèle téléchargé ne correspond pas à l'empreinte attendue ; il a été supprimé.");
@@ -257,7 +310,7 @@ final class ModelDownloader {
             update(State.ERROR, "Le modèle vérifié n'a pas pu être enregistré.");
             return;
         }
-        downloadedBytes = SIZE_BYTES;
+        downloadedBytes = expectedSize;
         update(State.READY, "");
     }
 }

@@ -86,13 +86,20 @@ répertoire sont sous licence Apache-2.0.
 
 ## Redistribution commerciale
 
-Les licences MIT déclarée pour le dossier YuNet et Apache-2.0 déclarée pour le
-dossier SFace sont des éléments favorables à une redistribution commerciale, sous
-réserve du respect de leurs conditions et de l'inclusion des avis/licences
-applicables. La portée de ces déclarations pour les fichiers exacts et le paquet
-commercial final reste à vérifier avec l'inventaire de distribution. Cette fiche
-ne conclut pas aux droits sur les jeux d'entraînement ni sur les dépendances
-OpenCV qui pourraient être embarquées.
+**Classement : risque résiduel documenté, pas de blocage de livraison identifié.**
+Les README des répertoires au commit épinglé déclarent MIT pour YuNet et
+Apache-2.0 pour SFace pour les fichiers de ces répertoires ; les empreintes des
+fixtures correspondent aux fichiers suivis et les licences locales correspondent
+aux fichiers de licence upstream. Ces licences sont compatibles en principe avec
+un usage commercial, sous réserve de respecter leurs obligations et de joindre les
+avis/licences applicables lors d'une éventuelle distribution.
+
+Aucune incompatibilité ni violation n'est démontrée. La provenance complète des
+données d'entraînement et l'inventaire final des composants/notices restent des
+risques documentaires à suivre ; leur seule absence de preuve complémentaire ne
+bloque pas la livraison selon la règle E.6. Réévaluer si une nouvelle preuve
+identifie une restriction incompatible ou une violation potentielle. Cette
+classification ne vaut pas avis juridique.
 
 ## État de l'évaluation technique
 
@@ -113,9 +120,9 @@ Voir le [rapport E.4–E.6](../../../DEVELOPPEMENT_PLAN.md).
 
 YuNet + SFace est le candidat retenu par décision utilisateur pour une
 implémentation ultérieure ; EdgeFace est écarté du candidat produit en raison de
-l'incertitude documentaire sur sa chaîne de droits. La licence des dossiers
-OpenCV Zoo est plus clairement déclarée, mais la provenance complète des données
-d'entraînement et les droits des composants/runtime de distribution restent à
-vérifier. La décision ne clôt pas E.4, E.5 ou E.6 : la qualité mesurée de SFace
-comporte encore des erreurs, et les validations indépendantes, Android et
-juridiques restent ouvertes.
+l'incertitude documentaire sur sa chaîne de droits. Pour YuNet/SFace, les licences
+des fichiers épinglés sont identifiées et aucun manquement n'est démontré ; la
+provenance des données d'entraînement et l'inventaire des notices sont des risques
+résiduels documentés, non des blocages de licence. Cette décision ne clôt pas E.4,
+E.5 ou E.6 : la qualité mesurée de SFace comporte encore des erreurs, et les
+validations indépendantes, Android et juridiques restent ouvertes.

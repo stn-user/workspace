@@ -39,6 +39,15 @@ exact et à ses poids source reste à établir.
 
 À compléter
 
+## Classement de livraison
+
+**Hors périmètre du candidat actuel ; pas de blocage pour la livraison tant que
+EdgeFace reste exclu.** La licence applicable à l'ONNX exact et les droits de
+redistribution restent inconnus au vu des éléments recensés. Ce serait un
+**blocage conditionnel** si cet artefact était réintroduit dans le produit, car la
+licence et les droits applicables au fichier exact ne sont pas établis. Cette
+incertitude ne démontre pas une violation ni une interdiction commerciale.
+
 # Restrictions connues
 
 La fiche Idiap du checkpoint XS-GAMMA indique CC BY-NC-SA 4.0. La portée de cette
@@ -61,4 +70,5 @@ au profit de YuNet + SFace, en raison de l'incertitude documentaire sur la chaî
 de droits. Cette décision ne signifie pas qu'une interdiction commerciale de
 l'ONNX exact a été démontrée. Ne pas redistribuer cet artefact dans le produit
 tant qu'il est écarté ; réexaminer ses droits seulement s'il est proposé de le
-réintroduire.
+réintroduire. Son statut est un risque hors périmètre aujourd'hui et un blocage
+conditionnel si sa réintégration est envisagée.

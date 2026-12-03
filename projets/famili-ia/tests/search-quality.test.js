@@ -12,6 +12,7 @@ import { IndexSession } from "../index-session.js";
 import {
   isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "../assistant-context.js";
+import { buildLocalQwenMessages } from "../assistant-local-qwen.js";
 
 const corpus = await loadSearchCorpus();
 
@@ -442,6 +443,47 @@ test("Qwen receives up to eight verified passages across matching documents", ()
   const evidence = prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
   assert.equal(evidence.length, 8);
   assert.ok(evidence.every(item => item.verified && item.text === "Montant cotisation : 321 euros TTC"));
+});
+
+test("le contexte documentaire synthétique n'inclut pas de données faciales dans les messages Qwen", () => {
+  const markers = [
+    "SYNTHETIC_PHOTO_BYTES_MARKER",
+    "SYNTHETIC_CROP_PIXELS_MARKER",
+    "SYNTHETIC_FACE_EMBEDDING_MARKER",
+    "SYNTHETIC_PROFILE_MARKER",
+    "SYNTHETIC_FACE_MATCH_MARKER"
+  ];
+  const document = {
+    id: "qwen-face-boundary-fixture",
+    name: "Facture piscine.txt",
+    isLocal: true,
+    content: "Facture fictive\nMontant total : 321 euros TTC",
+    photoBytes: markers[0],
+    cropPixels: markers[1],
+    faceEmbedding: markers[2],
+    faceProfile: { id: markers[3] },
+    faceMatch: { result: markers[4] }
+  };
+  const context = prepareAssistantContext({
+    session: assistantSession([document]),
+    documents: [document],
+    question: "Quel est le montant de la piscine ?"
+  });
+  const response = {
+    ...buildSearchResponse(context.matches),
+    matches: context.matches,
+    context
+  };
+  const evidence = prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
+  assert.equal(evidence.length, 1);
+  const messages = buildLocalQwenMessages("Quel est le montant de la piscine ?", evidence);
+  const userContext = JSON.parse(messages[1].content);
+  assert.deepEqual(userContext.evidence, [{
+    id: "evidence-1",
+    text: "Montant total : 321 euros TTC",
+    verified: true
+  }]);
+  assert.ok(markers.every(marker => !JSON.stringify(messages).includes(marker)));
 });
 
 test("Qwen can answer a broad document question from a verified excerpt without an exact-fact extraction", () => {

@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Qwen3 local sur Android : téléchargement du modèle en Wi-Fi et génération par llama.cpp. Les
@@ -27,6 +28,7 @@ public class LocalLlmPlugin extends Plugin {
     private static final int MAX_GENERATED_TOKENS = 1024;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final GenerationCancellationState generationCancellation = new GenerationCancellationState();
     private ModelDownloader downloader;
     private ConnectivityManager.NetworkCallback networkCallback;
     private boolean modelLoaded;
@@ -90,34 +92,69 @@ public class LocalLlmPlugin extends Plugin {
             call.reject("Le modèle Qwen3 mobile n'est pas prêt.", "MODEL_NOT_READY");
             return;
         }
-        executor.execute(() -> {
-            try {
-                long started = SystemClock.elapsedRealtime();
-                if (!modelLoaded) {
-                    int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1));
-                    modelLoaded = LocalLlmNative.load(downloader.modelFile().getAbsolutePath(), CONTEXT_SIZE, threads);
+        final long requestId;
+        try {
+            requestId = generationCancellation.begin(LocalLlmNative::resetCancel);
+        } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
+            call.reject("Qwen3 mobile n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
+            return;
+        }
+        if (requestId == 0) {
+            call.reject("Une génération Qwen3 mobile est déjà en cours.", "GENERATION_IN_PROGRESS");
+            return;
+        }
+        try {
+            executor.execute(() -> {
+                try {
+                    if (generationCancellation.isCancelled(requestId)) {
+                        throw new CancellationException();
+                    }
+                    long started = SystemClock.elapsedRealtime();
+                    if (!modelLoaded) {
+                        int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1));
+                        modelLoaded = LocalLlmNative.load(downloader.modelFile().getAbsolutePath(), CONTEXT_SIZE, threads);
+                    }
+                    if (generationCancellation.isCancelled(requestId)) {
+                        throw new CancellationException();
+                    }
+                    byte[] output = LocalLlmNative.generate(prompt, grammar, maxTokens, temperature, topP, seed);
+                    JSObject result = new JSObject();
+                    result.put("text", new String(output, StandardCharsets.UTF_8));
+                    result.put("durationMs", SystemClock.elapsedRealtime() - started);
+                    if (!generationCancellation.complete(requestId)) {
+                        throw new CancellationException();
+                    }
+                    call.resolve(result);
+                } catch (CancellationException error) {
+                    call.reject("Génération annulée.", "CANCELLED");
+                } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
+                    call.reject("Qwen3 mobile n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
+                } catch (IllegalArgumentException error) {
+                    call.reject(error.getMessage(), "INVALID_REQUEST");
+                } catch (Exception error) {
+                    if (generationCancellation.isCancelled(requestId)) {
+                        call.reject("Génération annulée.", "CANCELLED");
+                    } else {
+                        call.reject(error.getMessage() == null ? "Génération impossible." : error.getMessage(), "GENERATION_FAILED");
+                    }
+                } finally {
+                    generationCancellation.finish(requestId);
                 }
-                byte[] output = LocalLlmNative.generate(prompt, grammar, maxTokens, temperature, topP, seed);
-                JSObject result = new JSObject();
-                result.put("text", new String(output, StandardCharsets.UTF_8));
-                result.put("durationMs", SystemClock.elapsedRealtime() - started);
-                call.resolve(result);
-            } catch (CancellationException error) {
-                call.reject("Génération annulée.", "CANCELLED");
-            } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
-                call.reject("Qwen3 mobile n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
-            } catch (IllegalArgumentException error) {
-                call.reject(error.getMessage(), "INVALID_REQUEST");
-            } catch (Exception error) {
-                call.reject(error.getMessage() == null ? "Génération impossible." : error.getMessage(), "GENERATION_FAILED");
-            }
-        });
+            });
+        } catch (RejectedExecutionException error) {
+            generationCancellation.finish(requestId);
+            call.reject("Le moteur Qwen3 mobile n'accepte plus de génération.", "GENERATION_FAILED");
+        }
     }
 
     @PluginMethod
     public void cancel(PluginCall call) {
-        LocalLlmNative.cancel();
-        call.resolve();
+        try {
+            generationCancellation.cancel(LocalLlmNative::cancel);
+            call.resolve();
+        } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
+            call.reject("Impossible d'interrompre la génération Qwen3 mobile.", "CANCEL_FAILED");
+        }
     }
 
     @Override

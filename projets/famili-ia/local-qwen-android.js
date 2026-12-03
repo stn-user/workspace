@@ -2,8 +2,8 @@ import { buildLocalQwenMessages, LOCAL_QWEN_STATUSES, LocalQwenError } from "./a
 
 // Moteur Qwen3 embarqué sur Android (llama.cpp via le plugin Capacitor LocalLlm).
 // La question et les extraits ne quittent jamais l'appareil ; seul le fichier du modèle est téléchargé.
-export const ANDROID_QWEN_MODEL = "Qwen3-1.7B-Q4_K_M";
-export const ANDROID_QWEN_OPTIONS = Object.freeze({ temperature: 0.2, topP: 0.9, maxTokens: 512 });
+export const ANDROID_QWEN_MODEL = "Qwen3-1.7B-Q8_0";
+export const ANDROID_QWEN_OPTIONS = Object.freeze({ temperature: 0.2, topP: 0.9, maxTokens: 192 });
 export const ANDROID_QWEN_TIMEOUT_MS = 240_000;
 
 const knownStates = ["absent", "waiting-wifi", "downloading", "verifying", "ready", "error"];
@@ -86,28 +86,50 @@ export function createAndroidQwenEngine(plugin) {
     if (signal?.aborted) throw new LocalQwenError("La demande à Qwen local a été annulée.");
     const status = await getStatus().catch(() => null);
     if (status?.state !== "ready") throw new LocalQwenError(explainNotReady(status));
+    if (signal?.aborted) throw new LocalQwenError("La demande à Qwen local a été annulée.");
 
-    let timedOut = false;
-    const cancel = () => { void Promise.resolve(plugin.cancel()).catch(() => {}); };
-    const timeout = setTimeout(() => { timedOut = true; cancel(); }, ANDROID_QWEN_TIMEOUT_MS);
-    signal?.addEventListener("abort", cancel, { once: true });
+    let cancelRequested = false;
+    let abortHandler;
+    let timeout;
+    const cancellation = new Promise((_, reject) => {
+      const cancelAndReject = error => {
+        if (cancelRequested) return;
+        cancelRequested = true;
+        try {
+          Promise.resolve(plugin.cancel()).catch(cancelError => {
+            console.error("Impossible de confirmer l'annulation de Qwen3 mobile :", cancelError);
+          });
+        } catch (cancelError) {
+          console.error("Impossible de confirmer l'annulation de Qwen3 mobile :", cancelError);
+        }
+        reject(error);
+      };
+      abortHandler = () => cancelAndReject(new LocalQwenError("La demande à Qwen local a été annulée."));
+      signal?.addEventListener("abort", abortHandler, { once: true });
+      timeout = setTimeout(() => {
+        cancelAndReject(new LocalQwenError(
+          `Qwen3 mobile n'a pas répondu dans le délai de ${ANDROID_QWEN_TIMEOUT_MS / 1000} secondes.`
+        ));
+      }, ANDROID_QWEN_TIMEOUT_MS);
+    });
     try {
-      const result = await plugin.generate({
+      const generation = plugin.generate({
         prompt: buildAndroidQwenPrompt(messages),
         grammar: ANDROID_QWEN_GRAMMAR,
         ...ANDROID_QWEN_OPTIONS
       });
+      const result = await Promise.race([generation, cancellation]);
       if (typeof result?.text !== "string") {
         throw new LocalQwenError("Le moteur mobile n'a pas renvoyé de texte exploitable.");
       }
       return result.text;
     } catch (error) {
       if (error instanceof LocalQwenError) throw error;
-      if (timedOut) {
-        throw new LocalQwenError(`Qwen3 mobile n'a pas répondu dans le délai de ${ANDROID_QWEN_TIMEOUT_MS / 1000} secondes.`);
-      }
       if (signal?.aborted || error?.code === "CANCELLED") {
         throw new LocalQwenError("La demande à Qwen local a été annulée.");
+      }
+      if (error?.code === "GENERATION_IN_PROGRESS") {
+        throw new LocalQwenError("Qwen3 mobile termine une génération précédente. Réessayez dans quelques instants.");
       }
       if (error?.code === "UNSUPPORTED") {
         throw new LocalQwenError("Qwen3 mobile n'est pas pris en charge par le processeur de cet appareil.");
@@ -115,7 +137,7 @@ export function createAndroidQwenEngine(plugin) {
       throw new LocalQwenError(`Qwen3 mobile a échoué : ${error?.message || "erreur inconnue"}.`);
     } finally {
       clearTimeout(timeout);
-      signal?.removeEventListener("abort", cancel);
+      signal?.removeEventListener("abort", abortHandler);
     }
   }
 

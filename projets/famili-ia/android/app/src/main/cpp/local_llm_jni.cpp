@@ -13,7 +13,7 @@
 namespace {
 
 constexpr const char * kTag = "FamiliIALlm";
-constexpr int kBatchSize = 512;
+constexpr int kBatchSize = 128;
 
 std::mutex g_mutex;  // un seul chargement ou une seule génération à la fois
 llama_model * g_model = nullptr;
@@ -57,6 +57,10 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_fr_familiia_app_LocalLlmNative_load(JNIEnv * env, jclass, jstring model_path, jint context_size, jint threads) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_model != nullptr) return JNI_TRUE;
+    if (g_cancel.load()) {
+        throw_cancelled(env);
+        return JNI_FALSE;
+    }
     try {
         if (!g_backend_ready) {
             llama_backend_init();
@@ -68,7 +72,16 @@ Java_fr_familiia_app_LocalLlmNative_load(JNIEnv * env, jclass, jstring model_pat
         model_params.n_gpu_layers = 0;
         g_model = llama_model_load_from_file(path.c_str(), model_params);
         if (g_model == nullptr) {
-            throw_java(env, "java/lang/IllegalStateException", "Le fichier du modèle est illisible.");
+            if (g_cancel.load()) {
+                throw_cancelled(env);
+            } else {
+                throw_java(env, "java/lang/IllegalStateException", "Le fichier du modèle est illisible.");
+            }
+            return JNI_FALSE;
+        }
+        if (g_cancel.load()) {
+            release_locked();
+            throw_cancelled(env);
             return JNI_FALSE;
         }
         llama_context_params context_params = llama_context_default_params();
@@ -83,13 +96,26 @@ Java_fr_familiia_app_LocalLlmNative_load(JNIEnv * env, jclass, jstring model_pat
         g_context = llama_init_from_model(g_model, context_params);
         if (g_context == nullptr) {
             release_locked();
-            throw_java(env, "java/lang/IllegalStateException", "Mémoire insuffisante pour initialiser le modèle.");
+            if (g_cancel.load()) {
+                throw_cancelled(env);
+            } else {
+                throw_java(env, "java/lang/IllegalStateException", "Mémoire insuffisante pour initialiser le modèle.");
+            }
+            return JNI_FALSE;
+        }
+        if (g_cancel.load()) {
+            release_locked();
+            throw_cancelled(env);
             return JNI_FALSE;
         }
         return JNI_TRUE;
     } catch (const std::exception & error) {
         release_locked();
-        throw_java(env, "java/lang/IllegalStateException", error.what());
+        if (g_cancel.load()) {
+            throw_cancelled(env);
+        } else {
+            throw_java(env, "java/lang/IllegalStateException", error.what());
+        }
         return JNI_FALSE;
     }
 }
@@ -102,7 +128,10 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
         throw_java(env, "java/lang/IllegalStateException", "Le modèle n'est pas chargé.");
         return nullptr;
     }
-    g_cancel.store(false);
+    if (g_cancel.load()) {
+        throw_cancelled(env);
+        return nullptr;
+    }
     llama_sampler * chain = nullptr;
     try {
         const std::string prompt = to_string(env, prompt_text);
@@ -199,10 +228,17 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
         return bytes;
     } catch (const std::exception & error) {
         if (chain != nullptr) llama_sampler_free(chain);
-        throw_java(env, "java/lang/IllegalStateException", error.what());
+        if (g_cancel.load()) {
+            throw_cancelled(env);
+        } else {
+            throw_java(env, "java/lang/IllegalStateException", error.what());
+        }
         return nullptr;
     }
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_fr_familiia_app_LocalLlmNative_resetCancel(JNIEnv *, jclass) { g_cancel.store(false); }
 
 extern "C" JNIEXPORT void JNICALL
 Java_fr_familiia_app_LocalLlmNative_cancel(JNIEnv *, jclass) { g_cancel.store(true); }

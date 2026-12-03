@@ -77,6 +77,35 @@ test("le moteur mobile transmet la grammaire et les options, puis la réponse pa
   assert.ok(!request.prompt.includes("Facture"));
 });
 
+test("le prompt natif exclut les marqueurs faciaux synthétiques et interdit les décisions d'identité", async () => {
+  const markers = [
+    "SYNTHETIC_PHOTO_BYTES_MARKER",
+    "SYNTHETIC_CROP_PIXELS_MARKER",
+    "SYNTHETIC_FACE_EMBEDDING_MARKER",
+    "SYNTHETIC_PROFILE_MARKER",
+    "SYNTHETIC_FACE_MATCH_MARKER"
+  ];
+  const plugin = fakePlugin();
+  const engine = createAndroidQwenEngine(plugin);
+  await engine.requestRawOutput({
+    question: "Question fictive",
+    evidence: [{
+      ...evidence[0],
+      photoBytes: markers[0],
+      cropPixels: markers[1],
+      faceEmbedding: markers[2],
+      profile: { id: markers[3] },
+      faceMatch: { result: markers[4] }
+    }]
+  });
+  const [request] = plugin.calls.generate;
+  assert.ok(request.prompt.includes("Question fictive"));
+  assert.ok(request.prompt.includes(evidence[0].text));
+  assert.ok(markers.every(marker => !request.prompt.includes(marker)));
+  assert.doesNotMatch(request.prompt, /photoBytes|cropPixels|faceEmbedding|profile|faceMatch/);
+  assert.match(request.prompt, /Si une question demande une décision d'identité, abstenez-vous/);
+});
+
 test("une citation inventée par le modèle mobile reste refusée", async () => {
   const invented = { ...answer, claims: [{ ...answer.claims[0], citations: [{ evidenceId: "evidence-1", quote: "Montant : 1 euro" }] }] };
   const engine = createAndroidQwenEngine(fakePlugin({ generate: async () => ({ text: JSON.stringify(invented) }) }));
@@ -106,10 +135,9 @@ test("sans modèle prêt, aucune génération n'est lancée et l'état est expli
 
 test("annuler la demande interrompt la génération native", async () => {
   const controller = new AbortController();
-  let release;
   const plugin = fakePlugin({
-    generate: () => new Promise((_resolve, reject) => { release = () => reject({ code: "CANCELLED", message: "Génération annulée." }); }),
-    cancel: async function () { this.cancelled = true; release(); }
+    generate: () => new Promise(() => {}),
+    cancel: async function () { this.cancelled = true; }
   });
   const engine = createAndroidQwenEngine(plugin);
   const pending = engine.requestRawOutput({ question: "Question fictive", evidence, signal: controller.signal });
@@ -119,13 +147,27 @@ test("annuler la demande interrompt la génération native", async () => {
   assert.equal(plugin.cancelled, true);
 });
 
-test("le délai maximal annule la génération et le signale", async t => {
+test("une annulation pendant le contrôle d'état n'appelle pas le moteur", async () => {
+  const controller = new AbortController();
+  let releaseStatus;
+  const plugin = fakePlugin({
+    getStatus: () => new Promise(resolve => { releaseStatus = () => resolve(readyStatus); })
+  });
+  const engine = createAndroidQwenEngine(plugin);
+  const pending = engine.requestRawOutput({ question: "Question fictive", evidence, signal: controller.signal });
+  await new Promise(resolve => setImmediate(resolve));
+  controller.abort();
+  releaseStatus();
+  await assert.rejects(pending, /annulée/);
+  assert.equal(plugin.calls.generate.length, 0);
+});
+
+test("le délai maximal rejette même si la génération native ne répond pas après annulation", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  let release;
   let cancelled = 0;
   const plugin = fakePlugin({
-    generate: () => new Promise((_resolve, reject) => { release = () => reject({ code: "CANCELLED" }); }),
-    cancel: async () => { cancelled += 1; release(); }
+    generate: () => new Promise(() => {}),
+    cancel: async () => { cancelled += 1; }
   });
   const engine = createAndroidQwenEngine(plugin);
   const pending = engine.requestRawOutput({ question: "Question fictive", evidence });
@@ -135,7 +177,32 @@ test("le délai maximal annule la génération et le signale", async t => {
   assert.equal(cancelled, 1);
 });
 
+test("un échec du pont d'annulation est journalisé sans masquer le délai", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const log = t.mock.method(console, "error", () => {});
+  const plugin = fakePlugin({
+    generate: () => new Promise(() => {}),
+    cancel: async () => { throw new Error("Pont indisponible"); }
+  });
+  const engine = createAndroidQwenEngine(plugin);
+  const pending = engine.requestRawOutput({ question: "Question fictive", evidence });
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(ANDROID_QWEN_TIMEOUT_MS);
+  await assert.rejects(pending, /délai de 240 secondes/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(log.mock.calls.length, 1);
+  assert.match(log.mock.calls[0].arguments[0], /annulation de Qwen3 mobile/);
+  assert.equal(log.mock.calls[0].arguments[1].message, "Pont indisponible");
+});
+
 test("les erreurs natives deviennent des erreurs Qwen lisibles", async () => {
+  const busy = createAndroidQwenEngine(fakePlugin({
+    generate: async () => { throw { code: "GENERATION_IN_PROGRESS", message: "x" }; }
+  }));
+  await assert.rejects(
+    busy.requestRawOutput({ question: "Question fictive", evidence }),
+    /génération précédente/
+  );
   const unsupported = createAndroidQwenEngine(fakePlugin({
     generate: async () => { throw { code: "UNSUPPORTED", message: "x" }; }
   }));

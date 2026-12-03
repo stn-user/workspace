@@ -101,8 +101,17 @@ l'appareil. Sur PC, dans un navigateur de bureau, Qwen3:8b s'exécute dans Ollam
 l'application détecte Ollama par `GET http://127.0.0.1:11434/api/tags` (liste
 locale des modèles, aucune donnée documentaire) et affiche son état ; les appels vont à
 `http://127.0.0.1:11434/api/chat`. Sur Android (application native), Qwen3-1.7B
-quantifié (`Qwen3-1.7B-Q4_K_M`, 1,28 Go) s'exécute dans l'application par llama.cpp, via
-le plugin Capacitor `LocalLlm` ; la sortie est contrainte par une grammaire GBNF
+quantifié (`Qwen3-1.7B-Q8_0`, environ 1,83 Go) est maintenant ciblé par le code de l'application
+et configuré pour le téléchargement puis l'exécution par llama.cpp, via le plugin Capacitor
+`LocalLlm`. Sur Galaxy Tab A8 SM-X200 (Android 14, `arm64-v8a`), le téléchargement et le
+SHA-256 exacts ont été vérifiés. Après un premier dépassement de 240 s, une optimisation limitée
+(batch natif 512→128 et budget de sortie 512→192, contexte inchangé) a permis à une fixture
+synthétique d'obtenir une réponse Qwen structurée avec citation littérale ; elle était visible au
+contrôle effectué environ 60 s après l'envoi. Au relevé, le PSS était de 2 471 912 Kio et le SWAP
+PSS de 2 365 741 Kio, et le processus était toujours actif. Aucun crash/OOM n'a été observé lors de
+ce smoke test, mais la pression mémoire reste élevée ; la latence exacte et le pic mémoire n'ont
+pas été instrumentés. Cette observation ne qualifie ni la qualité du modèle ni l'ensemble du
+runtime. La sortie est contrainte par une grammaire GBNF
 équivalente au schéma JSON, puis validée comme sur PC. iOS et les navigateurs
 mobiles n'appellent jamais Ollama et annoncent le moteur comme non disponible.
 Recherche conserve l'index local et ses filtres
@@ -118,17 +127,33 @@ garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silenci
 
 ### Qwen3 embarqué sur Android
 
-- **Choix (utilisateur, 28 novembre 2026) :** llama.cpp natif via pont Capacitor, Qwen3-1.7B
+- **Choix initial (utilisateur, 28 novembre 2026) :** llama.cpp natif via pont Capacitor, Qwen3-1.7B
   quantifié (Q4_K_M, dépôt `lmstudio-community/Qwen3-1.7B-GGUF`, révision figée, SHA-256
   `e0801cbda7e2f3fd00bea4d73b53b422b14b13aa130e778f6414b6b641920b7e`, 1 282 439 328 octets),
   téléchargement automatique en Wi-Fi non limité uniquement, avec progression visible. Qwen3:8b
   (≈ 5,2 Go) ne tient pas dans la mémoire des appareils de test ; ce modèle plus petit n'est pas
   celui évalué sur PC : sa qualité n'est ni mesurée ni qualifiée.
+- **Cible intégrée au téléchargeur (décision utilisateur, 3 décembre 2026) :**
+  `Qwen3-1.7B-Q8_0.gguf` du dépôt officiel `Qwen/Qwen3-1.7B-GGUF`, révision
+  `90862c4b9d2787eaed51d12237eafdfe7c5f6077`, SHA-256 publié
+  `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`,
+  1 834 426 016 octets. Le README et le LICENSE de cette même révision établissent
+  Apache-2.0 pour la cible (voir le [suivi de licence](../compliance/E6/Qwen/qwen-android-license.md)).
+  `ModelDownloader.java` et `local-qwen-android.js` ciblent désormais cette variante.
+  Le GGUF a été téléchargé sur Galaxy Tab A8 et son SHA-256 local correspond à la valeur publiée.
+  Le premier appel sur un extrait synthétique exact n'a pas répondu sous 240 s ; la réponse affichée
+  venait des règles locales. Après réduction du batch natif à 128 et du budget de sortie à 192
+  jetons, un retest a affiché une réponse Qwen structurée et une citation littérale de la même
+  fixture, visibles au contrôle d'environ 60 s. Le relevé de ce retest était de 2 471 912 Kio de
+  PSS et 2 365 741 Kio de SWAP PSS ; l'application était active et aucun crash/OOM n'a été observé.
+  Ce relevé n'est pas un pic mémoire et la latence exacte n'a pas été mesurée ; la pression mémoire
+  reste élevée. A2.2 reste rejetée.
 - **Code :** llama.cpp est épinglé au commit `074f1f3f730c1d17f34645d62c1859c74bedbdd8`
   (archive vérifiée par SHA-256 par la tâche Gradle `fetchLlamaCpp`). Sources dans
   `android/app/src/main/` : `cpp/` (JNI, grammaire, annulation), `LocalLlmPlugin.java`,
   `ModelDownloader.java`. Côté web : `local-qwen-android.js` (gabarit ChatML Qwen3 sans réflexion,
-  grammaire, neutralisation de `<|` dans les documents, délai de 240 s, annulation).
+  grammaire, neutralisation de `<|` dans les documents, délai de 240 s, annulation, budget de sortie
+  actuel de 192 jetons). Le batch natif du préremplissage est de 128 ; le contexte reste de 4096.
 - **Données :** la question et les extraits ne quittent jamais l'appareil. Seul le fichier du
   modèle est téléchargé (GET anonyme vers Hugging Face, qui voit l'adresse IP comme pour tout
   téléchargement). Le modèle est stocké dans le répertoire privé de l'application et disparaît à
@@ -137,7 +162,10 @@ garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silenci
 - **Téléchargement :** reprise par `Range`, vérification de la taille et du SHA-256 avant
   publication, pause quand le Wi-Fi disparaît, reprise automatique au retour du Wi-Fi, espace
   libre requis (modèle + 300 Mo). Il s'exécute tant que l'application est ouverte ; il n'y a pas de
-  service d'arrière-plan.
+  service d'arrière-plan. `ModelDownloaderTest` couvre en JVM, sur fixtures synthétiques, la reprise
+  via HTTP 206, le redémarrage si le serveur ignore `Range`, le rejet d'un offset incohérent et les
+  rejets de taille/SHA-256 (5/5). Le faux transport ne valide pas les interruptions réseau réelles,
+  les transitions de connectivité Android ni la coexistence avec un ancien cache Q4_K_M.
 - **Prérequis de build :** NDK `27.3.13750724` et CMake `3.31.6` (`npm run android:check`).
   ABI `arm64-v8a` et `x86_64`. Les API `llama_decode` et `llama_batch_get_one` sont dépréciées
   dans ce commit ; une mise à jour de llama.cpp exige de migrer vers `llama_process`.

@@ -8,6 +8,8 @@ final class LocalLlmNative {
 
     private LocalLlmNative() {}
 
+    static native void resetCancel();
+
     static native boolean load(String modelPath, int contextSize, int threads);
 
     static native byte[] generate(String prompt, String grammar, int maxTokens, float temperature, float topP, int seed);

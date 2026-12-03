@@ -10,24 +10,53 @@ autorisation de distribution commerciale.
 | Élément | Statut |
 |---|---|
 | Dossier E.6 | À documenter |
-| EdgeFace | Écarté du candidat d'implémentation ; droits de l'artefact exact non tranchés |
-| YuNet + SFace | Candidat retenu ; dossier partiel, provenance et distribution à vérifier |
-| Licence du modèle Qwen Android | Partiellement documenté ; licence du GGUF communautaire exact à confirmer |
-| Préparation de l'AIPD | À documenter |
+| EdgeFace | Écarté du candidat ; droits exacts non tranchés, blocage conditionnel uniquement s'il est réintroduit |
+| YuNet + SFace | Licences identifiées MIT/Apache-2.0 pour les fichiers épinglés ; aucun manquement démontré ; provenance d'entraînement incomplète = risque résiduel documenté |
+| Qwen Android ciblé par le code (Q8_0 officiel) | Apache-2.0 établie pour le fichier et la révision épinglés ; téléchargement, SHA-256 local et un smoke test synthétique réussis ; notice et copie Apache-2.0 incluses dans l'APK Debug ; qualité non évaluée |
+| Ancien Qwen Android Q4_K_M communautaire | Licence et droits inconnus pour l'artefact exact ; blocage limité aux anciennes versions qui le téléchargent/distribuent. Les caches préexistants ne sont ni chargés par le nouveau code ni supprimés automatiquement |
+| ONNX Runtime Web 1.31.1 | Métadonnées du paquet MIT identifiées ; notices/composants WASM à documenter = risque résiduel en l'absence de manquement établi |
+| Préparation de l'AIPD | Dossier de saisine préparé localement, non transmis ; revue par un conseil compétent requise |
+| Permissions et sources photo | Pas de parcours d'analyse faciale livré ; adéquation des accès pour un futur parcours à examiner séparément |
+
+## Classement des points ouverts
+
+- **Blocage de livraison d'un artefact** uniquement si sa licence ou ses droits de
+  redistribution sont inconnus, si ses obligations sont incompatibles avec l'usage
+  prévu, ou si une violation potentielle est identifiée. Ce statut ne signifie pas
+  qu'une violation est déjà démontrée.
+- **Risque résiduel documenté** si une licence est identifiée et qu'aucune violation
+  n'est démontrée, mais qu'une preuve complémentaire manque (par exemple provenance
+  des données d'entraînement ou inventaire détaillé des notices). Ce manque, seul,
+  ne bloque pas la livraison.
+- Les décisions AIPD, consentement, sécurité et permissions sont des **préalables
+  distincts au traitement biométrique réel** ; elles ne sont pas requalifiées en
+  blocages de licence et restent à valider avant toute donnée réelle.
 
 ## Checklist E.6
 
 - [ ] Documenter la version exacte, la provenance et l'empreinte des modèles et outils évalués.
 - [ ] Établir la licence applicable à chaque fichier exact et les droits de redistribution commerciale.
+- [x] Pour la cible Android `Qwen3-1.7B-Q8_0.gguf` à la révision `90862c4b9d2787eaed51d12237eafdfe7c5f6077`, vérifier le README, le LICENSE Apache-2.0 du même dépôt/révision, le nom du fichier, la taille et le SHA-256 publié ; voir le [suivi Qwen](./qwen/qwen-android-license.md). Cette case ne clôt pas l'inventaire des autres artefacts ni les risques liés aux copies héritées du Q4_K_M.
 - [ ] Recenser les composants distribués, leurs licences et les notices nécessaires.
-- [ ] Décrire le traitement envisagé et les personnes concernées, notamment les mineurs et les visiteurs.
+- [x] Décrire le traitement envisagé et les personnes concernées, notamment les mineurs et les visiteurs (préparation dans [`aipd-preparation.md`](./rgpd/aipd-preparation.md), non validée juridiquement).
 - [ ] Faire examiner les obligations applicables et préparer l'AIPD avec un conseil compétent.
 - [ ] Documenter les décisions relatives au consentement, au stockage, à la protection, à la conservation et à la suppression.
 - [ ] Consigner une décision pour chaque modèle et chaque point de conformité avant de clore E.6.
+
+## Vérifications documentaires — 3 décembre 2026
+
+- Les deux fichiers ONNX présents dans `tests/fixtures/face-models/` ont été hachés localement : YuNet (`8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`, 232 589 octets) et SFace (`0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79`, 38 696 353 octets) correspondent aux empreintes consignées dans leurs fiches et le README des fixtures. Cela vérifie ces copies de test, pas les droits sur les données d'entraînement ni une distribution produit.
+- `ModelDownloader.java` épingle le GGUF Qwen Android à une révision, une taille et un SHA-256 ; le téléchargement vérifie l'empreinte avant publication dans le stockage privé de l'application. La fiche de licence confirme qu'aucune licence explicite n'a été retrouvée pour ce fichier communautaire exact ; l'Apache-2.0 du modèle source ne suffit pas à conclure pour cette quantification.
+- La cible Qwen Android Q8_0 officielle a été vérifiée sur les pages Hugging Face épinglées à la révision `90862c4b9d2787eaed51d12237eafdfe7c5f6077` : le README déclare Apache-2.0, le LICENSE correspondant contient le texte Apache-2.0, et la page du GGUF publie la taille 1 834 426 016 octets et le SHA-256 `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`. Le fichier a été téléchargé sur Galaxy Tab A8, son empreinte locale correspond et un smoke test synthétique après optimisation a produit une réponse Qwen avec citation littérale. La latence exacte et le pic mémoire ne sont pas mesurés ; la pression mémoire reste élevée et la qualité du modèle n'est pas évaluée. Les anciens caches Q4_K_M sont conservés sans être chargés par le code actuel. Les attributions de distribution restent à fournir.
+- Le lockfile déclare MIT pour `onnxruntime-web@1.31.1`. Les composants tiers/notices du WASM restent à établir ; en l'absence de licence incompatible ou de violation identifiée, c'est un risque résiduel documentaire, pas un blocage de livraison. Aucun runtime ni poids facial n'est déclaré comme intégré au parcours produit dans cette vérification.
+- Les portées actuellement déclarées sont Google Web `drive.file`, Google Android `drive.readonly`, Microsoft `Files.Read`, et Dropbox `files.metadata.read` + `files.content.read`. L'accès Google Android est plus large que la portée Web et mérite une revue avant tout usage photo facial. Ces portées de connecteur ne valent pas opt-in biométrique. Aucun octet photo n'est actuellement routé vers le prototype facial.
+- Le manifeste source de l'application ne déclare pas de `uses-permission` direct ; le manifeste Android fusionné et les permissions effectivement présentes dans un APK n'ont pas été vérifiés ici. La suffisance des autorisations pour un futur parcours reste donc ouverte, sans élargissement effectué.
 
 ## Dossiers de suivi
 
 - [Suivi de licence EdgeFace](./edgeface/edgeface-license-tracking.md)
 - [Suivi de licence YuNet + SFace](./yunet-sface-license-tracking.md)
 - [Licence du modèle Qwen Android](./qwen/qwen-android-license.md)
+- [Brouillon de demande de confirmation de licence GGUF](./qwen/demande-confirmation-licence-gguf.md)
 - [Préparation AIPD](./rgpd/aipd-preparation.md)
+- [Dossier de saisine conseil juridique / DPO](./rgpd/dossier-revue-conseil.md)
