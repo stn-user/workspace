@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+  <title>FaceBench</title>
+</head>
+<body>
+  <h1>FaceBench — banc d'essai isolé</h1>
+  <p>Données synthétiques uniquement. Aucune photo de personne.</p>
+  <pre id="status" role="status">En attente…</pre>
+  <script type="module" src="./bench.js"></script>
+</body>
+</html>

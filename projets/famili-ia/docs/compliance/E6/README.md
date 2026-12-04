@@ -80,7 +80,7 @@ Aucune incompatibilité n'a été identifiée parmi le paquet et ses dépendance
 ## Dossiers de suivi
 
 - [Registre versionné des décisions faciales](../../architecture/face-decision-register.md)
-- [Plan d'implémentation facial](../../architecture/face-implementation-plan.md)
+- [Plan d'implémentation facial](../../../DEVELOPPEMENT_PLAN.md)
 - [Protocole E.4](../../validation/face-e4-protocol.md)
 - [Protocole E.5](../../validation/face-e5-protocol.md)
 - [Suivi de licence EdgeFace](./edgeface/edgeface-license-tracking.md)

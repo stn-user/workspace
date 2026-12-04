@@ -1,0 +1,1330 @@
+{
+  "generatedAt": "2026-12-04T21:58:26.224Z",
+  "device": {
+    "collectedAt": "2026-12-04T22:45:47.3476060+01:00",
+    "manufacturer": "samsung",
+    "model": "SM-X200",
+    "androidRelease": "14",
+    "sdk": "34",
+    "securityPatch": "2025-08-01",
+    "abi": "arm64-v8a",
+    "hardware": "ums512_25c10",
+    "socModel": "T618",
+    "lowRamFlag": "",
+    "memory": [
+      "MemTotal:        3567112 kB",
+      "SwapTotal:       4194300 kB"
+    ],
+    "webView": "Current WebView package (name, version): (com.google.android.webview, 158.0.8127.92) | Valid package com.google.android.webview (versionName: 158.0.8127.92, versionCode: 812709203, targetSdkVersion: 36) is  installed/enabled for all users",
+    "batteryAtStart": "AC powered: false | USB powered: true | Wireless powered: false | Dock powered: false | status: 2 | level: 56 | temperature: 322 | mSavedFullStatusDuration: -1",
+    "display": "Physical size: 1200x1920 Physical density: 240"
+  },
+  "referenceTabA8": {
+    "modelFetchMs": [
+      1224.5,
+      1190.9,
+      1202.4
+    ],
+    "workerInitializationMs": [
+      4964,
+      4778.7,
+      4462.3
+    ],
+    "batchMs": [
+      17809.8,
+      18837.7,
+      18347.7
+    ],
+    "firstResultMs": [
+      1554.6,
+      2484.5,
+      1922.6
+    ],
+    "averageMsPerImage": {
+      "min": 356.2,
+      "max": 376.8
+    },
+    "frameIntervalP95Ms": 16.7,
+    "frameIntervalMaxMs": [
+      176.7,
+      176.8,
+      260.5
+    ],
+    "packagePssKbMax": 131366,
+    "jsHeapMb": 10,
+    "context": "Galaxy Tab A8 SM-X200, Android 14, T618, 3,4 Gio ; WebView 158 ; banc isolé fr.familiia.webviewbench ; trois passages de 50 images."
+  },
+  "passes": [
+    {
+      "pass": "S0-idle",
+      "completed": true,
+      "error": null,
+      "sampleCount": 32,
+      "memoryOverall": {
+        "packagePssKbFirst": 28093,
+        "packagePssKbPeak": 131165,
+        "packagePssKbLast": 110248,
+        "rendererPssKbPeak": 66016,
+        "rendererRssKbPeak": 178468
+      },
+      "battery": {
+        "startLevel": 56,
+        "endLevel": 56,
+        "tempStartC": 32.2,
+        "tempMaxC": 32.2,
+        "tempEndC": 32.2,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1461960,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "idle": {
+        "samples": 20,
+        "jsHeapMb": {
+          "n": 20,
+          "min": 9.5,
+          "median": 9.5,
+          "mean": 9.5,
+          "max": 9.5
+        },
+        "totalPssKb": {
+          "n": 20,
+          "min": 109703,
+          "median": 109863.5,
+          "mean": 111399,
+          "max": 125986
+        }
+      }
+    },
+    {
+      "pass": "S1-cold-1",
+      "completed": true,
+      "error": null,
+      "sampleCount": 15,
+      "memoryOverall": {
+        "packagePssKbFirst": 38839,
+        "packagePssKbPeak": 129421,
+        "packagePssKbLast": 116149,
+        "rendererPssKbPeak": 509111,
+        "rendererRssKbPeak": 509132
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 31.9,
+        "tempMaxC": 31.9,
+        "tempEndC": 31.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1357488,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1214.3,
+          "modelFetchMs": 1151.4,
+          "modelVerifyMs": 62.9,
+          "workerInitializationMs": 4819.6,
+          "closeMs": 64.7,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113298,
+            "nativeHeapKb": 20786,
+            "dalvikPssKb": 4115
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113469,
+            "nativeHeapKb": 20773,
+            "dalvikPssKb": 4115
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 129421,
+            "rendererPssKbPeak": 509111,
+            "rendererRssKbPeak": 509132
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1214.3,
+          "median": 1214.3,
+          "mean": 1214.3,
+          "max": 1214.3
+        },
+        "modelFetchMs": {
+          "n": 1,
+          "min": 1151.4,
+          "median": 1151.4,
+          "mean": 1151.4,
+          "max": 1151.4
+        },
+        "modelVerifyMs": {
+          "n": 1,
+          "min": 62.9,
+          "median": 62.9,
+          "mean": 62.9,
+          "max": 62.9
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4819.6,
+          "median": 4819.6,
+          "mean": 4819.6,
+          "max": 4819.6
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 64.7,
+          "median": 64.7,
+          "mean": 64.7,
+          "max": 64.7
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-2",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 39105,
+        "packagePssKbPeak": 129387,
+        "packagePssKbLast": 117167,
+        "rendererPssKbPeak": 461636,
+        "rendererRssKbPeak": 519700
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 30.9,
+        "tempMaxC": 30.9,
+        "tempEndC": 30.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1360708,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1222.3,
+          "modelFetchMs": 1156.3,
+          "modelVerifyMs": 66,
+          "workerInitializationMs": 4682.3,
+          "closeMs": 58.9,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 114400,
+            "nativeHeapKb": 21046,
+            "dalvikPssKb": 4123
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 114462,
+            "nativeHeapKb": 21033,
+            "dalvikPssKb": 4123
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 129387,
+            "rendererPssKbPeak": 461636,
+            "rendererRssKbPeak": 519700
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1222.3,
+          "median": 1222.3,
+          "mean": 1222.3,
+          "max": 1222.3
+        },
+        "modelFetchMs": {
+          "n": 1,
+          "min": 1156.3,
+          "median": 1156.3,
+          "mean": 1156.3,
+          "max": 1156.3
+        },
+        "modelVerifyMs": {
+          "n": 1,
+          "min": 66,
+          "median": 66,
+          "mean": 66,
+          "max": 66
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4682.3,
+          "median": 4682.3,
+          "mean": 4682.3,
+          "max": 4682.3
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 58.9,
+          "median": 58.9,
+          "mean": 58.9,
+          "max": 58.9
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-3",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 34630,
+        "packagePssKbPeak": 128012,
+        "packagePssKbLast": 115893,
+        "rendererPssKbPeak": 469885,
+        "rendererRssKbPeak": 547464
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 30.9,
+        "tempMaxC": 30.9,
+        "tempEndC": 30.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1371416,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1216.9,
+          "modelFetchMs": 1152.5,
+          "modelVerifyMs": 64.4,
+          "workerInitializationMs": 4749.1,
+          "closeMs": 60.9,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 114125,
+            "nativeHeapKb": 20791,
+            "dalvikPssKb": 4127
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113175,
+            "nativeHeapKb": 20778,
+            "dalvikPssKb": 4127
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 128012,
+            "rendererPssKbPeak": 469885,
+            "rendererRssKbPeak": 547464
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1216.9,
+          "median": 1216.9,
+          "mean": 1216.9,
+          "max": 1216.9
+        },
+        "modelFetchMs": {
+          "n": 1,
+          "min": 1152.5,
+          "median": 1152.5,
+          "mean": 1152.5,
+          "max": 1152.5
+        },
+        "modelVerifyMs": {
+          "n": 1,
+          "min": 64.4,
+          "median": 64.4,
+          "mean": 64.4,
+          "max": 64.4
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4749.1,
+          "median": 4749.1,
+          "mean": 4749.1,
+          "max": 4749.1
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 60.9,
+          "median": 60.9,
+          "mean": 60.9,
+          "max": 60.9
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-4",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 40428,
+        "packagePssKbPeak": 127991,
+        "packagePssKbLast": 115917,
+        "rendererPssKbPeak": 515388,
+        "rendererRssKbPeak": 537132
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 30.9,
+        "tempMaxC": 30.9,
+        "tempEndC": 29.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1335720,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1289.9,
+          "modelFetchMs": 1224.9,
+          "modelVerifyMs": 65,
+          "workerInitializationMs": 4668.7,
+          "closeMs": 49.6,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 121301,
+            "nativeHeapKb": 21160,
+            "dalvikPssKb": 4146
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 121355,
+            "nativeHeapKb": 21147,
+            "dalvikPssKb": 4146
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 127991,
+            "rendererPssKbPeak": 515388,
+            "rendererRssKbPeak": 537132
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1289.9,
+          "median": 1289.9,
+          "mean": 1289.9,
+          "max": 1289.9
+        },
+        "modelFetchMs": {
+          "n": 1,
+          "min": 1224.9,
+          "median": 1224.9,
+          "mean": 1224.9,
+          "max": 1224.9
+        },
+        "modelVerifyMs": {
+          "n": 1,
+          "min": 65,
+          "median": 65,
+          "mean": 65,
+          "max": 65
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4668.7,
+          "median": 4668.7,
+          "mean": 4668.7,
+          "max": 4668.7
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 49.6,
+          "median": 49.6,
+          "mean": 49.6,
+          "max": 49.6
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-5",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 34463,
+        "packagePssKbPeak": 125806,
+        "packagePssKbLast": 115224,
+        "rendererPssKbPeak": 474714,
+        "rendererRssKbPeak": 550896
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 29.9,
+        "tempMaxC": 29.9,
+        "tempEndC": 29.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1342716,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1214.7,
+          "modelFetchMs": 1149.7,
+          "modelVerifyMs": 65,
+          "workerInitializationMs": 4726.9,
+          "closeMs": 50.8,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113920,
+            "nativeHeapKb": 20996,
+            "dalvikPssKb": 4103
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 112630,
+            "nativeHeapKb": 20983,
+            "dalvikPssKb": 4103
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 125806,
+            "rendererPssKbPeak": 474714,
+            "rendererRssKbPeak": 550896
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1214.7,
+          "median": 1214.7,
+          "mean": 1214.7,
+          "max": 1214.7
+        },
+        "modelFetchMs": {
+          "n": 1,
+          "min": 1149.7,
+          "median": 1149.7,
+          "mean": 1149.7,
+          "max": 1149.7
+        },
+        "modelVerifyMs": {
+          "n": 1,
+          "min": 65,
+          "median": 65,
+          "mean": 65,
+          "max": 65
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4726.9,
+          "median": 4726.9,
+          "mean": 4726.9,
+          "max": 4726.9
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 50.8,
+          "median": 50.8,
+          "mean": 50.8,
+          "max": 50.8
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-warm",
+      "completed": true,
+      "error": null,
+      "sampleCount": 46,
+      "memoryOverall": {
+        "packagePssKbFirst": 37156,
+        "packagePssKbPeak": 126730,
+        "packagePssKbLast": 114220,
+        "rendererPssKbPeak": 689678,
+        "rendererRssKbPeak": 690248
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 29.9,
+        "tempMaxC": 29.9,
+        "tempEndC": 29.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1263840,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1206,
+          "modelFetchMs": 1140.3,
+          "modelVerifyMs": 65.7,
+          "workerInitializationMs": 4624.9,
+          "closeMs": 58.3,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111571,
+            "nativeHeapKb": 21137,
+            "dalvikPssKb": 4098
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111636,
+            "nativeHeapKb": 21124,
+            "dalvikPssKb": 4098
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 126730,
+            "rendererPssKbPeak": 321652,
+            "rendererRssKbPeak": 568968
+          }
+        },
+        {
+          "run": 2,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1307.5,
+          "modelFetchMs": 1240,
+          "modelVerifyMs": 67.5,
+          "workerInitializationMs": 5167.4,
+          "closeMs": 53.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111721,
+            "nativeHeapKb": 21054,
+            "dalvikPssKb": 4190
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111504,
+            "nativeHeapKb": 21040,
+            "dalvikPssKb": 4034
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 112651,
+            "rendererPssKbPeak": 565772,
+            "rendererRssKbPeak": 597016
+          }
+        },
+        {
+          "run": 3,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1287.9,
+          "modelFetchMs": 1220.2,
+          "modelVerifyMs": 67.7,
+          "workerInitializationMs": 5173.3,
+          "closeMs": 81.5,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111049,
+            "nativeHeapKb": 21010,
+            "dalvikPssKb": 4111
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111004,
+            "nativeHeapKb": 21010,
+            "dalvikPssKb": 4111
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 112770,
+            "rendererPssKbPeak": 689678,
+            "rendererRssKbPeak": 690248
+          }
+        },
+        {
+          "run": 4,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1305,
+          "modelFetchMs": 1215.8,
+          "modelVerifyMs": 89.2,
+          "workerInitializationMs": 5148.8,
+          "closeMs": 49.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 112043,
+            "nativeHeapKb": 21009,
+            "dalvikPssKb": 5067
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111041,
+            "nativeHeapKb": 21009,
+            "dalvikPssKb": 4087
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 112089,
+            "rendererPssKbPeak": 617605,
+            "rendererRssKbPeak": 683428
+          }
+        },
+        {
+          "run": 5,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1314.4,
+          "modelFetchMs": 1224.8,
+          "modelVerifyMs": 89.6,
+          "workerInitializationMs": 5228.3,
+          "closeMs": 50.6,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111156,
+            "nativeHeapKb": 20669,
+            "dalvikPssKb": 4146
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111216,
+            "nativeHeapKb": 20669,
+            "dalvikPssKb": 4146
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 111929,
+            "rendererPssKbPeak": 668753,
+            "rendererRssKbPeak": 582204
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 5,
+          "min": 1206,
+          "median": 1305,
+          "mean": 1284.2,
+          "max": 1314.4
+        },
+        "modelFetchMs": {
+          "n": 5,
+          "min": 1140.3,
+          "median": 1220.2,
+          "mean": 1208.2,
+          "max": 1240
+        },
+        "modelVerifyMs": {
+          "n": 5,
+          "min": 65.7,
+          "median": 67.7,
+          "mean": 75.9,
+          "max": 89.6
+        },
+        "workerInitializationMs": {
+          "n": 5,
+          "min": 4624.9,
+          "median": 5167.4,
+          "mean": 5068.5,
+          "max": 5228.3
+        },
+        "closeMs": {
+          "n": 5,
+          "min": 49.1,
+          "median": 53.1,
+          "mean": 58.5,
+          "max": 81.5
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S2-batch",
+      "completed": true,
+      "error": null,
+      "sampleCount": 91,
+      "memoryOverall": {
+        "packagePssKbFirst": 49027,
+        "packagePssKbPeak": 126658,
+        "packagePssKbLast": 114188,
+        "rendererPssKbPeak": 583010,
+        "rendererRssKbPeak": 631420
+      },
+      "battery": {
+        "startLevel": 55,
+        "endLevel": 55,
+        "tempStartC": 29.9,
+        "tempMaxC": 29.9,
+        "tempEndC": 29.9,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1302492,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "modelFetchAndVerifyMs": 1216.3,
+          "modelFetchMs": 1152.1,
+          "modelVerifyMs": 64.2,
+          "workerInitializationMs": 4539.1,
+          "batchMs": 18259.6,
+          "firstResultMs": 1862.5,
+          "averageMsPerImage": 365.2,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1039,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 165.5,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111382,
+            "nativeHeapKb": 21035,
+            "dalvikPssKb": 4094
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111435,
+            "nativeHeapKb": 20928,
+            "dalvikPssKb": 4086
+          },
+          "closeMs": 20.6,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111514,
+            "nativeHeapKb": 20884,
+            "dalvikPssKb": 4086
+          },
+          "memoryDuringBatch": {
+            "samples": 18,
+            "packagePssKbPeak": 111374,
+            "rendererPssKbPeak": 583010,
+            "rendererRssKbPeak": 631420
+          },
+          "memoryDuringRun": {
+            "samples": 24,
+            "packagePssKbPeak": 126658,
+            "rendererPssKbPeak": 583010,
+            "rendererRssKbPeak": 631420
+          }
+        },
+        {
+          "run": 2,
+          "modelFetchAndVerifyMs": 1309.8,
+          "modelFetchMs": 1244.8,
+          "modelVerifyMs": 65,
+          "workerInitializationMs": 4526.9,
+          "batchMs": 18308,
+          "firstResultMs": 1735.3,
+          "averageMsPerImage": 366.2,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1043,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 140.1,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111279,
+            "nativeHeapKb": 20531,
+            "dalvikPssKb": 4082
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111355,
+            "nativeHeapKb": 20301,
+            "dalvikPssKb": 4082
+          },
+          "closeMs": 20.2,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111321,
+            "nativeHeapKb": 20301,
+            "dalvikPssKb": 4082
+          },
+          "memoryDuringBatch": {
+            "samples": 18,
+            "packagePssKbPeak": 111261,
+            "rendererPssKbPeak": 520258,
+            "rendererRssKbPeak": 631352
+          },
+          "memoryDuringRun": {
+            "samples": 24,
+            "packagePssKbPeak": 112407,
+            "rendererPssKbPeak": 520258,
+            "rendererRssKbPeak": 631352
+          }
+        },
+        {
+          "run": 3,
+          "modelFetchAndVerifyMs": 1318,
+          "modelFetchMs": 1246.4,
+          "modelVerifyMs": 71.6,
+          "workerInitializationMs": 4860.8,
+          "batchMs": 18240.8,
+          "firstResultMs": 1702.7,
+          "averageMsPerImage": 364.8,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1054,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 116.5,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111546,
+            "nativeHeapKb": 20302,
+            "dalvikPssKb": 4178
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111203,
+            "nativeHeapKb": 20254,
+            "dalvikPssKb": 4082
+          },
+          "closeMs": 19.9,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111154,
+            "nativeHeapKb": 20254,
+            "dalvikPssKb": 4086
+          },
+          "memoryDuringBatch": {
+            "samples": 19,
+            "packagePssKbPeak": 111445,
+            "rendererPssKbPeak": 563212,
+            "rendererRssKbPeak": 583432
+          },
+          "memoryDuringRun": {
+            "samples": 25,
+            "packagePssKbPeak": 112361,
+            "rendererPssKbPeak": 563212,
+            "rendererRssKbPeak": 583432
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 3,
+          "min": 1216.3,
+          "median": 1309.8,
+          "mean": 1281.4,
+          "max": 1318
+        },
+        "modelFetchMs": {
+          "n": 3,
+          "min": 1152.1,
+          "median": 1244.8,
+          "mean": 1214.4,
+          "max": 1246.4
+        },
+        "modelVerifyMs": {
+          "n": 3,
+          "min": 64.2,
+          "median": 65,
+          "mean": 66.9,
+          "max": 71.6
+        },
+        "workerInitializationMs": {
+          "n": 3,
+          "min": 4526.9,
+          "median": 4539.1,
+          "mean": 4642.3,
+          "max": 4860.8
+        },
+        "closeMs": {
+          "n": 3,
+          "min": 19.9,
+          "median": 20.2,
+          "mean": 20.2,
+          "max": 20.6
+        },
+        "batchMs": {
+          "n": 3,
+          "min": 18240.8,
+          "median": 18259.6,
+          "mean": 18269.5,
+          "max": 18308
+        },
+        "firstResultMs": {
+          "n": 3,
+          "min": 1702.7,
+          "median": 1735.3,
+          "mean": 1766.8,
+          "max": 1862.5
+        },
+        "averageMsPerImage": {
+          "n": 3,
+          "min": 364.8,
+          "median": 365.2,
+          "mean": 365.4,
+          "max": 366.2
+        },
+        "frameIntervalP95Ms": {
+          "n": 3,
+          "min": 16.7,
+          "median": 16.7,
+          "mean": 16.7,
+          "max": 16.7
+        },
+        "frameIntervalMaxMs": {
+          "n": 3,
+          "min": 116.5,
+          "median": 140.1,
+          "mean": 140.7,
+          "max": 165.5
+        },
+        "detectionCount": {
+          "n": 3,
+          "min": 2,
+          "median": 2,
+          "mean": 2,
+          "max": 2
+        }
+      },
+      "cancellation": {
+        "errorName": "AbortError",
+        "generatedItems": 1,
+        "abortToRejectionMs": 0.9
+      }
+    }
+  ],
+  "comparisonS2VsTabA8": {
+    "modelFetchOnly": {
+      "measuredMeanMs": 1214.4,
+      "referenceMeanMs": 1205.9,
+      "ratio": 1
+    },
+    "modelVerifyOnly": {
+      "measuredMeanMs": 66.9,
+      "referenceMeanMs": null,
+      "ratio": null
+    },
+    "modelFetchAndVerify": {
+      "measuredMeanMs": 1281.4,
+      "referenceMeanMs": 1205.9,
+      "ratio": 1.1
+    },
+    "workerInitialization": {
+      "measuredMeanMs": 4642.3,
+      "referenceMeanMs": 4735,
+      "ratio": 1
+    },
+    "batch50": {
+      "measuredMeanMs": 18269.5,
+      "referenceMeanMs": 18331.7,
+      "ratio": 1
+    },
+    "firstResult": {
+      "measuredMeanMs": 1766.8,
+      "referenceMeanMs": 1987.2,
+      "ratio": 0.9
+    },
+    "peakPackagePssKb": {
+      "measured": 126658,
+      "reference": 131366,
+      "ratio": 1
+    }
+  }
+}

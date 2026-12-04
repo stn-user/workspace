@@ -53,6 +53,7 @@ import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } 
 import { OneDriveAuth } from "./onedrive-auth.js";
 import { OneDriveNativeAuth } from "./onedrive-native-auth.js";
 import { DropboxNativeAuth } from "./dropbox-native-auth.js";
+import { pruneExpiredFaceConsentReceipts } from "./face-consent-receipts.js";
 import { scanOneDrive } from "./onedrive-graph.js";
 import {
   canRefreshOneDriveCopy, compareOneDriveCopy, describeOneDriveChanges, mergeOneDriveDocumentUpdate,
@@ -63,6 +64,12 @@ import {
   canRefreshDropboxCopy, compareDropboxCopy, describeDropboxChanges, DropboxAuth, DropboxApiError,
   dropboxIdentity, mergeDropboxDocumentUpdate, readDropboxDocument, scanDropbox
 } from "./dropbox.js";
+
+try {
+  pruneExpiredFaceConsentReceipts();
+} catch (error) {
+  console.error("Impossible de supprimer les reçus de consentement facial expirés.", error);
+}
 
 const activeScanWorkers = new Map();
 let suspendPhotoThumbnailRendering = () => {};

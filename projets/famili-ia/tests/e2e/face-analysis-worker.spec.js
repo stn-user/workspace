@@ -51,8 +51,7 @@ test("50 éléments synthétiques sont analysés dans un Web Worker dédié", as
     faceId: "face-1",
     match: {
       status: "candidate",
-      profileId: "profile-a",
-      requiresHumanConfirmation: true
+      profileId: "profile-a"
     }
   });
   expect(output.results[49].result.faces).toEqual([]);

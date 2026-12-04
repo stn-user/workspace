@@ -251,8 +251,7 @@ test("50 images synthétiques passent par YuNet/SFace et l'annulation arrête le
   expect(output.positiveResult.finiteEmbeddingCount).toBe(2);
   expect(output.positiveResult.syntheticMatch).toEqual({
     status: "candidate",
-    profileId: "synthetic-reference",
-    requiresHumanConfirmation: true
+    profileId: "synthetic-reference"
   });
   expect(output.positiveResult.emptyReferenceMatch).toEqual({
     status: "unknown",

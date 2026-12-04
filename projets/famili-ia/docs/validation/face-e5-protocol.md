@@ -3,7 +3,7 @@
 **Statut : protocole de validation du produit, non équivalent aux bancs isolés.**
 Exécuter les tests avec des fixtures synthétiques jusqu'à ce que le traitement
 réel ait obtenu ses autorisations. Références : [registre des décisions](../architecture/face-decision-register.md)
-et [plan d'implémentation](../architecture/face-implementation-plan.md).
+et plan concret dans [DEVELOPPEMENT_PLAN.md](../../DEVELOPPEMENT_PLAN.md).
 
 ## Parcours intégré
 

@@ -312,8 +312,8 @@ constitue ni une AIPD, ni un avis juridique, ni une qualification du moteur, ni
 une autorisation de traiter des photos réelles.
 
 Le [registre versionné](./face-decision-register.md) est la référence des statuts ;
-le [plan d'implémentation](./face-implementation-plan.md) détaille les lots et
-leurs preuves. Les protocoles sont définis pour
+le plan d'implémentation concret est intégré dans
+[DEVELOPPEMENT_PLAN.md](../../DEVELOPPEMENT_PLAN.md). Les protocoles sont définis pour
 [E.4](../validation/face-e4-protocol.md),
 [E.5](../validation/face-e5-protocol.md) et
 [E.6](../compliance/E6/Rgpd/face-data-lifecycle.md).
@@ -327,9 +327,12 @@ leurs preuves. Les protocoles sont définis pour
   produit, pas une validation du fondement légal ; le parcours n'est pas implémenté.
 - YuNet + SFace et ONNX Runtime Web/WASM restent le premier candidat expérimental,
   pas un choix qualifié ou approuvé pour distribution.
-- Pas d'identification automatique : seuls les profils dont l'autorisation est
-  active sont candidats ; absence de correspondance ou ambiguïté = « inconnu » ;
-  une association persistante nécessite une confirmation humaine.
+- Les profils inscrits dont l'autorisation est active peuvent être associés
+  automatiquement aux photos si les critères E.4 sont satisfaits ; aucune
+  validation photo par photo n'est requise. L'utilisateur peut consulter,
+  corriger ou supprimer une association après coup. Non-correspondance et
+  ambiguïté restent sans attribution. Cette orientation produit est décidée,
+  mais non implémentée ni qualifiée.
 - Distinguer les embeddings de requête des gabarits de référence : les premiers
   restent dans le worker ; les seconds ne persistent que dans le coffre et ne sont
   fournis qu'au chemin de rapprochement autorisé. Aucun des deux ne va dans l'état
@@ -361,13 +364,14 @@ photo, rafale ou dérivation partagée entre ensembles). Figer modèle, prétrai
 et critères avant le test tenu à l'écart. Mesurer détection, FAR/FRR, identification
 1:N, abstention sur inconnus, conditions d'image et intervalles d'incertitude. Ne
 pas choisir un seuil à partir du test final. Si les critères échouent ou si
-l'échantillon ne permet pas de borner les faux rapprochements, ne pas afficher de
-nom et conserver les associations manuelles.
+l'échantillon ne permet pas de borner les faux rapprochements, ne pas activer les
+associations automatiques et conserver les annotations manuelles existantes.
 
 **Impacts :** juridiquement, seules des données dont l'usage est autorisé peuvent
 entrer dans la campagne ; sécurité, séparer les ensembles et ne pas exporter les
-embeddings ; UX, privilégier « inconnu » et la confirmation humaine plutôt qu'une
-réponse forcée. Un taux d'erreur acceptable, un minimum de couverture et les
+embeddings ; UX, privilégier l'abstention « inconnu » plutôt qu'une association
+forcée et rendre les associations corrigibles a posteriori, sans confirmation
+systématique photo par photo. Un taux d'erreur acceptable, un minimum de couverture et les
 conditions d'usage sont des décisions produit à prendre avant le protocole ; la
 pertinence des métriques, la taille statistique et la revue indépendante sont à
 valider avec un évaluateur compétent. Aucun seuil numérique n'est fixé ici faute
@@ -444,14 +448,18 @@ bancs existants restent exploratoires.
 pilote réel éventuel, limiter les photos à un ensemble curé de participants dont
 l'autorisation est documentée et exclure les photos comportant des tiers ou
 personnes non autorisées jusqu'à avis juridique. Ne pas supposer que l'accord de
-l'utilisateur vaut pour ces personnes. Maintenir « inconnu » sans rapprochement,
-et ne pas créer de gabarit ni d'association automatiquement.
+l'utilisateur vaut pour ces personnes. Maintenir l'absence d'attribution pour les
+visages non inscrits ou ambigus, et ne pas créer de gabarit pour un profil sans
+autorisation active. La décision produit FACE-015 autorise les associations
+automatiques uniquement pour les profils autorisés, après qualification E.4.
 
 L'écran par tâche devrait décrire finalité, sources, périmètre, données, traitement
 local, durée, annulation et retrait ; aucun contrôle précoché. Un reçu local
-minimal (version de notice, horodatage, portée et choix) est préférable à la
-conservation d'une signature ou de pièces d'identité ; son contenu et sa rétention
-restent à décider. Le statut individuel doit permettre le retrait, bloquer tout
+minimal (version de notice, horodatage, portée « indexation faciale locale » et
+acceptation/refus) est conservé au maximum 90 jours, puis supprimé
+automatiquement, conformément à FACE-016 ; aucune donnée biométrique ou de profil
+n'y figure. Ce reçu ne vaut pas validation juridique. Le statut individuel doit
+permettre le retrait, bloquer tout
 nouveau rapprochement et déclencher l'arrêt/purge définis ci-dessous. La situation
 des mineurs, le représentant légal, l'information de l'enfant et le traitement des
 visiteurs/tiers exigent une validation juridique avant données réelles.
@@ -605,7 +613,7 @@ flowchart TB
     MATCH["À construire<br/>comparaison 1:N avec profils inscrits<br/>non-match/ambigu = « inconnu »"]
     REVIEW["À construire<br/>revue humaine : confirmer, rejeter,<br/>inconnu, corriger, séparer, annuler"]
     EPHEMERAL["Résultats temporaires<br/>mémoire de l'opération"]
-    ANNOT["Après confirmation explicite<br/>association photo-personne saisie par l'utilisateur"]
+    ANNOT["Association automatique après qualification E.4<br/>consultation et correction a posteriori"]
     FACTS["Existant<br/>photoAnnotations / photoFacts"]
     INDEX["Existant<br/>document-index et recherche photo"]
     UI["Existant<br/>recherche Moments de vie / vues photo"]
@@ -673,7 +681,7 @@ estimateur d'âge.
 | Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, la lecture des octets est hors première tranche ; elle exige une revue distincte des portées et un accord explicite avant chaque indexation faciale, en plus de l'autorisation individuelle. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
 | Analyse | `face-onnx-engine.js` exécute les poids YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM ; les modèles et notices restent dans les fixtures de test. `face-onnx-analysis.worker.js` reçoit modèles et pixels par messages ; il n'est démarré que par ses E2E synthétiques, sans profil, sans persistance et sans renvoyer les embeddings. `face-analysis-task.js` accepte des sources asynchrones à total déclaré ; les lots E2E génèrent les pixels séquentiellement. Des mesures exploratoires existent sous Windows, AVD et Chrome sur Galaxy Tab A8 physique, mais aucune ne concerne l'APK ou le WebView de l'application. Aucun raccordement au décodeur photo ou appel applicatif ; le build de l'application réussit sans importer le client/worker ni distribuer les modèles ou ONNX Runtime. | Le worker reste à intégrer dans un parcours local annulable avec erreurs explicites, puis à mesurer (mémoire, démarrage, inférence, taille hors ligne) sur les plateformes visées avant toute donnée réelle. YuNet+SFace demeure un candidat ; seuils et qualité non qualifiés. |
-| Rapprochement | `photoAnnotations.personIds` représente des associations manuelles ; aucun détecteur, vecteur facial ou traitement des photos n'est intégré aux parcours de l'application. Le worker E2E utilise un embedding SFace sur une référence synthétique temporaire et vérifie les cas sans référence et ambigus ; les vecteurs ne quittent pas le worker. Les prototypes ne sont raccordés ni aux photos utilisateur ni aux fiches familiales. | Comparer les vecteurs temporaires aux seuls profils enrôlés ; non-match et ambiguïté restent « inconnu ». Une association photo-personne n'est enregistrée qu'après confirmation humaine. |
+| Rapprochement | `photoAnnotations.personIds` représente des associations manuelles ; aucun détecteur, vecteur facial ou traitement des photos n'est intégré aux parcours de l'application. Le worker E2E utilise un embedding SFace sur une référence synthétique temporaire et vérifie les cas sans référence et ambigus ; les vecteurs ne quittent pas le worker. Les prototypes ne sont raccordés ni aux photos utilisateur ni aux fiches familiales. | Comparer les vecteurs temporaires aux seuls profils inscrits dont l'autorisation est active ; non-match et ambiguïté restent sans attribution. Après qualification E.4, une association peut être automatique ; la consultation, la correction et la suppression sont accessibles après coup, sans validation de chaque photo. |
 | Persistance et suppression | Aucun coffre biométrique n'existe. `deleteDocument` supprime la fiche ; l'original utilisateur n'est pas supprimé par l'application. | Coffre biométrique local chiffré pour les seuls embeddings de référence, hors exports/synchronisation ; design de clés, accès, rétention, migration et purge requis. Supprimer gabarits au retrait/changement de référence et associations à la demande, sans supprimer les originaux. |
 | Recherche par âge | Recherche photo actuelle fondée sur métadonnées et annotations ; [Qwen](./assistant-evaluation.md) n'analyse pas les pixels. | Une requête comme « à deux ans » doit reposer sur dates de naissance et de prise de vue/annotations fiables, pas sur une estimation d'âge faciale. Qwen ne reçoit ni photo, ni recadrage, ni vecteur. |
 

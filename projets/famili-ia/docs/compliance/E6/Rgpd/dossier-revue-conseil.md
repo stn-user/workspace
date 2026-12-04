@@ -18,7 +18,7 @@ proposé, et non déduire sa licéité de son caractère familial ou local.
 | Pipeline facial | Le client/worker ONNX et le rapprochement restent isolés des parcours de l'application. Les tests emploient des fixtures synthétiques. Aucun coffre, enrôlement facial ou consentement facial par personne n'est présent. | Analyse locale déclenchée et annulable par l'utilisateur, après consentements distincts et validations préalables. |
 | Photos | Le Photo Picker Android actuel limite chaque appel à cinq images. OneDrive et Dropbox ne fournissent actuellement que des métadonnées photo au parcours d'indexation. Google Drive Web et Android utilisent des portées OAuth différentes ; Drive Android demande `drive.readonly`. Aucun de ces parcours n'est actuellement relié au worker facial. | Photos explicitement sélectionnées ou lues depuis une source autorisée, avec opt-in facial distinct par tâche/source ; plafond de 500 Mo par tâche, sans plafond produit fixe du nombre de photos. Toute évolution des scopes reste à décider et valider. |
 | Traitement | Aucun octet photo, visage, vecteur ou résultat facial n'est routé vers un service d'IA. Aucun gabarit facial n'est enregistré par l'application. | Octets traités sur l'appareil ; embeddings des visages analysés éphémères ; seules les références de profil pourraient avoir un gabarit persistant dans un coffre local chiffré. Le stockage éventuel des photos de référence et sa durée restent à décider. |
-| Résultat | Les associations photo-personne existantes sont manuelles ; elles ne résultent pas d'une reconnaissance faciale. | Visages non rapprochés ou ambigus « inconnus » ; toute association nominative requiert une confirmation humaine. Pas d'estimation d'âge à partir du visage. |
+| Résultat | Les associations photo-personne existantes sont manuelles ; elles ne résultent pas d'une reconnaissance faciale. | Décision produit FACE-015 : après qualification E.4, association automatique des profils autorisés, sans confirmation photo par photo ; non-rapprochement et ambiguïté restent sans attribution. Consultation, correction et suppression a posteriori. Pas d'estimation d'âge à partir du visage. |
 | Cycle de vie | Aucun consentement biométrique, coffre, rétention ou purge biométrique n'est implémenté. | Retrait du consentement, remplacement/suppression d'une référence et purge des dérivés à définir et tester, sans supprimer les originaux. |
 
 La vérification `aapt dump permissions` de l'APK Debug consignée dans le
@@ -57,8 +57,10 @@ document familial à une demande de revue ou à un test de conformité.
    l'appareil ; aucune source ni portée fournisseur n'est élargie implicitement.
 3. Le calcul facial et la comparaison aux seules références autorisées ont lieu
    localement. Les vecteurs des photos analysées restent temporaires.
-4. Les résultats ambigus ou sans correspondance restent inconnus. Une proposition
-   n'est enregistrée qu'après confirmation humaine.
+4. Les résultats ambigus ou sans correspondance restent inconnus. Après
+   qualification E.4, une association peut être enregistrée automatiquement pour
+   un profil autorisé ; l'utilisateur peut la consulter, la corriger ou la
+   supprimer ensuite. Cette orientation produit ne vaut pas validation juridique.
 5. Retrait, changement de référence ou fin de tâche déclenchent un nettoyage à
    définir et vérifier. Les originaux de l'utilisateur ne sont jamais supprimés
    par la purge applicative.

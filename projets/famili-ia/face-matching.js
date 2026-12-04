@@ -92,7 +92,6 @@ export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
   return {
     status: "candidate",
     profileId: best.profileId,
-    score: best.similarity,
-    requiresHumanConfirmation: true
+    score: best.similarity
   };
 }

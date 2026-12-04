@@ -3,18 +3,28 @@ import {
   suggestProfileMatch,
   validateFaceMatchThresholds
 } from "./face-matching.js";
+import { extractReferenceTemplate } from "./face-engine-bridge.js";
+import {
+  assertAnalysisResultSafe,
+  assertProtocolVersion,
+  assertReferenceTemplate,
+  withProtocolVersion
+} from "./face-worker-protocol.js";
 
 let engine = null;
 let matchingThresholds = null;
 let initializing = false;
 let analyzing = false;
 
+function post(message, transfer) {
+  self.postMessage(withProtocolVersion(message), transfer);
+}
+
 function serializeMatch(match) {
   if (match.status === "candidate") {
     return {
       status: match.status,
-      profileId: match.profileId,
-      requiresHumanConfirmation: true
+      profileId: match.profileId
     };
   }
   return {
@@ -29,6 +39,7 @@ function serializeMatch(match) {
 self.addEventListener("message", async ({ data }) => {
   const requestId = data?.requestId;
   try {
+    assertProtocolVersion(data);
     if (typeof requestId !== "string" || !requestId.trim()) {
       throw new TypeError("Chaque commande du worker doit avoir un identifiant de requête.");
     }
@@ -51,7 +62,26 @@ self.addEventListener("message", async ({ data }) => {
       } finally {
         initializing = false;
       }
-      self.postMessage({ type: "ready", requestId });
+      post({ type: "ready", requestId });
+      return;
+    }
+
+    if (data?.type === "enroll-reference") {
+      if (!engine) throw new Error("Le moteur facial n'est pas initialisé.");
+      if (initializing || analyzing) throw new Error("Le worker ne peut traiter qu'un élément à la fois.");
+      analyzing = true;
+      try {
+        // Le contrôle « exactement un visage » précède tout calcul d'embedding.
+        const template = await extractReferenceTemplate({
+          engine,
+          image: data.image,
+          signal: new AbortController().signal
+        });
+        assertReferenceTemplate(template);
+        post({ type: "reference-template", requestId, template });
+      } finally {
+        analyzing = false;
+      }
       return;
     }
 
@@ -69,7 +99,7 @@ self.addEventListener("message", async ({ data }) => {
       try {
         const signal = new AbortController().signal;
         const detectionPromise = engine.detectFaces(data.image, { signal });
-        self.postMessage({ type: "analysis-started", requestId, itemId: data.itemId });
+        post({ type: "analysis-started", requestId, itemId: data.itemId });
         const faces = await detectionPromise;
         const results = [];
         for (const face of faces) {
@@ -84,7 +114,8 @@ self.addEventListener("message", async ({ data }) => {
             ))
           });
         }
-        self.postMessage({
+        assertAnalysisResultSafe(results);
+        post({
           type: "result",
           requestId,
           itemId: data.itemId,
@@ -104,17 +135,18 @@ self.addEventListener("message", async ({ data }) => {
       engine = null;
       matchingThresholds = null;
       await currentEngine.dispose();
-      self.postMessage({ type: "closed", requestId });
+      post({ type: "closed", requestId });
       return;
     }
 
     throw new TypeError("Commande inconnue pour le worker facial.");
   } catch (error) {
-    self.postMessage({
+    post({
       type: "error",
       requestId,
       error: {
         name: typeof error?.name === "string" ? error.name : "Error",
+        code: typeof error?.code === "string" ? error.code : undefined,
         message: typeof error?.message === "string" ? error.message : "Erreur du worker facial."
       }
     });

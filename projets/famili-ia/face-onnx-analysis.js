@@ -1,4 +1,10 @@
 import { validateFaceMatchThresholds } from "./face-matching.js";
+import {
+  assertAnalysisResultSafe,
+  assertProtocolVersion,
+  assertReferenceTemplate,
+  withProtocolVersion
+} from "./face-worker-protocol.js";
 
 const INITIALIZE_REQUEST_ID = "initialize-1";
 
@@ -11,6 +17,7 @@ function createWorkerError(details) {
     typeof details?.message === "string" ? details.message : "Erreur du worker facial."
   );
   error.name = typeof details?.name === "string" ? details.name : "Error";
+  if (typeof details?.code === "string") error.code = details.code;
   return error;
 }
 
@@ -99,6 +106,12 @@ export function createYuNetSFaceAnalyzer(options = {}) {
       terminate(new Error("Réponse invalide du worker facial."));
       return;
     }
+    try {
+      assertProtocolVersion(data);
+    } catch (error) {
+      terminate(error);
+      return;
+    }
 
     if (data.requestId === INITIALIZE_REQUEST_ID) {
       if (data.type === "ready" && readyState === "pending") {
@@ -149,9 +162,25 @@ export function createYuNetSFaceAnalyzer(options = {}) {
       settleRequest(activeRequest, createWorkerError(data.error));
       return;
     }
-    if (data.type !== "result" || data.itemId !== activeRequest.itemId
+    if (data.type === "reference-template" && activeRequest.kind === "enroll-reference") {
+      try {
+        assertReferenceTemplate(data.template);
+      } catch (error) {
+        terminate(error);
+        return;
+      }
+      settleRequest(activeRequest, null, { template: data.template });
+      return;
+    }
+    if (activeRequest.kind !== "analyze" || data.type !== "result" || data.itemId !== activeRequest.itemId
       || !Array.isArray(data.faces)) {
       terminate(new Error("Résultat invalide du worker facial."));
+      return;
+    }
+    try {
+      assertAnalysisResultSafe(data.faces);
+    } catch (error) {
+      terminate(error);
       return;
     }
     settleRequest(activeRequest, null, { itemId: data.itemId, faces: data.faces });
@@ -160,13 +189,20 @@ export function createYuNetSFaceAnalyzer(options = {}) {
   function postAnalysis(request, item) {
     if (activeRequest !== request || closed) return;
     try {
-      worker.postMessage({
-        type: "analyze",
-        requestId: request.requestId,
-        itemId: item.id,
-        image: item.image,
-        profiles: item.profiles
-      }, [item.image.data.buffer]);
+      worker.postMessage(withProtocolVersion(request.kind === "enroll-reference"
+        ? {
+          type: "enroll-reference",
+          requestId: request.requestId,
+          itemId: item.id,
+          image: item.image
+        }
+        : {
+          type: "analyze",
+          requestId: request.requestId,
+          itemId: item.id,
+          image: item.image,
+          profiles: item.profiles
+        }), [item.image.data.buffer]);
     } catch (error) {
       settleRequest(request, error);
     }
@@ -181,7 +217,7 @@ export function createYuNetSFaceAnalyzer(options = {}) {
   });
 
   try {
-    worker.postMessage({
+    worker.postMessage(withProtocolVersion({
       type: "initialize",
       requestId: INITIALIZE_REQUEST_ID,
       yunetModel,
@@ -192,54 +228,65 @@ export function createYuNetSFaceAnalyzer(options = {}) {
         minimumSimilarity: matchingThresholds.minimumSimilarity,
         minimumMargin: matchingThresholds.minimumMargin
       }
-    }, [yunetModel, sfaceModel]);
+    }), [yunetModel, sfaceModel]);
   } catch (error) {
     terminate(error);
     throw error;
   }
 
+  function submit(kind, item, { signal, onAnalysisStarted } = {}) {
+    if (closed || closing) throw new Error("Le worker facial est fermé ou en cours de fermeture.");
+    if (activeRequest) throw new Error("Le worker ne peut traiter qu'un élément à la fois.");
+    validateSignal(signal);
+    if (onAnalysisStarted !== undefined && typeof onAnalysisStarted !== "function") {
+      throw new TypeError("Le suivi du démarrage d'analyse doit être une fonction.");
+    }
+    if (!item || typeof item !== "object" || typeof item.id !== "string" || !item.id.trim()) {
+      throw new TypeError("L'élément à analyser doit avoir un identifiant.");
+    }
+    if (kind === "analyze" && !Array.isArray(item.profiles)) {
+      throw new TypeError("Les profils de référence doivent être fournis pour cette analyse.");
+    }
+    validateImage(item.image);
+    if (signal.aborted) throw createAbortError();
+
+    return new Promise((resolve, reject) => {
+      const request = {
+        kind,
+        requestId: `${kind === "analyze" ? "analysis" : "reference"}-${nextRequestId++}`,
+        itemId: item.id,
+        signal,
+        onAnalysisStarted,
+        resolve,
+        reject,
+        onAbort: null
+      };
+      request.onAbort = () => {
+        if (activeRequest !== request) return;
+        terminate(createAbortError());
+      };
+      activeRequest = request;
+      signal.addEventListener("abort", request.onAbort, { once: true });
+
+      if (readyState === "ready") {
+        postAnalysis(request, item);
+      } else {
+        ready.then(() => postAnalysis(request, item), error => settleRequest(request, error));
+      }
+    });
+  }
+
   return {
     ready,
 
-    analyzeItem(item, { signal, onAnalysisStarted } = {}) {
-      if (closed || closing) throw new Error("Le worker facial est fermé ou en cours de fermeture.");
-      if (activeRequest) throw new Error("Le worker ne peut traiter qu'un élément à la fois.");
-      validateSignal(signal);
-      if (onAnalysisStarted !== undefined && typeof onAnalysisStarted !== "function") {
-        throw new TypeError("Le suivi du démarrage d'analyse doit être une fonction.");
-      }
-      if (!item || typeof item !== "object" || typeof item.id !== "string" || !item.id.trim()) {
-        throw new TypeError("L'élément à analyser doit avoir un identifiant.");
-      }
-      if (!Array.isArray(item.profiles)) {
-        throw new TypeError("Les profils de référence doivent être fournis pour cette analyse.");
-      }
-      validateImage(item.image);
-      if (signal.aborted) throw createAbortError();
+    analyzeItem(item, options = {}) {
+      return submit("analyze", item, options);
+    },
 
-      return new Promise((resolve, reject) => {
-        const request = {
-          requestId: `analysis-${nextRequestId++}`,
-          itemId: item.id,
-          signal,
-          onAnalysisStarted,
-          resolve,
-          reject,
-          onAbort: null
-        };
-        request.onAbort = () => {
-          if (activeRequest !== request) return;
-          terminate(createAbortError());
-        };
-        activeRequest = request;
-        signal.addEventListener("abort", request.onAbort, { once: true });
-
-        if (readyState === "ready") {
-          postAnalysis(request, item);
-        } else {
-          ready.then(() => postAnalysis(request, item), error => settleRequest(request, error));
-        }
-      });
+    // Photo de référence : renvoie le gabarit seulement si exactement un visage est détecté.
+    async extractReferenceTemplate(item, options = {}) {
+      const { template } = await submit("enroll-reference", item, options);
+      return template;
     },
 
     close() {
@@ -258,7 +305,7 @@ export function createYuNetSFaceAnalyzer(options = {}) {
         const requestId = `close-${nextRequestId++}`;
         closeRequest = { requestId, resolve, reject };
         try {
-          worker.postMessage({ type: "close", requestId });
+          worker.postMessage(withProtocolVersion({ type: "close", requestId }));
         } catch (error) {
           terminate(error);
         }

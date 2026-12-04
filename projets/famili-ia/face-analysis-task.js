@@ -30,7 +30,16 @@ function validateItems(items) {
   return seenIds;
 }
 
-function createAbortAwareIterable(items, signal) {
+function throwIfCancelled(shouldCancel) {
+  if (shouldCancel()) {
+    const error = new Error("Analyse photo arrêtée.");
+    error.name = "AbortError";
+    error.code = "cancelled";
+    throw error;
+  }
+}
+
+function createAbortAwareIterable(items, signal, shouldCancel) {
   const iterator = typeof items[Symbol.asyncIterator] === "function"
     ? items[Symbol.asyncIterator]()
     : items[Symbol.iterator]();
@@ -52,6 +61,7 @@ function createAbortAwareIterable(items, signal) {
     async next() {
       try {
         throwIfAborted(signal);
+        throwIfCancelled(shouldCancel);
         const result = await iterator.next();
         if (result?.done) closed = true;
         return result;
@@ -71,7 +81,15 @@ function createAbortAwareIterable(items, signal) {
 }
 
 export async function runFaceAnalysisTask(options = {}) {
-  const { items, totalItems, analyzeItem, signal, onResult, onProgress = () => {} } = options;
+  const {
+    items,
+    totalItems,
+    analyzeItem,
+    signal,
+    onResult,
+    onProgress = () => {},
+    shouldCancel = () => false
+  } = options;
   const seenIds = validateItems(items);
   if (typeof analyzeItem !== "function") {
     throw new TypeError("Un analyseur local doit être fourni.");
@@ -85,6 +103,9 @@ export async function runFaceAnalysisTask(options = {}) {
   if (typeof onProgress !== "function") {
     throw new TypeError("Le suivi de progression doit être une fonction.");
   }
+  if (typeof shouldCancel !== "function") {
+    throw new TypeError("Le contrôle d'annulation doit être une fonction.");
+  }
 
   const isArray = Array.isArray(items);
   const total = isArray ? items.length : totalItems;
@@ -95,11 +116,12 @@ export async function runFaceAnalysisTask(options = {}) {
     throw new TypeError("Une source itérable doit déclarer son nombre total d'éléments.");
   }
 
-  const source = isArray ? items : createAbortAwareIterable(items, signal);
+  const source = isArray ? items : createAbortAwareIterable(items, signal, shouldCancel);
   let completed = 0;
   let itemIndex = 0;
   onProgress({ total, completed, currentItemId: null });
   throwIfAborted(signal);
+  throwIfCancelled(shouldCancel);
 
   for await (const item of source) {
     if (!isArray) {
@@ -115,8 +137,10 @@ export async function runFaceAnalysisTask(options = {}) {
       throw new RangeError("La source a fourni plus d'éléments que le total déclaré.");
     }
     throwIfAborted(signal);
+    throwIfCancelled(shouldCancel);
     const result = await analyzeItem(item, { signal });
     throwIfAborted(signal);
+    throwIfCancelled(shouldCancel);
     onResult({ itemId: item.id, result });
     completed += 1;
     itemIndex += 1;

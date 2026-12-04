@@ -14,7 +14,7 @@ Famili-IA est une application de gestion de documents familiaux et d'équipement
 - **Navigation :** Utilisez toujours `showView(name, options)` pour les transitions de vue afin de gérer l'historique et les paramètres.
 - **État :** Lecture/Écriture des données familiales via les fonctions de `state.js`.
 - **Documentation :** Toute modification majeure (architecture, interactions entre composants, changements critiques dans `styles.css`) **DOIT** s'accompagner d'une mise à jour de la documentation correspondante dans le dossier `/docs/`.
-- **Reconnaissance faciale :** Pour toute tâche faciale dans Famili-IA, utiliser le [skill d'implémentation](../../.github/skills/famili-ia-face-implementation/SKILL.md), lire le [registre des décisions](docs/architecture/face-decision-register.md) et suivre le [plan d'implémentation](docs/architecture/face-implementation-plan.md). Les skills guident le travail ; ils ne remplacent ni les tests ni les validations E.4/E.5/E.6.
+- **Reconnaissance faciale :** Pour toute tâche faciale dans Famili-IA, utiliser le [skill d'implémentation](../../.github/skills/famili-ia-face-implementation/SKILL.md), lire le [registre des décisions](docs/architecture/face-decision-register.md) et le plan concret E.3–E.6 dans [DEVELOPPEMENT_PLAN.md](DEVELOPPEMENT_PLAN.md). Les skills guident le travail ; ils ne remplacent ni les tests ni les validations E.4/E.5/E.6.
 
 ## 🎨 Charte Graphique & UI/UX (Anti-Régression)
 Pour maintenir la cohérence visuelle, suivez ces règles basées sur les maquettes officielles :

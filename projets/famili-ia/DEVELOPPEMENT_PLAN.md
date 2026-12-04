@@ -329,7 +329,7 @@ La capture des connexions par `adb shell ss` a échoué avec `Cannot open netlin
 - [x] **E.1 — Préparer le banc d'essai local :** matériel relevé : AMD Ryzen 7 260, 31,3 Go de RAM, NVIDIA GeForce RTX 5070 Laptop GPU (8 151 Mio de VRAM), environ 800,9 Go libres sur C:. Protocole local établi : modèles conversationnels Q4_K_M, contexte 4 096 et un modèle chargé à la fois ; PDF synthétiques numériques/scannés/mixtes ; corpus facial explicitement autorisé (27 JPG, 2 MOV exclus), YuNet à seuil 0,9 et dimension maximale 640 px. Aucune donnée personnelle n'a été transmise à un service distant. Les méthodes et limites de mesure sont consignées ci-dessous.
 - [x] **E.2 — Valider l’extraction locale des PDF sur le périmètre fonctionnel :** confirmer l’import, l’extraction locale et la recherche sur des PDF textuels et scannés, sans transfert externe. Validation : les 5 PDF fournis (10 pages) sont retrouvés par recherche ; sur le scan de 6 pages, 6 segments OCR et les pages 1 à 6 dans l’ordre ; aucune erreur ni aucun avertissement visible. Tesseract.js 6.0.1 avec `tessdata_best` est validé comme candidat fonctionnel Web local pour ces échantillons, pas comme choix de production. La fidélité contre une transcription, les mises en page complexes, la mémoire totale, la comparaison d’autres moteurs, Android et les scans via les connecteurs cloud restent explicitement hors périmètre et non mesurés. Les erreurs de caractères observées sont consignées comme limite.
 - [x] **E.3 — Comparer les modèles conversationnels :** comparaison locale des modèles Q4_K_M sur les mêmes scénarios synthétiques, avec contexte de 4 096, température 0 et seed 42. Taille installée, chargement, premier jeton, débit, contrôles de français/contexte, appels d’outils simulés et mémoire sont mesurés ci-dessous. Le résultat est limité à ce jeu de test ; il ne qualifie pas globalement la qualité du français et n’autorise pas une intégration. Le modèle actuel de Famili-IA reste inchangé jusqu’à une décision ultérieure.
-- [ ] **E.4 — Évaluer le rapprochement avec des profils inscrits :** reprendre YuNet + SFace comme premier candidat sur un corpus local autorisé comprenant références d'inscription, photos d'évaluation distinctes et visages inconnus. Mesurer détection, faux rapprochements/rejets, identification 1:N, abstention, conditions, temps et mémoire ; garder une validation humaine et un moteur interchangeable. Un autre moteur ne sera retenu qu'après critères d'échec définis et vérification de sa licence commerciale exacte. Appliquer le [protocole E.4](./docs/validation/face-e4-protocol.md).
+- [ ] **E.4 — Évaluer le rapprochement avec des profils inscrits :** reprendre YuNet + SFace comme premier candidat sur un corpus local autorisé comprenant références d'inscription, photos d'évaluation distinctes et visages inconnus. Mesurer détection, faux rapprochements/rejets, identification 1:N, abstention, conditions, temps et mémoire ; faire relire les résultats, sans exiger une confirmation utilisateur photo par photo. Les associations automatiques restent bloquées jusqu'à qualification et seuils approuvés. Un autre moteur ne sera retenu qu'après critères d'échec définis et vérification de sa licence commerciale exacte. Appliquer le [protocole E.4](./docs/validation/face-e4-protocol.md).
 - [ ] **E.5 — Tester les moteurs ensemble et les sources :** vérifier l'inférence faciale locale avec les moteurs documentaires sans transfert vers un service d'IA. Appliquer le [protocole E.5](./docs/validation/face-e5-protocol.md) au parcours intégré ; la lecture photo cloud est une extension distincte, après revue des accès et accord explicite avant chaque indexation, en plus de l'autorisation individuelle. Ne pas confondre téléchargement depuis la source et traitement cloud.
 - [ ] **E.6 — Décider avant toute donnée réelle ou intégration :** documenter les licences et la provenance des outils, modèles et poids ; cadrer consentement distinct par personne, mineurs, inconnus/tiers, AIPD, accès cloud, coffre biométrique chiffré, protection des clés, conservation, export et suppression. **Cadrage utilisateur confirmé :** application commerciale grand public destinée à la France/UE, Windows et Android d'entrée de gamme (4 Go) ; les seuils de ressources restent des candidats adaptables. Les obligations légales et le coût complet de stockage restent à établir avant toute donnée réelle. Voir le [registre des décisions](./docs/architecture/face-decision-register.md) et le [protocole E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
 
@@ -337,17 +337,276 @@ La capture des connexions par `adb shell ss` a échoué avec `Cannot open netlin
 
 **Schéma d'intégration cible demandé :** voir [Reconnaissance faciale — architecture cible proposée](./docs/architecture/reconnaissance-faciale-cible.md). Ce document distingue les capacités déjà présentes des composants à construire et des choix encore ouverts ; il ne clôt pas E.4, E.5 ou E.6.
 
-**Références d'exécution :** le [registre versionné des décisions](./docs/architecture/face-decision-register.md) distingue les décisions confirmées des candidats et validations à obtenir ; le [plan d'implémentation](./docs/architecture/face-implementation-plan.md) détaille les dix lots, leurs dépendances et critères. Les protocoles E.4/E.5/E.6 sont liés aux tests pertinents depuis ces documents. Le [skill d'implémentation](../../.github/skills/famili-ia-face-implementation/SKILL.md) s'applique uniquement aux travaux faciaux de Famili-IA.
+**Références d'exécution :** le [registre versionné des décisions](./docs/architecture/face-decision-register.md) distingue les décisions confirmées des candidats et validations à obtenir ; le plan d'implémentation complet figure ci-dessous. Les protocoles E.4/E.5/E.6 sont liés aux tests pertinents. Le [skill d'implémentation](../../.github/skills/famili-ia-face-implementation/SKILL.md) s'applique uniquement aux travaux faciaux de Famili-IA.
 
-#### Plan d'intégration produit — E.3 à E.6
+#### Plan d'implémentation concret — v1.0 (4 décembre 2026)
 
-Ce plan transforme les résultats des essais en lots applicatifs ; les mesures de
-banc ne valent ni qualification biométrique ni validation de conformité. YuNet
-2023mar + SFace 2021dec est le candidat retenu pour la suite, EdgeFace reste écarté.
-Le détail des composants et parcours cibles est décrit dans
-[l'architecture faciale](./docs/architecture/reconnaissance-faciale-cible.md).
-Le plan d'exécution des lots et le statut des choix sont maintenus dans les
-références d'exécution ci-dessus ; les présentes cases restent la source de statut
+Ce plan est l'ordre de travail concret ; il ne constitue ni une autorisation de
+traiter des photos réelles, ni une qualification du moteur, ni une validation
+juridique. Le statut des décisions est défini dans le
+[registre versionné](./docs/architecture/face-decision-register.md). Les prototypes
+et tests des lots de développement utilisent uniquement des données synthétiques.
+Cocher une étape seulement après réalisation et preuve ; aucune étape ci-dessous
+n'est considérée comme terminée par la création de ce plan.
+
+##### Lot 1 — Gestion des consentements
+
+1. **Objectif :** imposer l'accord explicite de l'utilisateur avant chaque indexation, indépendamment de l'autorisation de chaque personne inscrite.
+2. **Fonctionnalités :** dialogue d'information, refus par défaut, accord par tâche, annulation coopérative et reçu minimal local (version, horodatage, portée, acceptation/refus), supprimé à 90 jours.
+3. **À créer :** `face-consent.js`, `tests/face-consent.test.js`, `tests/e2e/face-consent.spec.js`.
+4. **À modifier :** `app.js`, `index.html`, `styles.css`.
+5. **Composants :** service de consentement, dialogue accessible et garde de démarrage de tâche ; aucune donnée biométrique dans l'état général.
+6. **Dépendances :** tests synthétiques autonomes ; préalable aux lots 2, 5 et 7.
+7. **Risques :** confondre accord de l'utilisateur et autorisation individuelle ; journaliser trop d'informations ; réutiliser un accord périmé.
+8. **Critères :** nouvel accord à chaque indexation ; refus/absence = aucun accès aux fichiers ; aucune valeur sensible en log.
+9. **Complexité :** Moyenne.
+
+- [x] Décider le contenu/version du reçu et l'information avec les responsables concernés. *Décision produit confirmée le 4 décembre 2026 : reçu local limité à la version de notice, l'horodatage, la portée « indexation faciale locale » et la décision (acceptation/refus), supprimé au plus tard après 90 jours ; dialogue utilisateur non spécialiste. Voir FACE-016. Cette décision n'est pas une validation juridique.*
+- [x] Implémenter l'écran et la garde de démarrage, sans persistance biométrique. *`face-consent.js` (accord en mémoire par tâche, reçu local expirant, `runConsentedFaceAnalysisTask`, annulation coopérative et état `cancelled`), dialogue `#face-consent-dialog` et panneau d'état/annulation `#face-task-panel` (`face-task-panel.js`, masqué par défaut) dans `index.html`. Limites : aucun parcours de l'application ne lance encore d'indexation faciale, donc dialogue et panneau ne sont affichés que par les tests synthétiques et ne sont pas raccordés dans `app.js` ; le moteur réel et son nettoyage restent à intégrer (lot 5). L'expiration est purgée pendant l'exécution ou au démarrage suivant, pas pendant que l'application est fermée.*
+- [x] Exécuter les tests de refus, nouvel accord, annulation et absence de données sensibles dans les logs. *`node --test tests/face-consent.test.js tests/face-analysis-task.test.js` (17 tests) et `npx playwright test tests/e2e/face-consent.spec.js` (4 tests, dont l'annulation par bouton visible), données synthétiques uniquement ; ne constitue pas une validation juridique.*
+
+##### Lot 2 — Profils et photos de référence
+
+1. **Objectif :** associer une ou plusieurs références à un profil dont l'autorisation individuelle est active.
+2. **Fonctionnalités :** sélection volontaire, aperçu, retrait d'une référence et statut d'autorisation séparé.
+3. **À créer :** `face-profile-references.js`, `face-enrollment.js`, `tests/face-enrollment.test.js`.
+4. **À modifier :** `app.js`, `state.js` (métadonnées non biométriques uniquement) et la vue profil/famille existante.
+5. **Composants :** adaptateur de sélection, traitement éphémère de la référence et liaison avec le coffre. Hypothèse provisoire : ne pas copier l'original ; conserver uniquement le gabarit chiffré.
+6. **Dépendances :** lot 1 ; écriture persistante dépend des lots 3 et 4.
+7. **Risques :** utiliser une référence après retrait ; conserver la photo source par inadvertance ; exposer un vecteur dans l'état applicatif.
+8. **Critères :** profil non autorisé jamais candidat ; annulation avant coffre sans écriture ; aucun original ni embedding dans `state.js`.
+9. **Complexité :** Forte.
+
+- [x] Définir les métadonnées de profil non biométriques et le parcours de retrait d'une référence. *Décisions FACE-018/019 : `faceAuthorization = { status, noticeVersion, timestamp }` par profil, jusqu'au retrait explicite ; `setFaceAuthorization` dans `state.js`, `withdrawAuthorization`/`removeReference` dans `face-enrollment.js`. Limites : aucune interface utilisateur n'expose encore l'autorisation ni le retrait ; la purge des associations existantes relève du lot 7 ; la suppression d'un membre ne supprime pas encore ses références du coffre (lot 7).*
+- [ ] Implémenter sélection, aperçu et enrôlement derrière les interfaces des lots 1, 3 et 4. *Partiel : `face-enrollment.js` (validation de la photo JPEG/PNG ≤ 20 Mio, calcul éphémère, écriture uniquement vers une interface de coffre) est testé avec un coffre fictif. Non réalisé : aperçu et sélection dans l'interface, coffre réel (lot 3), extraction par le worker (lot 4) ; l'enrôlement n'utilise pas la garde du lot 1, qui concerne l'indexation. Rien n'est branché dans `app.js`.*
+- [x] Tester refus, annulation et séparation stricte entre état familial et gabarits. *`node --test tests/face-enrollment.test.js` (6 tests) et `npx playwright test tests/e2e/face-profile-state.spec.js` (état IndexedDB limité aux métadonnées) ; données synthétiques uniquement.*
+
+##### Lot 3 — Coffre biométrique local
+
+1. **Objectif :** isoler les gabarits de référence dans un stockage local protégé, distinct du stockage applicatif ordinaire.
+2. **Fonctionnalités :** schéma versionné, séparation par profil, lecture/écriture contrôlées, migration, révocation et erreurs explicites.
+3. **À créer :** `face-vault.js`, `face-vault-schema.js`, tests du coffre ; fournisseur natif Android uniquement après décision.
+4. **À modifier :** pont Capacitor/Android si nécessaire ; pas de clé dans Web Storage, préférences ou logs.
+5. **Composants :** interface de coffre, fournisseur de clé par plateforme et faux adaptateur de tests. La persistance réelle Web/Windows reste désactivée sans fournisseur approuvé.
+6. **Dépendances :** décisions de plateforme/récupération et revue sécurité ; l'interface fictive peut précéder les lots 2 et 4.
+7. **Risques :** perte/compromission de clé, migration partielle, fausse promesse d'effacement physique.
+8. **Critères :** tests synthétiques de séparation, intégrité, erreurs, migration et purge ; fournisseur réel approuvé par plateforme avant données réelles.
+9. **Complexité :** Forte.
+
+- [ ] Arbitrer plateformes, fournisseur de clé, récupération et format avant toute persistance réelle. *Non fait : FACE-012 reste « à décider » ; le gabarit logique `{ engine, values }` est provisoire.*
+- [x] Implémenter l'interface et l'adaptateur fictif ; ne réaliser le fournisseur réel qu'après revue sécurité. *`face-vault.js` (coffre injecté par adaptateur de stockage atomique et fournisseur de scellement, instantanés versionnés, séparation par profil, lecture limitée aux profils autorisés, échec fermé) et `face-vault-schema.js` ; coffre par défaut `createDisabledFaceVault` : écriture refusée (`disabled`), retraits sans effet. Adaptateur mémoire et « sealer » de test dans `tests/helpers/fake-face-vault.js`. Aucun fournisseur de clé, chiffrement ni stockage persistant réel n'existe ; le coffre n'est importé par aucun parcours de l'application ni par le build.*
+- [x] Vérifier séparation, intégrité, migration interrompue, retrait et absence de clé en clair. *`node --test tests/face-vault.test.js` (11 tests) : séparation et lecture limitée aux profils autorisés, entrée altérée/déplacée/mauvaise clé = échec fermé, panne d'écriture sans modification, retrait idempotent, migration interrompue puis reprise, version inconnue, aucune clé ni gabarit dans l'instantané. Limite : le « sealer » de test (XOR + HMAC) n'est pas un chiffrement approuvé ; ces tests valident le contrat, pas la sécurité cryptographique ni la protection des clés.*
+
+##### Lot 4 — Intégration du worker YuNet/SFace
+
+1. **Objectif :** rendre le worker existant utilisable par un contrôleur de tâche sans exposer les embeddings des photos analysées.
+2. **Fonctionnalités :** protocole de messages versionné, chargement, séquençage, erreurs, annulation et libération des buffers.
+3. **À créer :** manifeste/chargeur de modèles et tests de contrat.
+4. **À modifier :** `face-onnx-analysis.js`, `face-onnx-analysis.worker.js`, `face-onnx-engine.js` et, si nécessaire, `face-analysis-task.js`.
+5. **Composants :** client worker, liaison d'inférence/rapprochement, vérification des artefacts ; seuls statuts/propositions sortent du worker.
+6. **Dépendances :** tests synthétiques autonomes ; intégration des profils dépend des lots 2 et 3.
+7. **Risques :** inclure les modèles au build avant revue de distribution ; résultats tardifs après annulation ; inférence déjà lancée non interrompue.
+8. **Critères :** E2E synthétiques sur résultats, absence d'embedding en sortie, erreurs, annulation et zéro appel réseau.
+9. **Complexité :** Moyenne.
+
+- [x] Raccorder le client/worker au contrat interne sans importer le worker dans les parcours Qwen. *Protocole versionné (`face-worker-protocol.js`, version 1 vérifiée dans les deux sens), commande `enroll-reference` dans le worker et `extractReferenceTemplate` dans `face-onnx-analysis.js`, liaison `face-engine-bridge.js` (extraction avec contrôle « exactement un visage », profils issus du coffre filtrés par autorisation active). Aucun import dans les parcours Qwen ni dans `app.js`. Limites : le décodage JPEG/PNG vers pixels RGBA est injecté (`decodeImage`, lot 5) ; la sortie `requiresHumanConfirmation: true` de l'analyse (héritée avant FACE-015) n'est pas encore révisée (lot 6).*
+- [x] Garder poids et runtime hors du build produit jusqu'au feu vert de distribution. *`face-model-manifest.js` ne contient que les empreintes SHA-256 et tailles ; `loadVerifiedFaceModels` refuse tout artefact différent. `npm run build` : aucun module facial, poids ni runtime ONNX dans `dist/` (recherche des marqueurs du worker et du protocole).*
+- [x] Exécuter les E2E synthétiques d'erreur, annulation, résultat « inconnu » et absence d'embedding en sortie. *`tests/e2e/face-reference-worker.spec.js` (2 tests) en plus des E2E faciaux existants (10/10 réussis avec les autres suites faciales) ; aucun appel réseau externe. Limites : les images sont des motifs synthétiques, pas de vrais visages ; l'annulation en cours d'inférence continue de terminer le worker (comportement existant), la garde du lot 1 laisse l'analyse finir ; mesure sur appareil non faite.*
+
+##### Lot 5 — Pipeline d'indexation locale
+
+1. **Objectif :** orchestrer source locale, consentement, décodage, worker et fin de tâche.
+2. **Fonctionnalités :** sélections successives, progression, limites de tâche, annulation, erreurs par fichier et nettoyage.
+3. **À créer :** `face-indexing-controller.js`, `face-photo-source.js`, tests du contrôleur.
+4. **À modifier :** `app.js`, `native-photo-picker.js`, `index.html`, `styles.css`.
+5. **Composants :** machine d'états, décodeur borné, source asynchrone, file séquentielle et adaptation du worker. Première tranche : fichiers explicitement sélectionnés localement.
+6. **Dépendances :** interfaces des lots 1–4 ; lot 3 requis pour utiliser les références persistantes.
+7. **Risques :** pression mémoire au décodage, travail tardif après navigation, activation implicite de sources distantes.
+8. **Critères :** flux synthétique séquentiel ; arrêt avant l'élément suivant ; ressources libérées ; aucun accès réseau ni Qwen.
+9. **Complexité :** Forte.
+
+- [x] Implémenter la sélection locale successive et la machine d'états de tâche. *`face-photo-source.js` (descripteurs `{ id, size, type, read() }`, sélections cumulées, plafond de 500 Mo par tâche, plus de cinq photos acceptées, refus individuels par code sans nom ni contenu) et `face-indexing-controller.js` (états `selecting`, `awaiting-consent`, `running`, `completed`, `cancelled`, `refused`, `failed`, un contrôleur par tâche). Aucun fichier n'est lu avant l'accord. Limites : première tranche limitée à des fichiers fournis sous forme de descripteurs (`describeFiles` pour des `File` du navigateur) ; le sélecteur natif Android reste inchangé : il lit les octets immédiatement (`fetch`) et ne doit pas alimenter cette tâche avant d'avoir une variante paresseuse (reporté) ; rien n'est branché dans `app.js`, `index.html` ni `styles.css`.*
+- [x] Ajouter décodage borné, progression, annulation et nettoyage sur succès/erreur. *`face-image-decoder.js` : dimensions lues dans l'en-tête PNG/JPEG, refus avant décodage au-delà de 50 millions de pixels, réduction du bord le plus long à 2 048 px, fermeture du bitmap, pixels RGBA transférables. Bornes provisoires non mesurées sur appareil (FACE-023). Progression via le runner ; annulation selon FACE-017 ; `dispose()` et libération de la source sur succès, refus, annulation et erreur ; un échec de libération est exposé (`cleanupError`) sans masquer le résultat. Une erreur de lecture ou de décodage ignore la photo (statut `skipped` avec un code) ; une panne de l'analyseur fait échouer la tâche.*
+- [x] Tester une tâche synthétique sans réseau, sans Qwen et sans génération de l'élément suivant après annulation. *`node --test tests/face-indexing-controller.test.js` (17 tests) et `npx playwright test tests/e2e/face-indexing-pipeline.spec.js` (3 tests : 8 photos PNG synthétiques en deux sélections avec décodeur et worker ONNX réels, refus, annulation depuis le panneau) ; aucune requête externe. Limites : images synthétiques ; pas de mesure mémoire ni appareil réel ; E.5 reste ouverte.*
+
+##### Lot 6 — Consultation, correction et ambiguïtés
+
+1. **Objectif :** rendre consultables et corrigibles les associations établies automatiquement après qualification E.4.
+2. **Fonctionnalités :** consulter, corriger ou supprimer une association ; traiter les non-correspondances et ambiguïtés comme inconnues.
+3. **À créer :** `face-match-review.js`, `tests/face-match-review.test.js`, `tests/e2e/face-match-review.spec.js`.
+4. **À modifier :** `app.js`, `photo-annotations.js`, `photo-facts.js`.
+5. **Composants :** présentation accessible des associations et corrections par le mécanisme d'annotation existant ; aucune validation photo par photo.
+6. **Dépendances :** sortie du lot 5 et qualification E.4 avant toute association nominative réelle.
+7. **Risques :** score présenté comme certitude, rapprochement erroné ou correction destructive involontaire.
+8. **Critères :** associations attribuées uniquement selon les critères validés ; ambiguïté = inconnu ; correction/suppression explicite et réversible selon les décisions de cycle de vie.
+9. **Complexité :** Moyenne.
+
+- [x] Construire la consultation accessible des associations, inconnus et ambiguïtés, avec correction et suppression. *`face-match-review-view.js` (panneau `#face-review-panel` dans `index.html`, masqué par défaut) : libellés insérés en texte, boutons étiquetés par personne et photo, zone d'état `role="status"`, suppression réversible, correction et attribution manuelle exigeant un choix explicite ; aucun score ni vecteur affiché. Testé au clavier avec des données synthétiques. Limites : non raccordé à `app.js` ; pas de lecteur d'écran réel testé ; libellés de photos et de personnes fournis par l'appelant.*
+- [x] Prévoir l'écriture automatique des associations uniquement après qualification E.4/E.6. *`face-match-review.js` : `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false` ; tant que E.4 n'est pas qualifiée, tout candidat devient « inconnu » et aucun profil n'est retenu. Après qualification (injectée en test), seuls les profils à autorisation active sont associés, avec la provenance « face-match », sans score ni vecteur. Modèle séparé de `photoAnnotations` (FACE-025). Limites : registre volatil (aucune persistance) ; `photo-annotations.js`, `photo-facts.js`, la recherche et l'index ne sont pas modifiés ; E.4 et E.6 restent ouvertes, donc la fonction reste inactive.*
+- [x] Tester association qualifiée, ambiguïté sans attribution et correction/suppression a posteriori. *`node --test tests/face-match-review.test.js` (12 tests) et `npx playwright test tests/e2e/face-match-review.spec.js` (3 tests), données synthétiques. `requiresHumanConfirmation` supprimé de la sortie du rapprochement et du worker (FACE-026) ; suites faciales : 92/92 tests unitaires et 18/18 E2E réussis.*
+
+##### Lot 7 — Révocation et suppression
+
+1. **Objectif :** propager retrait et suppression à l'accès au profil, aux tâches actives, aux gabarits et aux dérivés.
+2. **Fonctionnalités :** invalidation immédiate, annulation de tâches, purge idempotente et trace minimale de résultat.
+3. **À créer :** `face-revocation.js`, `face-purge.js`, tests de purge.
+4. **À modifier :** lots 1–3 et 5–6 ; modèle d'annotation pour tracer l'origine des associations.
+5. **Composants :** coordinateur de retrait, purge du coffre, invalidation des tâches et nettoyage des dérivés. Distinguer les associations issues de la reconnaissance des annotations indépendantes ; préserver les originaux.
+6. **Dépendances :** schéma de coffre et provenance des associations automatiques et manuelles.
+7. **Risques :** dérivés oubliés, course avec worker actif, effacement d'un original utilisateur.
+8. **Critères :** retrait immédiat des profils candidats ; purge répétable ; tests prouvant la préservation des originaux.
+9. **Complexité :** Forte.
+
+- [x] Décider la politique applicable aux associations faciales déjà confirmées après retrait. *Décision produit du 4 décembre 2026 (FACE-027) : séparation stricte des provenances ; les associations `face-match` sont des données dérivées et révocables, purgées au retrait d'autorisation, à la suppression d'un membre ou au nettoyage ; les annotations manuelles ne sont jamais supprimées par ces opérations.*
+- [x] Implémenter invalidation, arrêt des tâches et purge idempotente des dérivés. *`face-revocation.js` (retrait, suppression de membre, nettoyage ; registre de tâches annulées et attendues avant purge), `face-purge.js` (références du coffre + associations `face-match`, rejouable, erreurs par étape sans contenu), `invalidateAuthorization` dans `face-enrollment.js`, `listProfileIds` dans le coffre, `purgeProfile`/`listProfileIds` dans la revue, crochet `onFamilyMemberDeleted` dans `state.js`. Limites : rien n'est branché dans `app.js` (le crochet et le coordinateur restent à câbler) ; aucune trace persistante du résultat (contenu et rétention à décider) ; l'effacement physique n'est pas garanti ; les tâches en cours sont toutes annulées, pas seulement celles du profil ; la purge à la suppression d'un membre dépend du câblage ou du nettoyage `cleanup()` ; le comportement existant de `deleteFamilyMember` (retrait du membre supprimé des annotations des photos) est inchangé.*
+- [x] Tester l'absence de réutilisation du profil retiré et la préservation des originaux. *`node --test tests/face-revocation.test.js` (11 tests) et `npx playwright test tests/e2e/face-revocation.spec.js` (état réel : suppression de membre, échec du listener sans annulation de la suppression, nettoyage) ; 103/103 tests unitaires faciaux et connexes, 19/19 E2E faciaux et 19/19 `application.spec.js` réussis. Les originaux ne sont jamais lus ni modifiés : les modules de purge n'importent rien et ne référencent ni annotations, ni fichiers, ni réseau (test de source). Données synthétiques uniquement.*
+
+##### Lot 8 — Validation E.4
+
+1. **Objectif :** produire une mesure indépendante et reproductible du candidat ; les fixtures synthétiques seules ne qualifient pas le modèle.
+2. **Fonctionnalités :** adjudication, calibration séparée, test indépendant, métriques 1:N/FAR/FRR, inconnus et incertitude.
+3. **À créer :** [protocole E.4](./docs/validation/face-e4-protocol.md), `scripts/face-e4-evaluation.js`, `tests/face-e4-evaluation.test.js`. Tout corpus autorisé reste hors Git.
+4. **À modifier :** `face-matching.js` uniquement si nécessaire au contrat d'évaluation ; seuils test/production distincts.
+5. **Composants :** partitionnement sans fuite, contrôle de doublons/rafales, métriques et rapport agrégé.
+6. **Dépendances :** critères produit fixés et feu vert E.6 avant tout corpus réel ; harnais synthétique démarrable immédiatement.
+7. **Risques :** fuite entre calibrage et test, dépendance des paires, corpus insuffisant ou biaisé.
+8. **Critères :** protocole figé avant test tenu à l'écart ; intervalles et limites publiés ; aucune proposition nominative si critères non atteints.
+9. **Complexité :** Forte.
+
+- [ ] Adjuger les annotations et approuver le protocole/les critères avant d'ouvrir le test final.
+- [ ] Tester le partitionnement et les métriques du harnais sur fixtures synthétiques.
+- [ ] Après le feu vert E.6, exécuter l'évaluation indépendante et consigner le go/no-go E.4.
+
+##### Lot 9 — Validation E.5
+
+1. **Objectif :** mesurer le pipeline intégré dans le WebView/APK et sur les cibles matérielles.
+2. **Fonctionnalités :** parcours E2E synthétique, mémoire/latence, fonctionnement local, coexistence Qwen/OCR, annulation et erreurs.
+3. **À créer :** [protocole E.5](./docs/validation/face-e5-protocol.md), `tests/e2e/face-indexing-app.spec.js`, `scripts/validate-face-e5.ps1`, rapport reproductible.
+4. **À modifier :** `package.json` pour une commande ciblée ; config Playwright seulement si nécessaire.
+5. **Composants :** instrumentation d'une tâche synthétique, mesures d'appareil et capture des requêtes réseau.
+6. **Dépendances :** lots 4–7 pour E2E intégré ; essais synthétiques démarrables plus tôt.
+7. **Risques :** confondre Chromium/AVD avec l'app réelle ; interpréter des mesures ponctuelles comme garanties.
+8. **Critères :** lot synthétique de 50 photos sur appareil cible ; budgets candidats mesurés et écarts rapportés.
+9. **Complexité :** Forte.
+
+- [ ] Ajouter l'E2E applicatif synthétique et le contrôle des requêtes réseau.
+- [ ] Mesurer l'APK/WebView et les plateformes matérielles visées selon le protocole E.5.
+- [ ] Consigner les résultats, écarts et limites avant toute décision d'activation.
+
+##### Lot 10 — Validation E.6
+
+1. **Objectif :** obtenir séparément le go/no-go juridique, sécurité et distribution sur le traitement construit.
+2. **Fonctionnalités :** examen du flux, consentements, coffre, purge, permissions, licences/notices, responsabilités et dossier AIPD.
+3. **À créer :** fiche de décision de mise en service et preuves associées.
+4. **À modifier :** cycle de vie, préparation AIPD, dossier conseil/DPO et README E.6.
+5. **Composants :** dossier de preuves lié aux versions d'application, modèle, coffre, tests et décisions.
+6. **Dépendances :** revue juridique préalable avant données réelles ; clôture finale après lots 7–9 et revue des artefacts distribués.
+7. **Risques :** prendre un brouillon pour un avis légal ; confondre conformité, sécurité et performance.
+8. **Critères :** avis/décisions attribués aux responsables ; documentation correspondant au flux livré ; aucun déploiement si une validation bloquante manque.
+9. **Complexité :** Forte.
+
+- [ ] Obtenir le feu vert préalable avant toute photo réelle ou persistance de gabarit.
+- [ ] Compléter les preuves de sécurité, cycle de vie, licences et distribution de la version cible.
+- [ ] Consigner la décision finale E.6 et les éventuelles réserves sans assimiler tests et avis juridique.
+
+##### Chemin critique et parallélisme
+
+Chemin d'activation : **décisions produit → lot 1 → lot 3 → lot 2 → lots 4–5
+→ lots 6–7 → résultats E.4/E.5 (lots 8–9) → gate final E.6 (lot 10)**.
+
+Les interfaces et tests synthétiques des lots 1, 3, 4 et 8 sont parallélisables.
+L'interface du lot 2 peut être simulée avant le coffre. Le lot 10 peut préparer sa
+revue pendant le développement, mais son avis final doit porter sur le flux réel.
+E.4/E.5 peuvent avancer sur des fixtures synthétiques ; ces essais ne remplacent
+pas leur validation réelle.
+
+##### Ordre conseillé pour un développeur seul
+
+1. Établir le registre et les interfaces des lots 1, 3, 4 et 8, sans données réelles.
+2. Développer consentement et worker sur fixtures synthétiques ; écrire les tests ciblés.
+3. Obtenir les décisions nécessaires au coffre, puis développer les lots 3 et 2.
+4. Raccorder le lot 5 ; terminer confirmation et révocation (lots 6–7).
+5. Après gate juridique préalable, exécuter la campagne E.4, puis les mesures E.5 intégrées.
+6. Clore E.6 sur les preuves de la version et des artefacts exacts.
+
+##### Décisions produit et validations juridiques
+
+**À arbitrer par le produit :** plateformes réellement supportées par la première
+version ; conservation ou non de la photo de référence ; contenu/durée du reçu ;
+seuils d'acceptation et couverture ; sort des associations déjà confirmées après
+retrait ; stratégie de récupération de clé.
+
+**Réservé au conseil juridique/DPO :** fondement et conditions du traitement ;
+validité/portée des autorisations, mineurs et représentants ; traitement des tiers
+et non-inscrits ; information et exercice des droits ; nécessité/contenu final de
+l'AIPD ; rôles et durées juridiquement justifiées ; interprétation juridique des
+licences et obligations de distribution. L'équipe technique prépare les preuves,
+elle ne tranche pas ces questions.
+
+##### Développement immédiat sans attendre la validation E.6
+
+Peuvent démarrer avec des données synthétiques : dialogue/garde de consentement au
+moyen d'un texte provisoire, contrats de coffre et faux adaptateur, intégration de
+test du worker, pipeline séquentiel, écran de revue avec candidats fictifs, purge
+d'un coffre simulé, protocole/harnais E.4 synthétique et instrumentation E.5.
+Aucune vraie photo, persistance réelle, lecture photo cloud ou distribution des
+modèles/runtime ne précède les gates applicables.
+
+##### Roadmap chronologique
+
+| Phase | Lots | Sortie |
+|---|---|---|
+| A — Socle synthétique | 1, 4, interface/faux coffre du 3, harnais du 8 | Contrats et tests ; aucune donnée réelle |
+| B — Décisions et prérequis | décisions produit, première revue du 10 | Gate préalable avant toute photo réelle |
+| C — Parcours | 3, 2, 5, 6, 7 | Enrôlement, indexation, revue et retrait |
+| D — Qualification | 8 et 9 | Résultats E.4 et mesures E.5 |
+| E — Mise en service | validation finale du 10 | Go/no-go sur la version réellement livrée |
+
+##### Répertoires cibles
+
+Conserver provisoirement la convention actuelle des modules `face-*.js` à la
+racine ; ne pas déplacer les prototypes pendant leur raccordement.
+
+```text
+projets/famili-ia/
+├── face-consent.js, face-profile-references.js, face-enrollment.js
+├── face-vault.js, face-vault-schema.js
+├── face-indexing-controller.js, face-photo-source.js
+├── face-match-review.js, face-revocation.js, face-purge.js
+├── face-onnx-analysis.js, face-onnx-analysis.worker.js  # existants
+├── public/face-models/                                 # après feu vert de distribution
+├── android/app/src/main/java/<namespace>/              # fournisseur natif si retenu
+├── tests/face-*.test.js, tests/e2e/face-*.spec.js
+├── tests/fixtures/                                     # synthétique uniquement
+├── scripts/face-e4-evaluation.js, scripts/validate-face-e5.ps1
+└── docs/validation/face-e4-protocol.md, face-e5-protocol.md
+```
+
+##### Tickets prêts à créer
+
+1. Créer le contrat et les tests du consentement par tâche.
+2. Ajouter le dialogue accessible de refus par défaut.
+3. Créer l'interface du coffre et son adaptateur de test.
+4. Décider et valider le fournisseur de clé par plateforme.
+5. Créer le service d'enrôlement sans stockage d'original dans l'état commun.
+6. Raccorder le client YuNet/SFace au contrat worker et tester les sorties.
+7. Ajouter le chargeur versionné des modèles, sans les distribuer avant validation.
+8. Créer l'orchestrateur local séquentiel, annulable et borné.
+9. Ajouter les sélections successives Android à une même tâche.
+10. Créer l'écran de revue et l'écriture uniquement après confirmation.
+11. Tracer l'origine des associations faciales confirmées.
+12. Créer le retrait et la purge idempotente qui préservent les originaux.
+13. Figer le protocole et les critères E.4 avant le test tenu à l'écart.
+14. Créer le harnais E.4 et ses tests synthétiques de partitionnement/métriques.
+15. Exécuter E.4 après autorisation, publier résultats et limites.
+16. Ajouter l'E2E applicatif synthétique E.5 et le contrôle réseau.
+17. Mesurer E.5 sur les appareils cibles et consigner les écarts.
+18. Obtenir la revue juridique, sécurité et licences E.6 sur la version livrée.
+
+#### Suivi existant et critères d'intégration — E.3 à E.6
+
+Les cases et preuves qui suivent conservent le suivi de l'étude et des gates ; elles
+ne remplacent pas le plan d'implémentation ci-dessus et restent la source de statut
 des étapes E.3 à E.6.
 
 1. **E.3 — Conserver les frontières des modèles existants :** Qwen3:8b sur PC et
@@ -405,8 +664,9 @@ des étapes E.3 à E.6.
      mesurer FAR/FRR, identification 1:N, abstention sur inconnus, conditions,
      temps et mémoire.
    - [ ] Publier les résultats et limites. Si les critères ne sont pas atteints,
-     ne pas activer les propositions d'identité. « Inconnu », ambiguïté et
-     confirmation humaine restent obligatoires ; aucun regroupement automatique.
+     ne pas activer les associations automatiques. Non-correspondance et
+     ambiguïté restent sans attribution ; aucune validation utilisateur photo par
+     photo n'est requise après qualification.
 4. **E.5 — Raccorder le parcours local :**
    - [ ] Relier le worker ONNX existant à une tâche applicative annulable, après
      validation E.4/E.6, en n'utilisant que les octets originaux.
@@ -415,9 +675,10 @@ des étapes E.3 à E.6.
      à mémoire bornée.
    - [ ] Vérifier l'annulation entre et pendant les inférences et le nettoyage des
      ressources sur succès, erreur et arrêt.
-   - [ ] N'enregistrer une proposition qu'après confirmation humaine ; garder
-     l'enrôlement persistant bloqué jusqu'à validation du coffre et des décisions
-     E.6.
+   - [ ] N'activer les associations automatiques qu'après qualification E.4 et
+     validation E.6 ; rendre leur consultation/correction accessible après coup.
+     Garder l'enrôlement persistant bloqué jusqu'à validation du coffre et des
+     décisions E.6.
 5. **E.5 — Ajouter les sources par étapes :**
    - [ ] Traiter les sources locales et cloud autorisées sans plafond fixe du
      nombre de photos ; permettre les sélections Android successives dans la même
@@ -455,16 +716,19 @@ des étapes E.3 à E.6.
 
 #### Scénario d'implémentation demandé — rapprochement avec profils (2 décembre 2026)
 
-**Note de version :** ce scénario daté conserve l'historique du cadrage. En cas de
-différence avec les règles et lots actuels, appliquer le
-[registre versionné](./docs/architecture/face-decision-register.md) et le
-[plan d'implémentation v1.0](./docs/architecture/face-implementation-plan.md).
+**Note de version :** ce scénario daté conserve l'historique du cadrage. Son
+exigence de confirmation humaine avant chaque association est remplacée par
+FACE-015. En cas de différence avec les règles et lots actuels, appliquer le
+[registre versionné](./docs/architecture/face-decision-register.md) et le plan
+d'implémentation concret v1.0 présenté plus haut dans cette section.
 
 **Cible fonctionnelle, non implémentée :** un profil familial peut recevoir une ou
 plusieurs photos de référence et une autorisation biométrique distincte. YuNet + SFace
 est le premier moteur candidat derrière un contrat interne remplaçable ; seul un
 profil inscrit peut recevoir une proposition nominative. Les autres visages sont
-« inconnus » et toute association exige confirmation humaine. Les embeddings de
+« inconnus » ; après qualification, les profils inscrits autorisés peuvent être
+associés automatiquement, avec consultation/correction a posteriori et sans
+confirmation photo par photo. Les embeddings de
 référence seraient persistés dans un coffre local chiffré ; les embeddings des photos
 analysées restent éphémères. Les photos cloud sont une source seulement : OneDrive et
 Dropbox selon le périmètre « Tout indexer », après accord explicite avant chaque
@@ -600,7 +864,7 @@ checklist de progression ; elles ne valident toujours pas l'application ou son W
 - **Worker YuNet/SFace isolé :** `face-onnx-analysis.worker.js` reçoit les modèles et les seuils par message local, traite une image RGBA avec une liste temporaire de références, et ne renvoie pas les embeddings. Il n'effectue aucune requête réseau ni persistance. Son E2E ne fournit aucun profil : les deux visages synthétiques restent « inconnu ». Le worker n'est démarré que par les tests, pas par l'application ; le build et les appareils n'ont pas été vérifiés depuis son ajout.
 - **Client du worker YuNet/SFace :** `face-onnx-analysis.js` gère initialisation, analyse séquentielle, erreurs, annulation et fermeture. Il transfère les buffers des modèles et des pixels au worker, ce qui les détache chez l'appelant ; aucune référence n'est conservée entre requêtes. Son E2E utilise `runFaceAnalysisTask` avec une source asynchrone de 50 images synthétiques, vérifie les 50 résultats et la progression, puis annule après le premier résultat et confirme que l'image suivante n'est pas générée. Il vérifie aussi le détachement des buffers des modèles et de chaque image avant la génération de la suivante ; cela valide le transfert, pas la mémoire maximale sur appareil. Les visages sans profils restent inconnus et aucun embedding n'est exposé. Le client expose `onAnalysisStarted` ; l'E2E annule après ce signal, vérifie `AbortError` et la terminaison du worker, sans démontrer l'interruption coopérative d'une inférence ONNX. Une référence synthétique invalide est analysée via l'orchestrateur : le `TypeError` remonte, aucun résultat n'est émis et la progression ne dépasse pas l'état initial. Le worker traite ensuite une requête valide, confirmant qu'il reste réutilisable après cette erreur. Le build Vite réussit sans inclure ce client, le worker, les modèles ou ONNX Runtime ; aucun test sur appareil n'a été réalisé.
 
-- **Raccordement synthétique au rapprochement :** le worker E2E transmet un embedding SFace au helper avec des références vectorielles synthétiques temporaires et des seuils explicites propres au test. Il vérifie une proposition qui requiert confirmation humaine, le statut « inconnu » sans référence et le rejet ambigu de deux références égales ; aucun vecteur ne quitte le worker. Cela teste le raccordement mécanique, pas la qualité biométrique ni les seuils.
+- **Raccordement synthétique au rapprochement :** le worker E2E transmet un embedding SFace au helper avec des références vectorielles synthétiques temporaires et des seuils explicites propres au test. Il vérifie une proposition qui requiert confirmation humaine, le statut « inconnu » sans référence et le rejet ambigu de deux références égales ; aucun vecteur ne quitte le worker. Cette mécanique de prototype est historique et ne définit pas la cible produit FACE-015 ; elle ne teste ni la qualité biométrique ni les seuils.
 - **Flux de lot synthétique :** `face-analysis-task.js` accepte des itérables synchrones ou asynchrones ; une source non-tableau doit déclarer `totalItems`. L'E2E ONNX produit ses 50 images avec un générateur asynchrone, une à la fois, sans créer les 50 buffers au préalable. L'annulation est vérifiée avant de demander l'élément suivant et ferme le générateur. Cela démontre la consommation séquentielle des pixels synthétiques, pas une borne mémoire mesurée sur les appareils ni dans le parcours applicatif.
 - **Annulation du worker ONNX :** après le lot synthétique de 50 éléments, une tâche de deux éléments est interrompue après le premier résultat YuNet/SFace positif ; l'orchestrateur ne démarre pas le second élément et le worker se ferme. Un test distinct annule après le message émis au démarrage de l'appel YuNet ; le worker est terminé et aucun résultat n'est reçu. Cela ne qualifie pas l'interruption coopérative d'une inférence ONNX déjà lancée.
 - **OCR local :** le test E2E `pdf-ocr-web.spec.js` a réussi (1/1) avec un PDF mixte synthétique ; le texte rasterisé « MONTANT TOTAL : 123 EUR » a été reconnu puis retrouvé par recherche. Les ressources OCR venaient de la même origine. Le banc synchronisé décrit plus bas a ensuite chevauché l'OCR avec les inférences locales Qwen et photo.
@@ -640,7 +904,7 @@ Les licences déclarées ne remplacent pas une vérification de la provenance et
 **Décisions et garanties encore ouvertes, à ne pas présumer implémentées :**
 
 - Définir les personnes concernées et la finalité exacte, notamment le traitement de photos contenant des mineurs, des visiteurs ou des tiers ; préciser qui donne le consentement, sa portée, son retrait et la base légale pertinente. L'import d'une photo ne vaut pas consentement à créer un gabarit.
-- Si un traitement est retenu, le rendre distinctement activable, informé et révocable ; ne pas attribuer automatiquement un nom ni valider une fusion de personnes. Prévoir une confirmation humaine, « inconnu », correction et séparation.
+- Si un traitement est retenu, le rendre distinctement activable, informé et révocable ; limiter les associations automatiques aux profils autorisés après qualification E.4/E.6. Prévoir « inconnu » en cas d'incertitude et permettre consultation, correction et séparation a posteriori, sans confirmation photo par photo ni fusion automatique de profils.
 - Définir avant tout stockage les protections et accès aux gabarits, leur durée, leur export éventuel et leur suppression. La suppression doit couvrir les dérivés de l'application (gabarits, associations, caches, index et copies), sans supprimer les originaux de l'utilisateur.
 - Réaliser l'AIPD et les revues légales requises avant toute expérimentation produit ou mise en marché ; établir aussi la transparence sur le téléchargement des modèles. Le téléchargement Android depuis Hugging Face et son CDN n'envoie pas de documents, photos ou vecteurs, mais expose au fournisseur des métadonnées de connexion (dont l'adresse IP). Aucun contenu personnel ne doit être transmis à un service externe sans décision et information explicites.
 
@@ -683,7 +947,7 @@ clôture de ces étapes.
 - [ ] **E.6 — préalable aux données réelles :** faire valider finalité, personnes concernées (dont mineurs, visiteurs et tiers), consentement distinct/révocable, AIPD et cadre France/UE ; confirmer la provenance et les droits des artefacts exacts à distribuer.
 - [ ] **E.4 — qualification :** après autorisation explicite et garanties E.6, arbitrer les désaccords d'annotation, constituer des ensembles autorisés et indépendants de calibration/test, puis évaluer détection, FAR/FRR, identification 1:N, abstention sur inconnus et intervalles d'incertitude. Figer les seuils avant le test tenu à l'écart.
 - [ ] **E.6 — protections :** définir et faire valider menace, chiffrement et clés, accès, rétention, migrations, exclusion des exports/synchronisations et purge des gabarits/dérivés. Ne pas implémenter de coffre ni d'enrôlement avant cette validation.
-- [ ] Faire une revue de décision documentée des critères E.4/E.5/E.6. Seulement après validation et autorisation explicite, définir un lot distinct de raccordement produit : opt-in local, confirmation humaine, « inconnu », annulation, erreurs, suppression des dérivés sans supprimer les originaux.
+- [ ] Faire une revue de décision documentée des critères E.4/E.5/E.6. Seulement après validation et autorisation explicite, définir un lot distinct de raccordement produit : opt-in local, associations automatiques qualifiées et corrigibles, « inconnu », annulation, erreurs, suppression des dérivés sans supprimer les originaux.
 
 ---
 

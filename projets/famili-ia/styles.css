@@ -4132,6 +4132,39 @@ body.ui-theme.ui-warm {
   line-height: 1.55;
 }
 
+.face-consent-dialog {
+  max-width: 520px;
+}
+
+.face-consent-dialog p {
+  line-height: 1.55;
+}
+
+.face-task-panel {
+  padding: var(--space-md);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-md);
+  background: var(--ui-page);
+}
+
+.face-task-panel[hidden] {
+  display: none;
+}
+
+.face-consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+  font-weight: 600;
+}
+
+.face-consent-check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .purge-safety-note {
   padding: 0.75rem;
   background: var(--color-primary-light);

@@ -11,8 +11,7 @@ test("suggests the closest synthetic profile without confirming the association"
   ], syntheticThresholds), {
     status: "candidate",
     profileId: "profile-a",
-    score: 1,
-    requiresHumanConfirmation: true
+    score: 1
   });
 });
 

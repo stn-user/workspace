@@ -12,7 +12,7 @@ an implementation workflow, not a legal opinion or a qualification of a model.
 
 1. `projets/famili-ia/docs/architecture/face-decision-register.md`
 2. `projets/famili-ia/docs/architecture/reconnaissance-faciale-cible.md`
-3. `projets/famili-ia/docs/architecture/face-implementation-plan.md`
+3. `projets/famili-ia/DEVELOPPEMENT_PLAN.md` (section « Plan d'implémentation concret »)
 4. The relevant E.4, E.5, or E.6 protocol and tests linked by the plan.
 
 Treat the register status as authoritative. Do not promote a proposal, candidate,

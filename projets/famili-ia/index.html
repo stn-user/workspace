@@ -769,6 +769,40 @@
     </div>
   </dialog>
 
+  <dialog class="ui-dialog face-consent-dialog" id="face-consent-dialog" aria-labelledby="face-consent-title" aria-describedby="face-consent-description">
+    <div class="ui-dialog__header">
+      <div><p class="eyebrow">INDEXATION DES VISAGES</p><h2 id="face-consent-title">Autoriser cette indexation ?</h2></div>
+      <button class="ui-dialog__close" data-face-consent-close type="button" aria-label="Fermer et refuser l'indexation des visages">×</button>
+    </div>
+    <div id="face-consent-description">
+      <p>Famili-IA peut analyser les visages présents dans les photos que vous avez sélectionnées afin d'identifier les membres autorisés de votre famille et d'améliorer la recherche de photos.</p>
+      <p>Cette analyse s'effectue uniquement sur votre appareil. Aucune photo, aucun visage, aucun gabarit biométrique et aucun résultat d'identification ne sont transmis à un service d'intelligence artificielle ou stockés dans le cloud.</p>
+      <p>Vous pourrez consulter, corriger ou supprimer les associations proposées à tout moment.</p>
+      <p><strong>Photos concernées :</strong> <span data-face-consent-scope></span></p>
+      <p>Votre accord ne vaut que pour cette tâche : il sera redemandé à la prochaine. Vous pouvez annuler l'analyse à tout moment ; l'analyse en cours peut finir, mais aucune nouvelle photo ne commencera et aucun résultat supplémentaire ne sera produit. Refuser n'a aucune conséquence sur le reste de l'application.</p>
+      <p>Cet accord est distinct de l'autorisation de chaque personne inscrite et ne la remplace pas.</p>
+      <p>Un reçu minimal de votre décision est conservé sur cet appareil pendant 90 jours, puis supprimé automatiquement.</p>
+    </div>
+    <label class="face-consent-check"><input type="checkbox" data-face-consent-acknowledge> J'ai compris et j'autorise l'indexation des visages pour cette tâche.</label>
+    <div class="purge-actions">
+      <button class="ui-button ui-button--secondary" data-face-consent-refuse type="button" autofocus>Refuser</button>
+      <button class="ui-button" data-face-consent-accept type="button" disabled>Autoriser pour cette tâche</button>
+    </div>
+  </dialog>
+
+  <section class="face-task-panel" id="face-review-panel" aria-labelledby="face-review-title" hidden>
+    <h2 id="face-review-title">Associations de visages</h2>
+    <p data-face-review-status role="status" aria-live="polite"></p>
+    <ul data-face-review-list></ul>
+  </section>
+
+  <section class="face-task-panel" id="face-task-panel" aria-labelledby="face-task-title" hidden>
+    <h2 id="face-task-title">Indexation des visages</h2>
+    <p data-face-task-status role="status" aria-live="polite"></p>
+    <p data-face-task-progress aria-live="off"></p>
+    <button class="ui-button ui-button--secondary" data-face-task-cancel type="button" disabled>Annuler l'analyse</button>
+  </section>
+
   <dialog class="ui-dialog source-choice-dialog" id="source-choice-dialog" aria-labelledby="source-choice-title" aria-describedby="source-choice-intro">
     <div class="ui-dialog__header">
       <div><p class="eyebrow">INDEXATION</p><h2 id="source-choice-title">Indexation de la source</h2></div>

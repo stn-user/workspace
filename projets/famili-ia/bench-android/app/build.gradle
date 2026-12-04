@@ -1,0 +1,25 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'fr.familiia.facebench'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId 'fr.familiia.facebench'
+        minSdkVersion 24
+        targetSdkVersion 36
+        versionCode 1
+        versionName '0.1-bench'
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

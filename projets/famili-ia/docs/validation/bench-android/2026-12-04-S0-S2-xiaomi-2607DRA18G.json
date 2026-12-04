@@ -1,0 +1,1196 @@
+{
+  "generatedAt": "2026-12-04T21:32:30.170Z",
+  "device": {
+    "collectedAt": "2026-12-04T22:20:21.8592699+01:00",
+    "manufacturer": "Xiaomi",
+    "model": "2607DRA18G",
+    "androidRelease": "16",
+    "sdk": "36",
+    "securityPatch": "2026-10-01",
+    "abi": "arm64-v8a",
+    "hardware": "qcom",
+    "socModel": "SM6435",
+    "lowRamFlag": "",
+    "memory": [
+      "MemTotal:        7589248 kB",
+      "SwapTotal:       8388604 kB"
+    ],
+    "webView": "Current WebView package (name, version): (com.google.android.webview, 158.0.8127.92) | Valid package com.google.android.webview (versionName: 158.0.8127.92, versionCode: 812709203, targetSdkVersion: 36) is  installed/enabled for all users",
+    "batteryAtStart": "AC powered: false | USB powered: true | Wireless powered: false | Dock powered: false | status: 2 | level: 66 | temperature: 300 | Capacity level: -1",
+    "display": "Physical size: 1280x2772 Physical density: 520"
+  },
+  "referenceTabA8": {
+    "modelFetchMs": [
+      1224.5,
+      1190.9,
+      1202.4
+    ],
+    "workerInitializationMs": [
+      4964,
+      4778.7,
+      4462.3
+    ],
+    "batchMs": [
+      17809.8,
+      18837.7,
+      18347.7
+    ],
+    "firstResultMs": [
+      1554.6,
+      2484.5,
+      1922.6
+    ],
+    "averageMsPerImage": {
+      "min": 356.2,
+      "max": 376.8
+    },
+    "frameIntervalP95Ms": 16.7,
+    "frameIntervalMaxMs": [
+      176.7,
+      176.8,
+      260.5
+    ],
+    "packagePssKbMax": 131366,
+    "jsHeapMb": 10,
+    "context": "Galaxy Tab A8 SM-X200, Android 14, T618, 3,4 Gio ; WebView 158 ; banc isolé fr.familiia.webviewbench ; trois passages de 50 images."
+  },
+  "passes": [
+    {
+      "pass": "S0-idle",
+      "completed": true,
+      "error": null,
+      "sampleCount": 31,
+      "memoryOverall": {
+        "packagePssKbFirst": 17102,
+        "packagePssKbPeak": 117726,
+        "packagePssKbLast": 112646,
+        "rendererPssKbPeak": 45931,
+        "rendererRssKbPeak": 166020
+      },
+      "battery": {
+        "startLevel": 66,
+        "endLevel": 66,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2322552,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "idle": {
+        "samples": 20,
+        "jsHeapMb": {
+          "n": 20,
+          "min": 9.5,
+          "median": 9.5,
+          "mean": 9.5,
+          "max": 9.5
+        },
+        "totalPssKb": {
+          "n": 20,
+          "min": 102548,
+          "median": 108824,
+          "mean": 109070.6,
+          "max": 117657
+        }
+      }
+    },
+    {
+      "pass": "S1-cold-1",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 17172,
+        "packagePssKbPeak": 123869,
+        "packagePssKbLast": 117076,
+        "rendererPssKbPeak": 383347,
+        "rendererRssKbPeak": 487600
+      },
+      "battery": {
+        "startLevel": 66,
+        "endLevel": 66,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2166400,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1565.7,
+          "workerInitializationMs": 4180.6,
+          "closeMs": 21.7,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 114596,
+            "nativeHeapKb": 24694,
+            "dalvikPssKb": 4685
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113545,
+            "nativeHeapKb": 24694,
+            "dalvikPssKb": 4685
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 123869,
+            "rendererPssKbPeak": 383347,
+            "rendererRssKbPeak": 487600
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1565.7,
+          "median": 1565.7,
+          "mean": 1565.7,
+          "max": 1565.7
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4180.6,
+          "median": 4180.6,
+          "mean": 4180.6,
+          "max": 4180.6
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 21.7,
+          "median": 21.7,
+          "mean": 21.7,
+          "max": 21.7
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-2",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 30604,
+        "packagePssKbPeak": 122871,
+        "packagePssKbLast": 115769,
+        "rendererPssKbPeak": 411106,
+        "rendererRssKbPeak": 429288
+      },
+      "battery": {
+        "startLevel": 66,
+        "endLevel": 66,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2177044,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1508.4,
+          "workerInitializationMs": 4098.3,
+          "closeMs": 40.9,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 115854,
+            "nativeHeapKb": 24657,
+            "dalvikPssKb": 4681
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 112330,
+            "nativeHeapKb": 24657,
+            "dalvikPssKb": 4681
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 122871,
+            "rendererPssKbPeak": 411106,
+            "rendererRssKbPeak": 429288
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1508.4,
+          "median": 1508.4,
+          "mean": 1508.4,
+          "max": 1508.4
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4098.3,
+          "median": 4098.3,
+          "mean": 4098.3,
+          "max": 4098.3
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 40.9,
+          "median": 40.9,
+          "mean": 40.9,
+          "max": 40.9
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-3",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 17748,
+        "packagePssKbPeak": 121462,
+        "packagePssKbLast": 114704,
+        "rendererPssKbPeak": 398497,
+        "rendererRssKbPeak": 496448
+      },
+      "battery": {
+        "startLevel": 67,
+        "endLevel": 67,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2155372,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1485.9,
+          "workerInitializationMs": 4064.6,
+          "closeMs": 44.8,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 111563,
+            "nativeHeapKb": 24787,
+            "dalvikPssKb": 4673
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 113858,
+            "nativeHeapKb": 24787,
+            "dalvikPssKb": 4673
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 121462,
+            "rendererPssKbPeak": 398497,
+            "rendererRssKbPeak": 496448
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1485.9,
+          "median": 1485.9,
+          "mean": 1485.9,
+          "max": 1485.9
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4064.6,
+          "median": 4064.6,
+          "mean": 4064.6,
+          "max": 4064.6
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 44.8,
+          "median": 44.8,
+          "mean": 44.8,
+          "max": 44.8
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-4",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 19744,
+        "packagePssKbPeak": 116293,
+        "packagePssKbLast": 109682,
+        "rendererPssKbPeak": 367352,
+        "rendererRssKbPeak": 464300
+      },
+      "battery": {
+        "startLevel": 67,
+        "endLevel": 67,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2022276,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1449.1,
+          "workerInitializationMs": 4030.9,
+          "closeMs": 42.2,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 109465,
+            "nativeHeapKb": 24687,
+            "dalvikPssKb": 4679
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106177,
+            "nativeHeapKb": 24687,
+            "dalvikPssKb": 4679
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 116293,
+            "rendererPssKbPeak": 367352,
+            "rendererRssKbPeak": 464300
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1449.1,
+          "median": 1449.1,
+          "mean": 1449.1,
+          "max": 1449.1
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4030.9,
+          "median": 4030.9,
+          "mean": 4030.9,
+          "max": 4030.9
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 42.2,
+          "median": 42.2,
+          "mean": 42.2,
+          "max": 42.2
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-cold-5",
+      "completed": true,
+      "error": null,
+      "sampleCount": 16,
+      "memoryOverall": {
+        "packagePssKbFirst": 16468,
+        "packagePssKbPeak": 115920,
+        "packagePssKbLast": 109438,
+        "rendererPssKbPeak": 412309,
+        "rendererRssKbPeak": 455196
+      },
+      "battery": {
+        "startLevel": 67,
+        "endLevel": 67,
+        "tempStartC": 30,
+        "tempMaxC": 30,
+        "tempEndC": 30,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2058184,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1476.9,
+          "workerInitializationMs": 4087.1,
+          "closeMs": 29.4,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107296,
+            "nativeHeapKb": 24676,
+            "dalvikPssKb": 4678
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106124,
+            "nativeHeapKb": 24676,
+            "dalvikPssKb": 4678
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 115920,
+            "rendererPssKbPeak": 412309,
+            "rendererRssKbPeak": 455196
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 1,
+          "min": 1476.9,
+          "median": 1476.9,
+          "mean": 1476.9,
+          "max": 1476.9
+        },
+        "workerInitializationMs": {
+          "n": 1,
+          "min": 4087.1,
+          "median": 4087.1,
+          "mean": 4087.1,
+          "max": 4087.1
+        },
+        "closeMs": {
+          "n": 1,
+          "min": 29.4,
+          "median": 29.4,
+          "mean": 29.4,
+          "max": 29.4
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S1-warm",
+      "completed": true,
+      "error": null,
+      "sampleCount": 44,
+      "memoryOverall": {
+        "packagePssKbFirst": 17423,
+        "packagePssKbPeak": 115911,
+        "packagePssKbLast": 110176,
+        "rendererPssKbPeak": 378134,
+        "rendererRssKbPeak": 487032
+      },
+      "battery": {
+        "startLevel": 67,
+        "endLevel": 67,
+        "tempStartC": 30,
+        "tempMaxC": 31,
+        "tempEndC": 31,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 2071680,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1466.2,
+          "workerInitializationMs": 4052.7,
+          "closeMs": 45.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107084,
+            "nativeHeapKb": 24685,
+            "dalvikPssKb": 4670
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105949,
+            "nativeHeapKb": 24685,
+            "dalvikPssKb": 4670
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 115911,
+            "rendererPssKbPeak": 321196,
+            "rendererRssKbPeak": 465260
+          }
+        },
+        {
+          "run": 2,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1422.1,
+          "workerInitializationMs": 4134.1,
+          "closeMs": 31.8,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107011,
+            "nativeHeapKb": 24675,
+            "dalvikPssKb": 4602
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105861,
+            "nativeHeapKb": 24675,
+            "dalvikPssKb": 4602
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 106957,
+            "rendererPssKbPeak": 378134,
+            "rendererRssKbPeak": 463876
+          }
+        },
+        {
+          "run": 3,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1377.2,
+          "workerInitializationMs": 4054.9,
+          "closeMs": 54.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106107,
+            "nativeHeapKb": 24671,
+            "dalvikPssKb": 4662
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106077,
+            "nativeHeapKb": 24671,
+            "dalvikPssKb": 4662
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 107015,
+            "rendererPssKbPeak": 342813,
+            "rendererRssKbPeak": 432340
+          }
+        },
+        {
+          "run": 4,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1501.9,
+          "workerInitializationMs": 4241.4,
+          "closeMs": 40.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106714,
+            "nativeHeapKb": 24678,
+            "dalvikPssKb": 4662
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107175,
+            "nativeHeapKb": 24678,
+            "dalvikPssKb": 4662
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 107175,
+            "rendererPssKbPeak": 323309,
+            "rendererRssKbPeak": 427004
+          }
+        },
+        {
+          "run": 5,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1501,
+          "workerInitializationMs": 4211.8,
+          "closeMs": 39.6,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 110445,
+            "nativeHeapKb": 24645,
+            "dalvikPssKb": 4658
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106827,
+            "nativeHeapKb": 24645,
+            "dalvikPssKb": 4658
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 107916,
+            "rendererPssKbPeak": 376421,
+            "rendererRssKbPeak": 487032
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 5,
+          "min": 1377.2,
+          "median": 1466.2,
+          "mean": 1453.7,
+          "max": 1501.9
+        },
+        "workerInitializationMs": {
+          "n": 5,
+          "min": 4052.7,
+          "median": 4134.1,
+          "mean": 4139,
+          "max": 4241.4
+        },
+        "closeMs": {
+          "n": 5,
+          "min": 31.8,
+          "median": 40.1,
+          "mean": 42.1,
+          "max": 54.1
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S2-batch",
+      "completed": true,
+      "error": null,
+      "sampleCount": 57,
+      "memoryOverall": {
+        "packagePssKbFirst": 29313,
+        "packagePssKbPeak": 115713,
+        "packagePssKbLast": 109575,
+        "rendererPssKbPeak": 529511,
+        "rendererRssKbPeak": 647740
+      },
+      "battery": {
+        "startLevel": 67,
+        "endLevel": 67,
+        "tempStartC": 31,
+        "tempMaxC": 31,
+        "tempEndC": 31,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 0,
+        "killOrDeathEvents": 0,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "Xiaomi",
+          "model": "2607DRA18G",
+          "androidRelease": "16",
+          "sdk": 36,
+          "abis": "arm64-v8a",
+          "totalMemKb": 7589248,
+          "availMemKbAtStart": 1791492,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 16; 2607DRA18G Build/BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 8,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 394,
+          "height": 853,
+          "devicePixelRatio": 3.25
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "modelFetchAndVerifyMs": 1561.1,
+          "workerInitializationMs": 4027.3,
+          "batchMs": 7081.5,
+          "firstResultMs": 944,
+          "averageMsPerImage": 141.6,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 420,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 96.9,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 108291,
+            "nativeHeapKb": 24657,
+            "dalvikPssKb": 4678
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105865,
+            "nativeHeapKb": 24649,
+            "dalvikPssKb": 4630
+          },
+          "closeMs": 12.4,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105894,
+            "nativeHeapKb": 24649,
+            "dalvikPssKb": 4630
+          },
+          "memoryDuringBatch": {
+            "samples": 7,
+            "packagePssKbPeak": 105994,
+            "rendererPssKbPeak": 529511,
+            "rendererRssKbPeak": 599068
+          },
+          "memoryDuringRun": {
+            "samples": 12,
+            "packagePssKbPeak": 115713,
+            "rendererPssKbPeak": 529511,
+            "rendererRssKbPeak": 599068
+          }
+        },
+        {
+          "run": 2,
+          "modelFetchAndVerifyMs": 1496,
+          "workerInitializationMs": 3987.4,
+          "batchMs": 7077.1,
+          "firstResultMs": 966.2,
+          "averageMsPerImage": 141.5,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 479,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 100.4,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107192,
+            "nativeHeapKb": 24645,
+            "dalvikPssKb": 4602
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106078,
+            "nativeHeapKb": 24642,
+            "dalvikPssKb": 4606
+          },
+          "closeMs": 12.6,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106048,
+            "nativeHeapKb": 24642,
+            "dalvikPssKb": 4610
+          },
+          "memoryDuringBatch": {
+            "samples": 7,
+            "packagePssKbPeak": 106106,
+            "rendererPssKbPeak": 472609,
+            "rendererRssKbPeak": 647408
+          },
+          "memoryDuringRun": {
+            "samples": 13,
+            "packagePssKbPeak": 107088,
+            "rendererPssKbPeak": 472609,
+            "rendererRssKbPeak": 647408
+          }
+        },
+        {
+          "run": 3,
+          "modelFetchAndVerifyMs": 1356.7,
+          "workerInitializationMs": 3914.9,
+          "batchMs": 7540.8,
+          "firstResultMs": 1028.9,
+          "averageMsPerImage": 150.8,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 550,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 49.9,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107327,
+            "nativeHeapKb": 24609,
+            "dalvikPssKb": 4690
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106050,
+            "nativeHeapKb": 24609,
+            "dalvikPssKb": 4595
+          },
+          "closeMs": 12.6,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106016,
+            "nativeHeapKb": 24609,
+            "dalvikPssKb": 4595
+          },
+          "memoryDuringBatch": {
+            "samples": 8,
+            "packagePssKbPeak": 106187,
+            "rendererPssKbPeak": 514690,
+            "rendererRssKbPeak": 647740
+          },
+          "memoryDuringRun": {
+            "samples": 13,
+            "packagePssKbPeak": 107088,
+            "rendererPssKbPeak": 514690,
+            "rendererRssKbPeak": 647740
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 3,
+          "min": 1356.7,
+          "median": 1496,
+          "mean": 1471.3,
+          "max": 1561.1
+        },
+        "workerInitializationMs": {
+          "n": 3,
+          "min": 3914.9,
+          "median": 3987.4,
+          "mean": 3976.5,
+          "max": 4027.3
+        },
+        "closeMs": {
+          "n": 3,
+          "min": 12.4,
+          "median": 12.6,
+          "mean": 12.5,
+          "max": 12.6
+        },
+        "batchMs": {
+          "n": 3,
+          "min": 7077.1,
+          "median": 7081.5,
+          "mean": 7233.1,
+          "max": 7540.8
+        },
+        "firstResultMs": {
+          "n": 3,
+          "min": 944,
+          "median": 966.2,
+          "mean": 979.7,
+          "max": 1028.9
+        },
+        "averageMsPerImage": {
+          "n": 3,
+          "min": 141.5,
+          "median": 141.6,
+          "mean": 144.6,
+          "max": 150.8
+        },
+        "frameIntervalP95Ms": {
+          "n": 3,
+          "min": 16.7,
+          "median": 16.7,
+          "mean": 16.7,
+          "max": 16.7
+        },
+        "frameIntervalMaxMs": {
+          "n": 3,
+          "min": 49.9,
+          "median": 96.9,
+          "mean": 82.4,
+          "max": 100.4
+        },
+        "detectionCount": {
+          "n": 3,
+          "min": 2,
+          "median": 2,
+          "mean": 2,
+          "max": 2
+        }
+      },
+      "cancellation": {
+        "errorName": "AbortError",
+        "generatedItems": 1,
+        "abortToRejectionMs": 1.9
+      }
+    }
+  ],
+  "comparisonS2VsTabA8": {
+    "modelFetchAndVerify": {
+      "measuredMeanMs": 1471.3,
+      "referenceMeanMs": 1205.9,
+      "ratio": 1.2
+    },
+    "workerInitialization": {
+      "measuredMeanMs": 3976.5,
+      "referenceMeanMs": 4735,
+      "ratio": 0.8
+    },
+    "batch50": {
+      "measuredMeanMs": 7233.1,
+      "referenceMeanMs": 18331.7,
+      "ratio": 0.4
+    },
+    "firstResult": {
+      "measuredMeanMs": 979.7,
+      "referenceMeanMs": 1987.2,
+      "ratio": 0.5
+    },
+    "peakPackagePssKb": {
+      "measured": 115713,
+      "reference": 131366,
+      "ratio": 0.9
+    }
+  }
+}

@@ -8,14 +8,19 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
 ## État vérifié et décisions connues
 
 - Aucun parcours de l'application ne réalise actuellement d'enrôlement, d'analyse
-  faciale ou de rapprochement ; aucun coffre ni registre de consentement facial
-  n'est implémenté.
+  faciale ou de rapprochement ; aucun coffre réel n'est implémenté (seulement
+  l'interface `face-vault.js` avec adaptateurs fictifs de test, persistance
+  désactivée par défaut, FACE-020). Le module isolé
+  `face-consent.js` stocke des reçus minimaux locaux, mais n'est pas encore
+  raccordé à un parcours applicatif.
 - Décision produit du 4 décembre 2026 : l'utilisateur doit donner un accord
   explicite avant **chaque indexation faciale**. Cet accord de tâche ne remplace pas
   l'autorisation faciale distincte déjà retenue pour chaque personne inscrite.
-- L'orientation actuelle limite les propositions nominatives aux profils inscrits
-  avec une référence autorisée ; les non-correspondances et ambiguïtés restent
-  « inconnues » et toute association enregistrée exige une confirmation humaine.
+- Décision produit du 4 décembre 2026 (FACE-015) : les profils inscrits et
+  autorisés peuvent être associés automatiquement après qualification ; aucune
+  validation par photo n'est requise. L'utilisateur pourra consulter, corriger ou
+  supprimer les associations après coup. Non-correspondance et ambiguïté restent
+  sans attribution. Cette règle n'est ni implémentée ni qualifiée.
 - Le traitement envisagé reste local. Aucun octet photo, recadrage, embedding ou
   résultat facial ne doit être transmis à un service d'IA ni synchronisé.
 - Le stockage cible est un coffre local chiffré réservé aux gabarits de référence.
@@ -34,7 +39,7 @@ Cela décrit l'APK inspecté, pas les accès d'un futur parcours. Les portées O
 des connecteurs sont également des autorisations techniques de source, pas un
 accord biométrique.
 
-## Règles de consentement proposées à valider
+## Règles de consentement produit décidées, validation juridique distincte
 
 ### Avant chaque indexation
 
@@ -45,11 +50,18 @@ contrôle ne devra être précoché ; l'absence de réponse ou le refus empêche
 démarrage. Un nouvel accord sera demandé à chaque indexation, même si la source ou
 le compte avait déjà été autorisé.
 
-**Preuve envisagée, non implémentée :** reçu minimal local portant la version de
-l'information présentée, la date/heure, la portée autorisée, l'action explicite et
-le résultat de la tâche. Ne pas y enregistrer de photo, nom de fichier, visage,
-embedding, jeton OAuth ou contenu documentaire. La portée exacte à conserver, la
-durée de ce reçu et sa protection restent à décider.
+**Reçu produit décidé (FACE-016) :** version de l'information présentée,
+date/heure, portée « indexation faciale locale » et décision acceptée/refusée ;
+conservation locale pendant 90 jours maximum, puis suppression automatique.
+N'enregistrer ni identifiant de tâche, photo, nom de fichier, profil, visage,
+embedding, jeton OAuth ni contenu documentaire. Le reçu n'autorise jamais une
+tâche ultérieure. Le module isolé implémente ce schéma ; il ne rend pas le parcours
+applicatif disponible et ne constitue pas une validation juridique. La suppression
+est programmée pendant que l'application est ouverte et les reçus déjà échus sont
+nettoyés au prochain démarrage ; un navigateur fermé n'exécute pas de minuterie
+locale, donc l'effacement matériel à l'instant exact de l'échéance n'est pas
+garanti hors exécution de l'application. Un reçu expiré n'est jamais utilisable
+pour autoriser une tâche.
 
 ### Autorisation individuelle
 
@@ -67,14 +79,17 @@ ne pas conserver de copie de pièce d'identité ou de signature sans nécessité
 pour un mineur, la durée de validité et la nécessité de renouveler cet accord à
 chaque indexation restent ouverts.
 
-### Retrait
+### Retrait pendant une tâche
 
-L'interface cible devra permettre à la personne concernée ou à son représentant
-autorisé de retirer l'accord sans justification et sans obstacle. Le retrait devra
-interdire immédiatement les nouveaux rapprochements du profil et interrompre les
-tâches qui l'utilisent. Le retrait devra déclencher la procédure de suppression
-des gabarits et dérivés à définir ; l'effet sur les associations photo-personne
-déjà confirmées et sur les preuves minimales de consentement doit être arbitré.
+L'interface cible devra permettre à l'utilisateur d'annuler la tâche sans
+justification et sans obstacle. Selon FACE-017, aucune nouvelle photo ne démarre
+après la demande ; une analyse déjà en cours peut finir, mais aucun résultat
+supplémentaire n'est émis. Ses buffers temporaires sont libérés à la fin et la
+tâche passe à l'état annulé. Le module isolé couvre le signal coopératif et l'état
+annulé sur données synthétiques ; le parcours utilisateur et le nettoyage du
+moteur réel restent à intégrer et vérifier. Le retrait de l'autorisation
+individuelle d'un profil et ses effets sur les associations persistées restent
+des décisions distinctes à cadrer.
 
 ## Cycle de vie cible et preuves à produire
 
@@ -84,7 +99,7 @@ déjà confirmées et sur les preuves minimales de consentement doit être arbit
 | Indexation | Accord utilisateur distinct avant chaque indexation faciale. Limiter le travail aux sources et éléments indiqués, l'arrêter sur refus ou annulation. | Définir la liste des données accessibles à chaque source, les portées fournisseur, la preuve minimale et le comportement si la source change. |
 | Visages non inscrits | Ne jamais leur attribuer de nom ni créer de profil. | **Question bloquante pour tout traitement réel :** un détecteur peut-il temporairement détecter, recadrer, extraire un vecteur ou comparer un visage non inscrit sans son accord préalable ? L'accord de l'utilisateur ne doit pas être réputé couvrir ces tiers. Avis juridique requis avant d'arrêter la règle. |
 | Stockage | Embeddings de référence seulement dans un coffre local chiffré ; embeddings des photos analysées en mémoire le temps nécessaire. Pas d'export ni de synchronisation biométrique. | Emplacement par plateforme, cloisonnement des profils, sauvegardes, accès local, stockage des photos de référence et durées à définir. Aucun coffre n'existe aujourd'hui. |
-| Utilisation | Seuls les profils avec autorisation active sont candidats ; non-match et ambiguïté restent « inconnus ». Revue/confirmation humaine avant une association persistante. | Définir l'accès au coffre, les cas de profil partagé, l'effet du retrait pendant une tâche et les actions accessibles à l'utilisateur. |
+| Utilisation | Seuls les profils avec autorisation active sont candidats ; non-match et ambiguïté restent sans attribution. Après qualification E.4, association automatique, sans confirmation photo par photo ; consultation, correction et suppression a posteriori. | Définir l'accès au coffre, les cas de profil partagé et l'effet du retrait d'autorisation sur les associations existantes. |
 | Retrait | Invalider l'autorisation, bloquer les utilisations futures et annuler les tâches concernées avant la purge. | Vérifier le retrait, le traitement des associations confirmées, les sauvegardes et la preuve minimale conservable. |
 | Suppression | Supprimer le gabarit, les recadrages/vecteurs temporaires, caches et dérivés de l'application concernés ; préserver les originaux de l'utilisateur et ne rien supprimer chez un fournisseur source. | Définir une purge idempotente et testable, les copies/sauvegardes couvertes, le délai et la réponse en cas d'échec. Ne pas promettre l'effacement physique garanti sur mémoire flash. |
 | Audit | Produire une preuve locale minimale de l'action, de son résultat et de la portée de la purge, sans contenu biométrique. | Définir les événements, accès, rétention et contrôles ; prouver par inventaire/test qu'aucun gabarit, cache ou export ne subsiste. Aucun journal d'audit facial n'existe. |
@@ -158,7 +173,7 @@ et E.6 restent ouvertes.
 
 Le [registre des décisions](../../../architecture/face-decision-register.md)
 porte les statuts ; le
-[plan d'implémentation](../../../architecture/face-implementation-plan.md)
+[plan concret de développement](../../../../DEVELOPPEMENT_PLAN.md)
 associe les tests aux lots. Aucun test de conformité ne remplace l'avis
 juridique/DPO.
 

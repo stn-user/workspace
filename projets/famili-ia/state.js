@@ -7,6 +7,7 @@ import { generateAlertForDoc, getAlertLevelForDate, normalizeAlertNotificationPr
 import { createPhotoMetadata, mergePhotoMetadata, normalizePhotoDocument } from './photo-metadata.js';
 import { reconcilePhotoFactSet, removePhotoFactsAndDependents } from './photo-facts.js';
 import { normalizeOptionalBirthDate } from './family-members.js';
+import { normalizeFaceAuthorization } from './face-profile-references.js';
 import { validateCoverPhoto } from './cover-photo.js';
 import { isPhotoDocument, normalizePhotoAnnotations, removePhotoMemberAssociation } from './photo-annotations.js';
 import { createDocumentIndexRecord } from './document-index.js';
@@ -378,6 +379,19 @@ export async function updateFamilyMember(member) {
   return state.family;
 }
 
+/** Enregistre uniquement les métadonnées d'autorisation faciale d'un profil, jamais de gabarit. */
+export async function setFaceAuthorization(memberId, authorization) {
+  const index = state.family.findIndex(m => m.id === memberId);
+  if (index === -1) throw new Error("Ce membre n'existe plus.");
+  const updatedMember = {
+    ...state.family[index],
+    faceAuthorization: normalizeFaceAuthorization(authorization)
+  };
+  await put('family', updatedMember);
+  state.family[index] = updatedMember;
+  return updatedMember;
+}
+
 async function deleteFamilyMemberUnlocked(id) {
   const validMemberIds = state.family.filter(member => member.id !== id).map(member => member.id);
   const updatedDocuments = [];
@@ -403,7 +417,27 @@ async function deleteFamilyMemberUnlocked(id) {
   }
   state.alerts = state.alerts.map(alert => unassignedAlerts.find(entry => entry.id === alert.id) || alert);
   state.family = state.family.filter(m => m.id !== id);
+  await notifyFamilyMemberDeleted(id);
   return state.family;
+}
+
+const familyMemberDeletionListeners = new Set();
+
+/** Permet aux composants faciaux de purger leurs dérivés ; state.js n'importe aucun module biométrique. */
+export function onFamilyMemberDeleted(listener) {
+  familyMemberDeletionListeners.add(listener);
+  return () => familyMemberDeletionListeners.delete(listener);
+}
+
+async function notifyFamilyMemberDeleted(id) {
+  for (const listener of [...familyMemberDeletionListeners]) {
+    try {
+      await listener(id);
+    } catch {
+      // La suppression du membre n'est pas annulée ; `cleanup()` du coordinateur reprend la purge.
+      console.error("La purge des dérivés faciaux d'un membre supprimé a échoué.");
+    }
+  }
 }
 
 export function deleteFamilyMember(id) {

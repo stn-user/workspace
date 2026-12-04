@@ -77,8 +77,7 @@ self.addEventListener("message", async ({ data }) => {
           ], thresholds);
           syntheticMatch = {
             status: candidate.status,
-            profileId: candidate.profileId ?? null,
-            requiresHumanConfirmation: candidate.requiresHumanConfirmation ?? false
+            profileId: candidate.profileId ?? null
           };
           emptyReferenceMatch = {
             status: unknown.status,
