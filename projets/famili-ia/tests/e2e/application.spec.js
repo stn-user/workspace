@@ -110,6 +110,28 @@ test("l’écran de garde reprend le style de l’onboarding avec le logo centr�
   await expect(splash).toBeHidden({ timeout: 15_000 });
 });
 
+test("les vues standard ne chargent pas le worker du prototype facial", async ({ page }) => {
+  await useIsolatedProfile(page);
+  const facialWorkerUrls = [];
+  const facialAssetRequests = [];
+  const facialAssetPattern =
+    /face-onnx-analysis|face-onnx-engine|face-analysis-task|face-matching|synthetic-face|face_detection_yunet|face_recognition_sface|onnxruntime-web|ort-wasm/i;
+
+  page.on("worker", worker => {
+    if (facialAssetPattern.test(worker.url())) facialWorkerUrls.push(worker.url());
+  });
+  page.on("request", request => {
+    if (facialAssetPattern.test(request.url())) facialAssetRequests.push(request.url());
+  });
+
+  for (const [, hash] of routes) {
+    await openView(page, hash);
+  }
+
+  expect(facialWorkerUrls).toEqual([]);
+  expect(facialAssetRequests).toEqual([]);
+});
+
 test("les vues et le sélecteur d’apparence restent utilisables sur mobile et ordinateur", async ({ page }) => {
   await useIsolatedProfile(page);
   const uncaughtErrors = [];

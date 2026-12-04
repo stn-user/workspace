@@ -51,6 +51,38 @@ vérifie la proposition à confirmer, le statut « inconnu » sans référence e
 ambigu de deux références égales. Les vecteurs restent dans le worker. Ce contrôle
 valide le raccordement mécanique, pas la qualité du seuil ni la reconnaissance d'une
 identité réelle.
+
+### Preuves d'isolement du parcours produit standard — 4 décembre 2026
+
+Le prototype réellement présent, mais exclu du graphe de dépendances produit, comprend
+`face-engine-contract.js`, `face-matching.js`, `face-analysis-task.js`,
+`synthetic-face-engine.js`, `synthetic-face-analysis.js`,
+`synthetic-face-analysis.worker.js`, `face-onnx-engine.js`,
+`face-onnx-analysis.js` et `face-onnx-analysis.worker.js`. Les poids
+`face_detection_yunet_2023mar.onnx` et `face_recognition_sface_2021dec.onnx` sont
+uniquement dans `tests/fixtures/face-models/`. Les harnesses correspondants sont sous
+`tests/e2e/` et ne sont pas des entrées de l'application. La présence d'ONNX Runtime
+Web dans les dépendances npm ne le place pas dans le bundle de production.
+
+Preuves sur le même état du code :
+
+- Le test `tests/e2e/application.spec.js` parcourt les 11 routes standard. Il observe
+  les Web Workers et les requêtes vers les modules, moteurs et poids faciaux ; résultat
+  : aucun worker ni asset facial demandé (1/1 test réussi).
+- `npm run build` réussit. La recherche dans `dist/` ne trouve aucun marqueur de
+  client/worker/moteur facial, de modèle YuNet/SFace ni d'ONNX Runtime.
+- L'APK Debug courant (`android/app/build/outputs/apk/debug/app-debug.apk`) a passé
+  `:app:assembleDebug` avec Gradle 8.14.3 hors ligne. Son archive ne contient aucune
+  entrée dont le nom correspond aux modules/modèles faciaux ou à l'extension `.onnx`,
+  et aucun de ses JavaScript embarqués ne contient les marqueurs du prototype, des
+  modèles ou d'ONNX Runtime.
+
+**Statut : prototype isolé du produit = validé dans le périmètre vérifié.** Aucun
+parcours utilisateur standard couvert par ces routes ne déclenche le prototype et
+celui-ci n'est pas distribué dans le build Web/ APK inspecté. Cela ne prétend pas
+empêcher une invocation depuis un environnement de développement, ne qualifie pas les
+modèles et ne ferme pas E.4, E.5 ou E.6.
+
 Ces essais ne valident ni la détection sur des visages réels, ni la qualité biométrique,
 ni les performances sur un appareil cible.
 Une mesure exploratoire d'une seule exécution du même E2E sur Windows, avec le serveur
@@ -135,8 +167,9 @@ Contraintes produit données par l'utilisateur :
 - calcul facial exclusivement sur l'appareil ; aucune photo, aucun visage, vecteur
  ou résultat d'identité envoyé à un service d'IA, stocké dans le cloud ou synchronisé ;
 - OneDrive et Dropbox peuvent être des sources de photos : la lecture de leurs octets
- pour l'analyse serait une opération nouvelle, avec opt-in facial par session ; les
- octets seraient transférés au terminal puis traités localement, jamais téléversés ;
+ pour l'analyse serait une opération nouvelle, avec accord explicite avant chaque
+ indexation faciale et autorisation individuelle distincte ; les octets seraient
+ transférés au terminal puis traités localement, jamais téléversés ;
 - analyse déclenchée et annulable par l'utilisateur, sans caméra active ni analyse
  faciale silencieuse en arrière-plan ;
 - seuls les profils inscrits avec photo de référence peuvent recevoir une proposition
@@ -271,6 +304,277 @@ WASM. La notice complète du runtime reste donc à établir à partir d'une sour
 officielle correspondant à l'artefact exact ; aucune notice consolidée n'est
 présentée comme complète et E.6 reste ouverte.
 
+## Architecture de référence proposée pour clôturer E.4–E.6
+
+**Statut : proposition de conception, non approuvée et non implémentée.** Elle
+organise les décisions déjà prises et recommande un chemin de clôture. Elle ne
+constitue ni une AIPD, ni un avis juridique, ni une qualification du moteur, ni
+une autorisation de traiter des photos réelles.
+
+Le [registre versionné](./face-decision-register.md) est la référence des statuts ;
+le [plan d'implémentation](./face-implementation-plan.md) détaille les lots et
+leurs preuves. Les protocoles sont définis pour
+[E.4](../validation/face-e4-protocol.md),
+[E.5](../validation/face-e5-protocol.md) et
+[E.6](../compliance/E6/Rgpd/face-data-lifecycle.md).
+
+### Base déjà retenue et limites
+
+- Traitement local par défaut ; aucune photo, aucun recadrage, embedding ou résultat
+  facial n'est envoyé à Qwen ou à un autre service d'IA, ni synchronisé.
+- Accord explicite de l'utilisateur avant chaque indexation faciale, distinct de
+  l'autorisation faciale de chaque personne inscrite. Ce sont des orientations
+  produit, pas une validation du fondement légal ; le parcours n'est pas implémenté.
+- YuNet + SFace et ONNX Runtime Web/WASM restent le premier candidat expérimental,
+  pas un choix qualifié ou approuvé pour distribution.
+- Pas d'identification automatique : seuls les profils dont l'autorisation est
+  active sont candidats ; absence de correspondance ou ambiguïté = « inconnu » ;
+  une association persistante nécessite une confirmation humaine.
+- Distinguer les embeddings de requête des gabarits de référence : les premiers
+  restent dans le worker ; les seconds ne persistent que dans le coffre et ne sont
+  fournis qu'au chemin de rapprochement autorisé. Aucun des deux ne va dans l'état
+  applicatif général, les journaux ou Qwen.
+- Le prototype reste isolé jusqu'à la levée des portes E.4/E.6. Aucun gabarit
+  persistant n'est écrit avant validation du coffre et du cycle de vie.
+
+### E.4 — Qualifier le candidat avant toute proposition nominative
+
+**Options**
+
+1. **Considérer les essais synthétiques comme suffisants.** Avantage : rapides,
+   reproductibles et sans données personnelles. Inconvénient : ils ne mesurent pas
+   les erreurs sur personnes, poses, éclairages et appareils réels. Cette option ne
+   peut pas clôturer E.4.
+2. **Évaluer YuNet + SFace sur un corpus autorisé, séparé par personne et séance.**
+   Avantage : teste le candidat déjà exercé et permet une mesure tenue à l'écart.
+   Inconvénients : recrutement et autorisations coûteux, faible représentativité
+   possible et risques de ré-identification des participants.
+3. **Remplacer le candidat maintenant, notamment par EdgeFace.** Avantage :
+   possibilité d'explorer une autre précision ou un autre coût. Inconvénients :
+   absence de preuve comparative indépendante et incertitude documentaire sur
+   l'artefact EdgeFace exact.
+
+**Recommandation provisoire :** conserver YuNet + SFace comme unique candidat de la
+prochaine campagne, sans le qualifier d'avance. Après feu vert E.6, constituer les
+références, la calibration et le test indépendant par personne/séance (aucune
+photo, rafale ou dérivation partagée entre ensembles). Figer modèle, prétraitement
+et critères avant le test tenu à l'écart. Mesurer détection, FAR/FRR, identification
+1:N, abstention sur inconnus, conditions d'image et intervalles d'incertitude. Ne
+pas choisir un seuil à partir du test final. Si les critères échouent ou si
+l'échantillon ne permet pas de borner les faux rapprochements, ne pas afficher de
+nom et conserver les associations manuelles.
+
+**Impacts :** juridiquement, seules des données dont l'usage est autorisé peuvent
+entrer dans la campagne ; sécurité, séparer les ensembles et ne pas exporter les
+embeddings ; UX, privilégier « inconnu » et la confirmation humaine plutôt qu'une
+réponse forcée. Un taux d'erreur acceptable, un minimum de couverture et les
+conditions d'usage sont des décisions produit à prendre avant le protocole ; la
+pertinence des métriques, la taille statistique et la revue indépendante sont à
+valider avec un évaluateur compétent. Aucun seuil numérique n'est fixé ici faute
+d'une tolérance au risque approuvée.
+
+### E.5 — Intégrer le traitement local et les sources par étapes
+
+**Options**
+
+1. **Garder le worker hors du parcours produit.** Risque et coût minimaux ; aucune
+   capacité utilisateur, donc E.5 reste ouverte.
+2. **Raccorder le worker ONNX/WASM existant comme worker Web local.** Réutilise les
+   tests, évite un second moteur et garde les pixels hors du thread d'interface.
+   Coûts : bundle exploratoire volumineux, mémoire WASM et limites WebView ;
+   l'APK/WebView de Famili-IA n'est pas encore qualifié.
+3. **Ajouter un moteur natif différent sur Android ou un service distant.** Le natif
+   pourrait offrir d'autres budgets, mais introduirait runtime, dépendances,
+   licences et divergences par plateforme ; le service distant contredirait le
+   traitement local par défaut et exposerait des données faciales. Ces options ne
+   sont pas recommandées sans mission et comparaison dédiées.
+
+**Recommandation provisoire :** viser l'option 2, en une tranche locale minimale :
+
+1. choisir explicitement les fichiers locaux ; afficher finalité et limites ;
+   recueillir l'accord utilisateur pour cette indexation faciale ;
+2. vérifier que seules les références de profils autorisées sont candidates ;
+3. décoder les originaux avec taille et mémoire bornées, puis envoyer les données
+   au worker ; un seul worker et une file séquentielle par tâche ;
+4. garder détections, crops et embeddings temporaires dans le worker ; retourner
+   seulement des statuts et propositions de profils actifs, sans embeddings dans
+   l'état applicatif, les journaux ou Qwen ;
+5. afficher les propositions à confirmer ; annulation, erreur et retrait arrêtent
+   le travail et libèrent les buffers ; supprimer les dérivés à la fin.
+
+Respecter le plafond produit déjà retenu de 500 Mo de photos source par tâche ;
+ce plafond ne prouve pas qu'une tâche tient en mémoire. Le nombre de sélections
+successives du Photo Picker ne doit pas devenir un plafond produit de cinq photos.
+Commencer avec des fichiers explicitement choisis localement. N'ajouter les photos
+OneDrive/Dropbox ou Google Drive qu'après validation séparée de la portée d'accès,
+du droit de lecture des octets et de l'information présentée ; ne pas élargir les
+scopes existants. L'indexation cloud documentaire actuelle ne vaut pas autorisation
+de traitement facial.
+
+**Impacts :** juridiquement, le périmètre local est plus simple à expliquer mais
+ne supprime pas les obligations relatives aux données biométriques ; sécurité,
+worker isolé, données éphémères, aucune transmission et purge contrôlée ; UX,
+sélection des originaux, progression, arrêt et erreurs explicites. Le choix du
+périmètre source, des budgets et des plateformes est à décider ; mesures dans
+l'application/WebView, Android physique 4 Go, coexistence Qwen/OCR, annulation en
+cours d'inférence et comportement réseau sont à valider avant activation. Les
+bancs existants restent exploratoires.
+
+### E.6 — Consentement, personnes inscrites et tiers
+
+**Options**
+
+1. **Accord de l'utilisateur seulement avant l'indexation.** Fluide, mais ne
+   matérialise pas l'autorisation distincte par personne déjà retenue ; à écarter
+   pour l'enrôlement et les propositions nominatives.
+2. **Double barrière : accord de l'utilisateur avant chaque indexation faciale,
+   plus autorisation individuelle avant l'enrôlement/utilisation d'un profil.**
+   Réduit le risque d'activation implicite ; demande un parcours compréhensible et
+   une preuve proportionnée. C'est l'option recommandée, sous revue juridique.
+3. **Traiter temporairement tous les visages rencontrés, y compris les inconnus,**
+   puis ne garder que les correspondances. Simple techniquement, mais le fait de ne
+   pas conserver un embedding n'établit pas à lui seul que le traitement est
+   autorisé.
+4. **Exclure les images contenant des personnes sans autorisation connue.** Réduit
+   le périmètre de la première expérimentation, au prix d'une forte contrainte sur
+   les photos de groupe. Une détection préalable pour repérer les personnes à
+   exclure serait elle-même un traitement à examiner.
+
+**Recommandation provisoire :** appliquer la double barrière. Pour un premier
+pilote réel éventuel, limiter les photos à un ensemble curé de participants dont
+l'autorisation est documentée et exclure les photos comportant des tiers ou
+personnes non autorisées jusqu'à avis juridique. Ne pas supposer que l'accord de
+l'utilisateur vaut pour ces personnes. Maintenir « inconnu » sans rapprochement,
+et ne pas créer de gabarit ni d'association automatiquement.
+
+L'écran par tâche devrait décrire finalité, sources, périmètre, données, traitement
+local, durée, annulation et retrait ; aucun contrôle précoché. Un reçu local
+minimal (version de notice, horodatage, portée et choix) est préférable à la
+conservation d'une signature ou de pièces d'identité ; son contenu et sa rétention
+restent à décider. Le statut individuel doit permettre le retrait, bloquer tout
+nouveau rapprochement et déclencher l'arrêt/purge définis ci-dessous. La situation
+des mineurs, le représentant légal, l'information de l'enfant et le traitement des
+visiteurs/tiers exigent une validation juridique avant données réelles.
+
+**Impacts :** juridique, la forme de l'accord et le fondement de traitement sont à
+confirmer par conseil/DPO ; sécurité, minimiser les reçus et séparer les
+autorisations des profils ; UX, demandes distinctes mais expliquées au bon moment,
+refus sans pénalité et retrait accessible. La portée de l'accord individuel, son
+renouvellement, les photos mixtes et la conservation des associations après retrait
+sont des décisions à prendre ; leur licéité et la procédure mineurs/tiers sont des
+validations à obtenir.
+
+### E.6 — Coffre, clés et cycle de vie
+
+**Options**
+
+1. **Aucune persistance biométrique.** Risque minimal et option de développement
+   la plus sûre à court terme ; rapprochement limité à une session, sans enrôlement
+   durable.
+2. **Coffre local chiffré avec clé protégée par la plateforme.** Meilleure
+   ergonomie pour des profils réutilisables, mais exige une implémentation et des
+   preuves par plateforme, migration et purge.
+3. **Coffre protégé par secret utilisateur/export chiffré.** Plus portable et peut
+   faciliter la récupération ; mot de passe oublié, hameçonnage, copies d'export
+   et charge UX/soutien augmentent le risque.
+
+**Recommandation provisoire :** garder l'enrôlement persistant désactivé jusqu'à
+validation E.6. Pour une cible Android ultérieure, étudier un coffre local avec
+chiffrement authentifié, une clé de données distincte par profil, enveloppée par
+une clé liée à l'appareil (Android Keystore) et format versionné. AES-256-GCM via
+une API maintenue est un candidat, non une décision. Ne pas écrire de clé en clair
+dans Web Storage ou les préférences. Pour le parcours Web/Windows, ne pas activer
+le coffre tant qu'une protection de clé équivalente et testée n'est pas choisie ;
+le keystore Android ne constitue pas une solution multiplateforme.
+
+Pour la première version, recommander l'absence de récupération serveur ni de
+synchronisation ; informer que la perte de clé impose un nouvel enrôlement. Toute
+récupération par secret ou export serait un lot séparé. Versionner les clés et
+prévoir re-chiffrement/migration testés ; la révocation doit bloquer l'accès,
+supprimer le gabarit et les dérivés applicatifs, et vérifier les sauvegardes. Ne
+pas promettre l'effacement physique garanti sur mémoire flash. Conserver les
+originaux locaux/cloud de l'utilisateur.
+
+**Impacts :** juridique, finalité, rétention, droits et responsabilités sur gabarits
+à valider ; sécurité, gestion des clés et résistance à la perte/compromission
+nécessitent une revue de menace indépendante ; UX, perte de l'appareil et absence
+de récupération doivent être comprises. L'algorithme final, le stockage photo de
+référence, la durée, la récupération et les règles de purge sont à décider ; les
+APIs disponibles sur chaque cible, le chiffrement au repos, la rotation et la
+suppression sélective sont à valider. Le [registre de cycle de vie](../compliance/E6/Rgpd/face-data-lifecycle.md)
+reste le dossier détaillé de ces questions.
+
+### E.6 — Distribution et chaîne de droits
+
+**Options**
+
+1. **Distribuer ONNX Runtime Web 1.31.1 et YuNet/SFace maintenant.** Avantage :
+   fonctionnement hors ligne et pile déjà exercée ; inconvénient : les notices
+   WASM tiers exactes restent incomplètes et la provenance d'entraînement n'est
+   pas entièrement établie.
+2. **Garder le runtime et les poids dans les tests jusqu'à obtention des preuves
+   de distribution.** Aucun coût de conformité produit immédiat ; E.5 produit reste
+   bloquée.
+3. **Choisir une pile alternative avec notices et droits mieux établis.** Peut
+   réduire l'incertitude documentaire ; impose une nouvelle comparaison technique,
+   licence et performance.
+
+**Recommandation provisoire :** option 2 pour les distributions actuelles. Préparer
+la distribution uniquement quand les licences/notices correspondent à chaque
+artefact exact et que la provenance résiduelle est examinée. Garder EdgeFace exclu
+tant que ses droits exacts restent non tranchés. Ne pas confondre l'inventaire des
+dépendances directes avec les notices des composants WASM. Toute proposition de
+téléchargement doit aussi informer l'utilisateur des métadonnées réseau et de la
+taille, sans transmettre de contenu photo ou vecteur.
+
+**Décisions et validations :** le choix de runtime, la stratégie bundle/téléchargement
+et la taille hors ligne sont des décisions produit ; l'inventaire exact des binaires,
+notices officielles et obligations de redistribution doit être validé avant
+publication par la revue licences/juridique.
+
+### E.6 — AIPD et gouvernance
+
+**Options**
+
+1. **Déduire la conformité du traitement local et des tests synthétiques.** Rapide,
+   mais ne traite ni les rôles, ni les tiers/mineurs, ni la base juridique, les
+   droits et les risques résiduels ; à écarter.
+2. **Compléter le dossier préparatoire puis faire conduire/revoir l'AIPD sur le
+   traitement réellement retenu.** Plus lent, mais fournit un go/no-go relié aux
+   flux, protections et responsables réels ; recommandé.
+
+Compléter la préparation existante avec le flux final, les catégories de données,
+les personnes concernées, les rôles, sources/permissions, durées, droits, menaces,
+mesures, risques résiduels, procédure de retrait/suppression, incidents et
+responsables. Désigner le responsable produit et le point de contact pour les
+demandes de retrait/effacement ; documenter la réponse aux incidents et la revue
+des accès. Le conseil/DPO doit valider les questions juridiques ; le responsable
+du traitement approuve le risque résiduel. Cette architecture ne conclut pas
+qu'une AIPD est suffisante ni que toutes les obligations ont été satisfaites.
+
+## Ordre recommandé de clôture
+
+1. **Décisions produit préalables :** fixer la population visée, le périmètre
+   initial des sources, les seuils/critères E.4, l'accord par indexation, les
+   autorisations individuelles, le sort des photos mixtes, les durées et la
+   politique de récupération.
+2. **Porte E.6 avant toute photo réelle :** avis juridique/DPO sur finalité, rôles,
+   consentements, mineurs, tiers, accès aux sources et AIPD ; revue de menace et
+   décision de conception du coffre. Si un point est refusé ou non résolu, maintenir
+   le traitement réel et l'enrôlement bloqués.
+3. **E.4 :** campagne indépendante sur le candidat avec données et participants
+   autorisés, protocole, seuils et plan d'analyse figés ; publier les erreurs et
+   intervalles. Échec = pas de propositions nominatives, pas de changement de modèle
+   sans nouvelle comparaison et revue de droits.
+4. **E.5 :** intégrer d'abord le worker dans un parcours synthétique de l'application,
+   puis vérifier WebView/APK et appareil ARM cible, annulation, mémoire, Qwen/OCR,
+   réseau, refus et retrait. Les connecteurs cloud restent désactivés pour la
+   reconnaissance jusqu'à leur revue d'accès propre.
+5. **Go/no-go final :** réunir résultats E.4, mesures E.5, avis E.6, notices exactes,
+   procédures de retrait/purge et décision utilisateur. Une recommandation favorable
+   n'est pas une approbation légale ; l'intégration réelle requiert une décision
+   explicite séparée.
+
 ## Légende
 
 - **Existant** : capacité constatée dans le dépôt.
@@ -285,16 +589,15 @@ flowchart TB
     U["Utilisateur<br/>action volontaire"]
     WEB["Sélecteur local Web<br/>fichiers choisis"]
     AND["Sélecteur photo Android<br/>JPEG/PNG, pas de plafond produit de 5<br/>limites natives respectées"]
-    CLOUD["OneDrive/Dropbox<br/>« Tout indexer » autorisé par l'utilisateur"]
+    CLOUD["OneDrive/Dropbox<br/>portée à valider<br/>hors première tranche locale"]
     PROFILE["À construire<br/>profil familial + photo(s) de référence<br/>autorisation séparée de l'inscription"]
-    GATE["À construire<br/>information, opt-in facial par session,<br/>portée, consentement et limites"]
+    GATE["À construire<br/>information et accord avant chaque indexation<br/>autorisations individuelles, portée et limites"]
     FILE["Photo locale ou octets cloud lus<br/>sur l'appareil pour cette opération"]
     DECODE["À construire<br/>décodage local, orientation et taille bornée<br/>ne pas analyser la vignette"]
-    WORKER["Prototype présent<br/>worker YuNet/SFace isolé + worker fictif<br/>aucun raccordement au parcours photo"]
+    PIPELINE["À construire après validation<br/>pipeline local annulable<br/>pas de raccordement actuel"]
     DETECT["Candidat étudié<br/>YuNet — détection et points faciaux"]
     ALIGN["Candidat étudié<br/>alignement SFace"]
     MODEL["Candidat actuel<br/>YuNet 2023mar + SFace 2021dec<br/>ou moteur alternatif à licence vérifiée"]
-    PROVIDER["Contrat, faux moteur et adaptateur ORT présents<br/>worker YuNet/SFace isolé, démarré par E2E<br/>pas de raccordement photo applicatif"]
     REF["Photo(s) de référence<br/>stockage local du profil à définir"]
     REFEMBED["Embedding(s) de profil<br/>persistants, uniquement pour l'inscription"]
     VAULT["Cible à construire<br/>coffre biométrique local chiffré<br/>clés, accès, rétention et purge à concevoir<br/>hors exports et synchronisation"]
@@ -310,18 +613,30 @@ flowchart TB
     QWEN["Qwen texte<br/>reste hors du pipeline image et biométrique"]
     MODELDIST["À décider<br/>modèles présents localement<br/>ou acquisition distincte et informée"]
 
+    subgraph ISOLATED["Prototype actuel — hors parcours standard et hors build produit"]
+        direction LR
+        PCLIENT["face-onnx-analysis.js<br/>client d'essai"]
+        PWORKER["face-onnx-analysis.worker.js"]
+        PENGINE["face-onnx-engine.js<br/>ONNX Runtime Web"]
+        PFIXTURES["tests/fixtures/face-models/*.onnx"]
+        PTESTS["face-engine-contract.js, face-matching.js,<br/>face-analysis-task.js, synthetic-face-*"]
+        PCLIENT -. "démarré uniquement par E2E faciaux" .-> PWORKER
+        PWORKER --> PENGINE
+        PFIXTURES --> PWORKER
+    end
+
     U --> WEB
     U --> AND
     WEB --> GATE
     AND --> GATE
     CLOUD --> GATE
     GATE --> FILE
-    FILE --> DECODE --> WORKER --> DETECT --> ALIGN --> EMBED
-    PROFILE --> REF --> PROVIDER --> REFEMBED --> VAULT
+    FILE --> DECODE --> PIPELINE --> DETECT --> ALIGN --> EMBED
+    PROFILE --> REF --> PIPELINE
     MODEL --> DETECT
     MODEL --> ALIGN
     MODEL --> EMBED
-    MODEL --> PROVIDER
+    MODEL --> PIPELINE
     MODELDIST -. "modèle local avant analyse" .-> MODEL
     EMBED --> MATCH
     VAULT --> MATCH
@@ -355,7 +670,7 @@ estimateur d'âge.
 | Étape | État observé | Cible fonctionnelle |
 |---|---|---|
 | Profils | Profil courant et proches : nom, initiales/avatar texte et données de fiche ; aucune photo faciale de référence n'est prévue dans le formulaire actuel. | Ajouter une ou plusieurs références par profil, un état d'autorisation séparé et un retrait explicite. La photo ne vaut pas consentement. |
-| Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, lire les octets des photos trouvées par « Tout indexer » seulement après opt-in facial distinct ; ne pas élargir les portées sans décision dédiée. |
+| Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, la lecture des octets est hors première tranche ; elle exige une revue distincte des portées et un accord explicite avant chaque indexation faciale, en plus de l'autorisation individuelle. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
 | Analyse | `face-onnx-engine.js` exécute les poids YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM ; les modèles et notices restent dans les fixtures de test. `face-onnx-analysis.worker.js` reçoit modèles et pixels par messages ; il n'est démarré que par ses E2E synthétiques, sans profil, sans persistance et sans renvoyer les embeddings. `face-analysis-task.js` accepte des sources asynchrones à total déclaré ; les lots E2E génèrent les pixels séquentiellement. Des mesures exploratoires existent sous Windows, AVD et Chrome sur Galaxy Tab A8 physique, mais aucune ne concerne l'APK ou le WebView de l'application. Aucun raccordement au décodeur photo ou appel applicatif ; le build de l'application réussit sans importer le client/worker ni distribuer les modèles ou ONNX Runtime. | Le worker reste à intégrer dans un parcours local annulable avec erreurs explicites, puis à mesurer (mémoire, démarrage, inférence, taille hors ligne) sur les plateformes visées avant toute donnée réelle. YuNet+SFace demeure un candidat ; seuils et qualité non qualifiés. |
 | Rapprochement | `photoAnnotations.personIds` représente des associations manuelles ; aucun détecteur, vecteur facial ou traitement des photos n'est intégré aux parcours de l'application. Le worker E2E utilise un embedding SFace sur une référence synthétique temporaire et vérifie les cas sans référence et ambigus ; les vecteurs ne quittent pas le worker. Les prototypes ne sont raccordés ni aux photos utilisateur ni aux fiches familiales. | Comparer les vecteurs temporaires aux seuls profils enrôlés ; non-match et ambiguïté restent « inconnu ». Une association photo-personne n'est enregistrée qu'après confirmation humaine. |
@@ -376,44 +691,33 @@ Pour les limites d'accès aux photos et l'absence d'originaux conservés, voir a
 
 ## Lots d'intégration proposés
 
-1. **Cadrer les personnes et le traitement avant des données réelles :** définir
-   l'autorisation distincte par personne, le cas des mineurs et visiteurs, les
-   visages inconnus, l'activation par session, le retrait et l'AIPD. Une photo de
-   profil ou l'import d'une source ne vaut pas accord biométrique.
-2. **Concevoir le coffre :** définir menace, chiffrement et protection des clés par
-   plateforme, contrôle d'accès, données exportées ou exclues, versions, migration,
-   durée et tests de purge. N'écrire aucun embedding dans le stockage applicatif
-   ordinaire avant cette décision.
-3. **Définir un contrat moteur remplaçable :** le contrat détection/embeddings est
-   présent dans `face-engine-contract.js` et testé avec un faux moteur synthétique.
-   Le faux moteur l'exerce dans le worker sur des fixtures sans pixels. Un premier
-   adaptateur ONNX YuNet/SFace est testé sur des pixels générés. Un worker isolé
-   reçoit les poids par message local et est démarré par un E2E sans profil ; il
-   renvoie des détections/statuts, jamais d'embeddings. Il reste à raccorder ce module
-   au parcours applicatif et à mesurer erreurs, annulation et ressources avant tout
-   traitement réel.
-4. **Créer l'enrôlement de profil :** photo(s) de référence conservées localement,
-   autorisation distincte, embeddings de référence dans le coffre ; changement ou
-   retrait d'une référence invalide et purge ses gabarits.
-5. **Construire le parcours de rapprochement :** octets originaux, worker local
-   borné, embeddings temporaires des visages détectés, comparaison aux profils
-   enrôlés, réponse « inconnu » en cas d'absence/ambiguïté, puis confirmation
-   manuelle avant l'association persistée.
-6. **Raccorder les sources :** pour OneDrive/Dropbox, opt-in facial séparé à chaque
-   session « Tout indexer », lecture limitée aux photos de l'opération, calcul local,
-   taille/volume bornés, progression, arrêt et erreurs ; pas d'upload, de
-   synchronisation biométrique ou de scan appli fermée. Google Drive reste un
-   parcours séparé tant que son accès photo exact n'est pas validé.
-7. **Évaluer E.4 :** séparer images de référence, calibration et test tenu à l'écart ;
-   supprimer doublons/rafales entre ensembles. Mesurer détection, FAR/FRR, précision
-   d'identification 1:N, faux profils, abstention sur inconnus, conditions et
-   intervalles d'incertitude. Calibrer puis figer le seuil avant le test final ;
-   les paires d'une même photo/personne ne sont pas des observations indépendantes.
-8. **Valider E.5/E.6 avant activation réelle :** mesures intégrées sur Windows et
-   Android physique 4 Go, dont une tâche d'au moins 50 photos synthétiques traitée
-   progressivement sans plafond applicatif fixe de cinq ; revue de licence du moteur
-   exact, consentement/AIPD et vérification de la purge. Aucun résultat synthétique ne
-   qualifie la qualité biométrique sur des personnes réelles.
+1. **Décider le périmètre et lever les prérequis E.6 avant des photos réelles :**
+   confirmer personnes visées, accord avant chaque indexation, autorisation
+   individuelle, photos mixtes, mineurs/tiers, sources, rétention, retrait et
+   récupération. Faire examiner finalité, rôles, base juridique, consentements et
+   préparation AIPD par conseil/DPO ; définir coffre et menaces. D'ici là, garder
+   l'enrôlement persistant et le traitement réel désactivés.
+2. **Qualifier E.4 sur le candidat existant après autorisation :** établir un corpus
+   autorisé, séparer par personne/séance références, calibration et test tenu à
+   l'écart ; figer protocole et critères avant le test. Mesurer détection, FAR/FRR,
+   identification 1:N, faux profils, abstention sur inconnus, conditions et
+   intervalles d'incertitude. Les paires d'une même photo/personne ne sont pas des
+   observations indépendantes. Si les critères échouent ou manquent de puissance,
+   ne pas activer les propositions nominatives.
+3. **Intégrer E.5 d'abord sur données synthétiques :** raccorder le worker local au
+   parcours applicatif avec source locale, tâche annulable et séquentielle, mémoire
+   bornée, statuts sans embeddings, aucun appel Qwen et aucune persistance faciale.
+   Garder OneDrive/Dropbox/Google Drive hors de cette tranche.
+4. **Vérifier l'application et les appareils visés :** mesures dans l'APK/WebView et
+   Android physique 4 Go, coexistence Qwen/OCR, annulation en cours d'inférence,
+   mémoire, réseau, erreurs, refus et retrait ; inclure une tâche d'au moins
+   50 photos synthétiques sans plafond applicatif fixe de cinq. Les bancs existants
+   ne remplacent pas ces mesures intégrées.
+5. **Go/no-go E.6 avant activation ou distribution :** finaliser le coffre, la
+   procédure de retrait/purge et les preuves de suppression ; obtenir les avis
+   juridiques/sécurité pertinents et les notices exactes des modèles/runtime
+   distribués. Aucun résultat synthétique ne qualifie la qualité biométrique sur
+   des personnes réelles.
 
 ## Portes de validation avant une version commerciale
 

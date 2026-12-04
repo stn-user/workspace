@@ -329,13 +329,15 @@ La capture des connexions par `adb shell ss` a échoué avec `Cannot open netlin
 - [x] **E.1 — Préparer le banc d'essai local :** matériel relevé : AMD Ryzen 7 260, 31,3 Go de RAM, NVIDIA GeForce RTX 5070 Laptop GPU (8 151 Mio de VRAM), environ 800,9 Go libres sur C:. Protocole local établi : modèles conversationnels Q4_K_M, contexte 4 096 et un modèle chargé à la fois ; PDF synthétiques numériques/scannés/mixtes ; corpus facial explicitement autorisé (27 JPG, 2 MOV exclus), YuNet à seuil 0,9 et dimension maximale 640 px. Aucune donnée personnelle n'a été transmise à un service distant. Les méthodes et limites de mesure sont consignées ci-dessous.
 - [x] **E.2 — Valider l’extraction locale des PDF sur le périmètre fonctionnel :** confirmer l’import, l’extraction locale et la recherche sur des PDF textuels et scannés, sans transfert externe. Validation : les 5 PDF fournis (10 pages) sont retrouvés par recherche ; sur le scan de 6 pages, 6 segments OCR et les pages 1 à 6 dans l’ordre ; aucune erreur ni aucun avertissement visible. Tesseract.js 6.0.1 avec `tessdata_best` est validé comme candidat fonctionnel Web local pour ces échantillons, pas comme choix de production. La fidélité contre une transcription, les mises en page complexes, la mémoire totale, la comparaison d’autres moteurs, Android et les scans via les connecteurs cloud restent explicitement hors périmètre et non mesurés. Les erreurs de caractères observées sont consignées comme limite.
 - [x] **E.3 — Comparer les modèles conversationnels :** comparaison locale des modèles Q4_K_M sur les mêmes scénarios synthétiques, avec contexte de 4 096, température 0 et seed 42. Taille installée, chargement, premier jeton, débit, contrôles de français/contexte, appels d’outils simulés et mémoire sont mesurés ci-dessous. Le résultat est limité à ce jeu de test ; il ne qualifie pas globalement la qualité du français et n’autorise pas une intégration. Le modèle actuel de Famili-IA reste inchangé jusqu’à une décision ultérieure.
-- [ ] **E.4 — Évaluer le rapprochement avec des profils inscrits :** reprendre YuNet + SFace comme premier candidat sur un corpus local autorisé comprenant références d'inscription, photos d'évaluation distinctes et visages inconnus. Mesurer détection, faux rapprochements/rejets, identification 1:N, abstention, conditions, temps et mémoire ; garder une validation humaine et un moteur interchangeable. Un autre moteur ne sera retenu qu'après critères d'échec définis et vérification de sa licence commerciale exacte.
-- [ ] **E.5 — Tester les moteurs ensemble et les sources :** vérifier l'inférence faciale locale avec les moteurs documentaires sans transfert vers un service d'IA. Tester séparément la lecture des photos cloud depuis les fournisseurs autorisés, après opt-in par session, sans confondre téléchargement depuis la source et traitement cloud.
-- [ ] **E.6 — Décider avant toute donnée réelle ou intégration :** documenter les licences et la provenance des outils, modèles et poids ; cadrer consentement distinct par personne, mineurs, inconnus/tiers, AIPD, accès cloud, coffre biométrique chiffré, protection des clés, conservation, export et suppression. **Cadrage utilisateur confirmé :** application commerciale grand public destinée à la France/UE, Windows et Android d'entrée de gamme (4 Go) ; les seuils de ressources restent des candidats adaptables. Les obligations légales et le coût complet de stockage restent à établir avant toute donnée réelle.
+- [ ] **E.4 — Évaluer le rapprochement avec des profils inscrits :** reprendre YuNet + SFace comme premier candidat sur un corpus local autorisé comprenant références d'inscription, photos d'évaluation distinctes et visages inconnus. Mesurer détection, faux rapprochements/rejets, identification 1:N, abstention, conditions, temps et mémoire ; garder une validation humaine et un moteur interchangeable. Un autre moteur ne sera retenu qu'après critères d'échec définis et vérification de sa licence commerciale exacte. Appliquer le [protocole E.4](./docs/validation/face-e4-protocol.md).
+- [ ] **E.5 — Tester les moteurs ensemble et les sources :** vérifier l'inférence faciale locale avec les moteurs documentaires sans transfert vers un service d'IA. Appliquer le [protocole E.5](./docs/validation/face-e5-protocol.md) au parcours intégré ; la lecture photo cloud est une extension distincte, après revue des accès et accord explicite avant chaque indexation, en plus de l'autorisation individuelle. Ne pas confondre téléchargement depuis la source et traitement cloud.
+- [ ] **E.6 — Décider avant toute donnée réelle ou intégration :** documenter les licences et la provenance des outils, modèles et poids ; cadrer consentement distinct par personne, mineurs, inconnus/tiers, AIPD, accès cloud, coffre biométrique chiffré, protection des clés, conservation, export et suppression. **Cadrage utilisateur confirmé :** application commerciale grand public destinée à la France/UE, Windows et Android d'entrée de gamme (4 Go) ; les seuils de ressources restent des candidats adaptables. Les obligations légales et le coût complet de stockage restent à établir avant toute donnée réelle. Voir le [registre des décisions](./docs/architecture/face-decision-register.md) et le [protocole E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
 
 **Livrable et critères de sortie :** rapport comparatif mesuré, limites et erreurs explicites, recommandation argumentée et décision utilisateur distincte pour chaque outil ou moteur. L'étude ne vaut ni validation juridique ni autorisation de mise en production ; aucune reconnaissance faciale ne sera intégrée avant consentement explicite, revue juridique et décision sur la protection et la suppression des données biométriques.
 
 **Schéma d'intégration cible demandé :** voir [Reconnaissance faciale — architecture cible proposée](./docs/architecture/reconnaissance-faciale-cible.md). Ce document distingue les capacités déjà présentes des composants à construire et des choix encore ouverts ; il ne clôt pas E.4, E.5 ou E.6.
+
+**Références d'exécution :** le [registre versionné des décisions](./docs/architecture/face-decision-register.md) distingue les décisions confirmées des candidats et validations à obtenir ; le [plan d'implémentation](./docs/architecture/face-implementation-plan.md) détaille les dix lots, leurs dépendances et critères. Les protocoles E.4/E.5/E.6 sont liés aux tests pertinents depuis ces documents. Le [skill d'implémentation](../../.github/skills/famili-ia-face-implementation/SKILL.md) s'applique uniquement aux travaux faciaux de Famili-IA.
 
 #### Plan d'intégration produit — E.3 à E.6
 
@@ -344,6 +346,9 @@ banc ne valent ni qualification biométrique ni validation de conformité. YuNet
 2023mar + SFace 2021dec est le candidat retenu pour la suite, EdgeFace reste écarté.
 Le détail des composants et parcours cibles est décrit dans
 [l'architecture faciale](./docs/architecture/reconnaissance-faciale-cible.md).
+Le plan d'exécution des lots et le statut des choix sont maintenus dans les
+références d'exécution ci-dessus ; les présentes cases restent la source de statut
+des étapes E.3 à E.6.
 
 1. **E.3 — Conserver les frontières des modèles existants :** Qwen3:8b sur PC et
    Qwen3-1.7B sur Android sont déjà intégrés. Le benchmark E.3 sur scénarios
@@ -374,6 +379,13 @@ Le détail des composants et parcours cibles est décrit dans
      mineurs une fois le consentement approprié établi, sous réserve de la procédure
      représentant légal/enfant et de sa validation juridique ; plafond de 500 Mo
      de photos source par tâche.
+   - [x] Décision du 4 décembre 2026 : accord explicite utilisateur avant chaque
+     indexation faciale, distinct de l'autorisation faciale individuelle. La portée
+     juridique, les visages non inscrits et les modalités d'enregistrement/retrait
+     restent à valider.
+   - [x] Préparer un brouillon du cycle de vie et du registre cryptographique dans
+     [`face-data-lifecycle.md`](./docs/compliance/E6/Rgpd/face-data-lifecycle.md) ;
+     aucun algorithme, mécanisme de clés ou processus de purge n'est choisi ni livré.
    - [ ] Réaliser l'AIPD et la revue France-UE ; valider notamment la procédure de
      consentement, y compris pour les mineurs, avant toute donnée réelle.
    - [ ] Concevoir et valider le chiffrement du coffre, la gestion/protection des
@@ -443,6 +455,11 @@ Le détail des composants et parcours cibles est décrit dans
 
 #### Scénario d'implémentation demandé — rapprochement avec profils (2 décembre 2026)
 
+**Note de version :** ce scénario daté conserve l'historique du cadrage. En cas de
+différence avec les règles et lots actuels, appliquer le
+[registre versionné](./docs/architecture/face-decision-register.md) et le
+[plan d'implémentation v1.0](./docs/architecture/face-implementation-plan.md).
+
 **Cible fonctionnelle, non implémentée :** un profil familial peut recevoir une ou
 plusieurs photos de référence et une autorisation biométrique distincte. YuNet + SFace
 est le premier moteur candidat derrière un contrat interne remplaçable ; seul un
@@ -450,7 +467,8 @@ profil inscrit peut recevoir une proposition nominative. Les autres visages sont
 « inconnus » et toute association exige confirmation humaine. Les embeddings de
 référence seraient persistés dans un coffre local chiffré ; les embeddings des photos
 analysées restent éphémères. Les photos cloud sont une source seulement : OneDrive et
-Dropbox selon le périmètre « Tout indexer », après opt-in facial de session, avec
+Dropbox selon le périmètre « Tout indexer », après accord explicite avant chaque
+indexation faciale et autorisation individuelle, avec
 calcul local et aucune synchronisation/IA cloud. Android conserve cinq photos par
 sélection et traite les lots successivement.
 
@@ -643,6 +661,8 @@ clôture de ces étapes.
 
 - [x] YuNet/SFace et ONNX Runtime Web WASM exercés dans un worker/client isolé, sans appel depuis l'application, persistance biométrique ni données personnelles.
 - [x] E2E Chromium : source paresseuse de 50 images, progression/résultats, buffers transférés, visages sans profil inconnus, erreur propagée puis récupération, annulation et absence de requêtes externes.
+- [x] Confirmer l'isolement dans les 11 routes utilisateur standard : le test `tests/e2e/application.spec.js` observe les workers et requêtes faciales ; aucun worker ni asset facial n'est chargé (1/1 réussi).
+- [x] Inspecter le build Web et l'APK Debug validé par `:app:assembleDebug` : aucun module, modèle YuNet/SFace ou runtime ONNX dans `dist/` ou dans l'archive APK, ni marqueur facial dans les JavaScript embarqués ; l'architecture liste les modules hors graphe produit.
 
 **À réaliser avant toute intégration produit**
 

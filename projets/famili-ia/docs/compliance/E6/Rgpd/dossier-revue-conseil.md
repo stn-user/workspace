@@ -21,9 +21,12 @@ proposé, et non déduire sa licéité de son caractère familial ou local.
 | Résultat | Les associations photo-personne existantes sont manuelles ; elles ne résultent pas d'une reconnaissance faciale. | Visages non rapprochés ou ambigus « inconnus » ; toute association nominative requiert une confirmation humaine. Pas d'estimation d'âge à partir du visage. |
 | Cycle de vie | Aucun consentement biométrique, coffre, rétention ou purge biométrique n'est implémenté. | Retrait du consentement, remplacement/suppression d'une référence et purge des dérivés à définir et tester, sans supprimer les originaux. |
 
-Le manifeste source Android ne déclare pas de `uses-permission` direct ; le manifeste
-fusionné de l'APK n'a pas été vérifié dans cet audit. Les portées OAuth ci-dessus
-décrivent les connecteurs existants, pas une autorisation de traitement biométrique.
+La vérification `aapt dump permissions` de l'APK Debug consignée dans le
+[dossier E.6](../README.md) relève `INTERNET`, `ACCESS_NETWORK_STATE` et une
+permission interne de récepteur, sans permission générale photos/caméra. Cela
+décrit cet APK seulement ; les portées OAuth ci-dessus décrivent les connecteurs
+existants, pas une autorisation de traitement biométrique ni les accès d'un futur
+parcours photo.
 
 ## Personnes et catégories de données à examiner
 
@@ -85,8 +88,9 @@ Demander une réponse écrite, avec les hypothèses examinées et les réserves 
 4. **Consentement et personnes :** quelles conditions s'appliquent à l'autorisation
    distincte par personne, à son retrait et à sa preuve ? Pour les mineurs, que
    faut-il établir pour le représentant légal et l'enfant selon son âge ? Comment
-   traiter les visiteurs, tiers et personnes non inscrites dont le visage peut être
-   analysé temporairement ?
+   articuler cela avec l'accord utilisateur demandé avant chaque indexation faciale ?
+   Comment traiter les visiteurs, tiers et personnes non inscrites dont le visage
+   peut être analysé temporairement ?
 5. **Information et droits :** quelles informations, mécanismes d'accès,
    rectification, opposition/retrait et effacement sont requis ? Comment informer
    les personnes qui ne sont pas utilisatrices de l'application ?
@@ -95,7 +99,8 @@ Demander une réponse écrite, avec les hypothèses examinées et les réserves 
    portées actuelles et d'éventuelles portées futures ? Le parcours Google Android
    utilisant `drive.readonly` doit-il être remplacé ou autrement limité avant tout
    usage photo ?
-7. **Conservation et sécurité :** quelles durées et preuves de purge sont
+7. **Conservation et sécurité :** examiner le registre préparatoire du
+   [cycle de vie facial](./face-data-lifecycle.md). Quelles durées et preuves de purge sont
    appropriées pour les photos de référence, gabarits, associations, caches,
    journaux et sauvegardes ? Quelles attentes s'appliquent au coffre, à la gestion
    des clés, à la perte d'appareil et au retrait d'autorisation ?
@@ -121,6 +126,7 @@ contractuels, les sources disponibles et les plateformes avant de conclure.
 ## Pièces de référence
 
 - [Préparation AIPD E.6](./aipd-preparation.md)
+- [Cycle de vie facial — brouillon préparatoire](./face-data-lifecycle.md)
 - [Architecture faciale cible](../../../architecture/reconnaissance-faciale-cible.md)
 - [Plan de développement, sections E.3 à E.6](../../../../DEVELOPPEMENT_PLAN.md)
 - [Dossier de conformité E.6](../README.md)

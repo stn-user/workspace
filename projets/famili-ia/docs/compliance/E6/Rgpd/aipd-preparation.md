@@ -31,10 +31,20 @@ avis juridique, ni une preuve que les protections sont déjà implémentées.
   procédure applicable aux mineurs et la revue juridique restent préalables aux
   données réelles.
 
-**État applicatif vérifié :** le code ne comporte pas de consentement facial par
-personne. La sélection d'une source ou d'un fichier et le consentement photo GPS
-existant ne valent pas consentement biométrique. Le plafond de 500 Mo, le coffre et
-la tâche Drive en arrière-plan restent des cibles, pas des capacités livrées.
+### Complément produit — 4 décembre 2026
+
+L'utilisateur doit donner un accord explicite avant chaque indexation faciale.
+Cet accord de lancement ne remplace pas l'autorisation faciale distincte de chaque
+personne inscrite ; le moment où cette autorisation individuelle doit être
+recueillie ou renouvelée reste à valider. La règle n'établit pas à elle seule un
+fondement juridique. Le traitement temporaire des visages non inscrits, visiteurs
+ou tiers reste une question ouverte pour le conseil.
+
+**État applicatif vérifié :** aucun accord préalable par indexation ni consentement
+facial par personne n'est implémenté. La sélection d'une source ou d'un fichier et
+le consentement photo GPS existant ne valent pas consentement biométrique. Le plafond
+de 500 Mo, le coffre et la tâche Drive en arrière-plan restent des cibles, pas des
+capacités livrées.
 
 ## Données
 
@@ -100,14 +110,18 @@ d'autorisation, suppression du gabarit associé, retrait d'une association
 photo-personne et purge de fin de cycle. Les embeddings des photos non confirmées
 sont supprimés à la fin de l'opération. Préserver les originaux locaux et cloud ;
 ne jamais les supprimer depuis le connecteur dans le cadre de la purge applicative.
+Le registre préparatoire des étapes, décisions et preuves est dans
+[`face-data-lifecycle.md`](./face-data-lifecycle.md) ; il n'arrête pas le chiffrement
+ou la purge et ne constitue pas une preuve d'implémentation.
 
 ## Consentement
 
 Une photo inscrite au profil ne vaut pas consentement au rapprochement facial.
 L'orientation produit exige deux niveaux distincts : l'opt-in informé de la tâche
-et de sa source par l'utilisateur, et une autorisation faciale par personne
-inscrite, informée, documentée, retirable et liée à une portée précise. Le
-mécanisme et le fondement juridique restent à examiner avec un conseil compétent.
+et de sa source avant chaque indexation faciale par l'utilisateur, et une
+autorisation faciale par personne inscrite, informée, documentée, retirable et liée
+à une portée précise. Le mécanisme et le fondement juridique restent à examiner
+avec un conseil compétent.
 Le consentement à l'indexation documentaire, la sélection dans un Picker et le
 consentement GPS photo ne sont pas des autorisations biométriques.
 
