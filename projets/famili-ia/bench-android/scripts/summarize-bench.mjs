@@ -112,6 +112,8 @@ function summarizePass(name) {
     stability: {
       ...(result?.stability ?? {}),
       killOrDeathEvents: killLines.filter(line => line.includes("facebench") || line.includes("webview") || line.includes("sandboxed")).length,
+      // Processus mis en cache arrêtés par le système pendant le passage : signal de pression mémoire.
+      systemProcessKills: killLines.filter(line => line.includes("am_kill")).length,
       rendererGoneLogged: logLines.filter(line => line.includes("RENDER_PROCESS_GONE")).length,
       blockedExternalRequestsLogged: logLines.filter(line => line.includes("EXTERNAL_REQUEST_BLOCKED")).length
     },
@@ -205,7 +207,7 @@ for (const pass of summary.passes) {
   if (pass.idle) lines.push(`Repos : tas JS ${JSON.stringify(pass.idle.jsHeapMb)} Mo ; PSS ${JSON.stringify(pass.idle.totalPssKb)} Ko`, "");
   lines.push(`Mémoire (Ko) : PSS paquet premier/pic/dernier ${cell(pass.memoryOverall.packagePssKbFirst)}/${cell(pass.memoryOverall.packagePssKbPeak)}/${cell(pass.memoryOverall.packagePssKbLast)} ; processus de rendu isolé du WebView (identifié par différence avec l'état avant lancement), pic PSS ${cell(pass.memoryOverall.rendererPssKbPeak)} et RSS ${cell(pass.memoryOverall.rendererRssKbPeak)} ; MemAvailable système minimal ${cell(pass.memoryOverall.memAvailableKbMin)}`);
   lines.push(`Batterie/thermique : niveau ${cell(pass.battery.startLevel)}→${cell(pass.battery.endLevel)} % ; température ${cell(pass.battery.tempStartC)}→${cell(pass.battery.tempMaxC)} (max)→${cell(pass.battery.tempEndC)} °C ; statut thermique max ${cell(pass.battery.thermalStatusMax)} ; branché pendant le passage : ${pass.battery.poweredDuringPass ? "oui" : "non"}`);
-  lines.push(`Stabilité : requêtes externes ${cell(pass.stability.externalRequestCount)} ; moteur de rendu perdu ${cell(pass.stability.rendererGoneCount)} ; arrêts liés au paquet/WebView dans le journal des événements ${pass.stability.killOrDeathEvents} ; niveau maximal onTrimMemory ${cell(pass.stability.worstTrimMemoryLevel)}`, "");
+  lines.push(`Stabilité : requêtes externes ${cell(pass.stability.externalRequestCount)} ; moteur de rendu perdu ${cell(pass.stability.rendererGoneCount)} ; arrêts liés au paquet/WebView dans le journal des événements ${pass.stability.killOrDeathEvents} ; processus système en cache arrêtés pendant le passage (pression mémoire) ${cell(pass.stability.systemProcessKills)} ; niveau maximal onTrimMemory ${cell(pass.stability.worstTrimMemoryLevel)}`, "");
   if (pass.cancellation) lines.push(`Annulation : ${JSON.stringify(pass.cancellation)}`, "");
   if (pass.s3) {
     lines.push(`Rendu isolé : base ${cell(pass.s3.baselineRendererPssKb)} Ko, après fermeture du worker ${cell(pass.s3.afterCloseRendererPssKb)} Ko`, "",

@@ -155,9 +155,10 @@ function Invoke-Pass([string] $name, [string] $query, [int] $timeoutSeconds) {
     $samples = Join-Path $directory 'samples.jsonl'
     $stopFile = Join-Path $directory 'stop.flag'
     Remove-Item -LiteralPath $stopFile -ErrorAction SilentlyContinue
-    $sampler = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'sample-device.ps1'),
-        '-Adb', $adb, '-Package', $package, '-OutFile', $samples, '-StopFile', $stopFile, '-Serial', $DeviceSerial)
+    $samplerArguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'sample-device.ps1'),
+        '-Adb', $adb, '-Package', $package, '-OutFile', $samples, '-StopFile', $stopFile)
+    if ($DeviceSerial) { $samplerArguments += @('-Serial', $DeviceSerial) }
+    $sampler = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList $samplerArguments
     Start-Sleep -Seconds 3
 
     Invoke-Adb shell am start -n "$package/.BenchActivity" --es query $query | Out-Null

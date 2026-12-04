@@ -1,0 +1,1173 @@
+{
+  "generatedAt": "2026-12-04T23:06:32.919Z",
+  "device": {
+    "collectedAt": "2026-12-04T23:57:10.8487088+01:00",
+    "manufacturer": "samsung",
+    "model": "SM-X200",
+    "androidRelease": "14",
+    "sdk": "34",
+    "securityPatch": "2025-08-01",
+    "abi": "arm64-v8a",
+    "hardware": "ums512_25c10",
+    "socModel": "T618",
+    "lowRamFlag": "",
+    "memory": [
+      "MemTotal:        3567112 kB",
+      "SwapTotal:       4194300 kB"
+    ],
+    "webView": "Current WebView package (name, version): (com.google.android.webview, 158.0.8127.92) | Valid package com.google.android.webview (versionName: 158.0.8127.92, versionCode: 812709203, targetSdkVersion: 36) is  installed/enabled for all users",
+    "batteryAtStart": "AC powered: false | USB powered: true | Wireless powered: false | Dock powered: false | status: 2 | level: 57 | temperature: 256 | mSavedFullStatusDuration: -1",
+    "display": "Physical size: 1200x1920 Physical density: 240"
+  },
+  "referenceTabA8": {
+    "modelFetchMs": [
+      1224.5,
+      1190.9,
+      1202.4
+    ],
+    "workerInitializationMs": [
+      4964,
+      4778.7,
+      4462.3
+    ],
+    "batchMs": [
+      17809.8,
+      18837.7,
+      18347.7
+    ],
+    "firstResultMs": [
+      1554.6,
+      2484.5,
+      1922.6
+    ],
+    "averageMsPerImage": {
+      "min": 356.2,
+      "max": 376.8
+    },
+    "frameIntervalP95Ms": 16.7,
+    "frameIntervalMaxMs": [
+      176.7,
+      176.8,
+      260.5
+    ],
+    "packagePssKbMax": 131366,
+    "jsHeapMb": 10,
+    "context": "Galaxy Tab A8 SM-X200, Android 14, T618, 3,4 Gio ; WebView 158 ; banc isolé fr.familiia.webviewbench ; trois passages de 50 images."
+  },
+  "passes": [
+    {
+      "pass": "S1-warm",
+      "completed": true,
+      "error": null,
+      "sampleCount": 78,
+      "memoryOverall": {
+        "packagePssKbFirst": 20922,
+        "packagePssKbPeak": 124645,
+        "packagePssKbLast": 90464,
+        "rendererPssKbPeak": 739668,
+        "rendererRssKbPeak": 997956,
+        "memAvailableKbMin": 1015404
+      },
+      "battery": {
+        "startLevel": 57,
+        "endLevel": 56,
+        "tempStartC": 25.9,
+        "tempMaxC": 25.9,
+        "tempEndC": 25.4,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 20,
+        "killOrDeathEvents": 0,
+        "systemProcessKills": 8,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1342540,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "coldInProcess": true,
+          "modelFetchAndVerifyMs": 1270.8,
+          "modelFetchMs": 1204.6,
+          "modelVerifyMs": 66.2,
+          "workerInitializationMs": 4466.1,
+          "closeMs": 20.9,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 108577,
+            "nativeHeapKb": 21772,
+            "dalvikPssKb": 4171
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107313,
+            "nativeHeapKb": 21759,
+            "dalvikPssKb": 4171
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 124645,
+            "rendererPssKbPeak": 517044,
+            "rendererRssKbPeak": 530324,
+            "memAvailableKbMin": 1247616
+          }
+        },
+        {
+          "run": 2,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1304.2,
+          "modelFetchMs": 1240.3,
+          "modelVerifyMs": 63.9,
+          "workerInitializationMs": 4764.8,
+          "closeMs": 57.8,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107432,
+            "nativeHeapKb": 21624,
+            "dalvikPssKb": 4195
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 107456,
+            "nativeHeapKb": 21610,
+            "dalvikPssKb": 4195
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 108397,
+            "rendererPssKbPeak": 707150,
+            "rendererRssKbPeak": 684964,
+            "memAvailableKbMin": 1065636
+          }
+        },
+        {
+          "run": 3,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1276.6,
+          "modelFetchMs": 1212.7,
+          "modelVerifyMs": 63.9,
+          "workerInitializationMs": 5565.4,
+          "closeMs": 68,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105947,
+            "nativeHeapKb": 21586,
+            "dalvikPssKb": 4112
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 105862,
+            "nativeHeapKb": 21586,
+            "dalvikPssKb": 4112
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 108493,
+            "rendererPssKbPeak": 651110,
+            "rendererRssKbPeak": 697292,
+            "memAvailableKbMin": 1071448
+          }
+        },
+        {
+          "run": 4,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1274.7,
+          "modelFetchMs": 1207.5,
+          "modelVerifyMs": 67.2,
+          "workerInitializationMs": 5110.7,
+          "closeMs": 49.1,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106090,
+            "nativeHeapKb": 21585,
+            "dalvikPssKb": 4204
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106080,
+            "nativeHeapKb": 21584,
+            "dalvikPssKb": 4204
+          },
+          "memoryDuringRun": {
+            "samples": 7,
+            "packagePssKbPeak": 106994,
+            "rendererPssKbPeak": 615186,
+            "rendererRssKbPeak": 660824,
+            "memAvailableKbMin": 1105004
+          }
+        },
+        {
+          "run": 5,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1300.4,
+          "modelFetchMs": 1212,
+          "modelVerifyMs": 88.4,
+          "workerInitializationMs": 5195.8,
+          "closeMs": 58.6,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106036,
+            "nativeHeapKb": 21230,
+            "dalvikPssKb": 4128
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 106002,
+            "nativeHeapKb": 21230,
+            "dalvikPssKb": 4128
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 106918,
+            "rendererPssKbPeak": 677443,
+            "rendererRssKbPeak": 684072,
+            "memAvailableKbMin": 1021472
+          }
+        },
+        {
+          "run": 6,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1306.9,
+          "modelFetchMs": 1233.4,
+          "modelVerifyMs": 73.5,
+          "workerInitializationMs": 6399.5,
+          "closeMs": 59.3,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 91233,
+            "nativeHeapKb": 21007,
+            "dalvikPssKb": 3353
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 91095,
+            "nativeHeapKb": 21007,
+            "dalvikPssKb": 3353
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 107020,
+            "rendererPssKbPeak": 645925,
+            "rendererRssKbPeak": 864444,
+            "memAvailableKbMin": 1037172
+          }
+        },
+        {
+          "run": 7,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1307.8,
+          "modelFetchMs": 1216.4,
+          "modelVerifyMs": 91.4,
+          "workerInitializationMs": 5523.1,
+          "closeMs": 75.7,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 90432,
+            "nativeHeapKb": 21158,
+            "dalvikPssKb": 2842
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 90245,
+            "nativeHeapKb": 21158,
+            "dalvikPssKb": 2842
+          },
+          "memoryDuringRun": {
+            "samples": 6,
+            "packagePssKbPeak": 91463,
+            "rendererPssKbPeak": 739668,
+            "rendererRssKbPeak": 934780,
+            "memAvailableKbMin": 1015404
+          }
+        },
+        {
+          "run": 8,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1286.5,
+          "modelFetchMs": 1218.8,
+          "modelVerifyMs": 67.7,
+          "workerInitializationMs": 5184.5,
+          "closeMs": 49,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 89548,
+            "nativeHeapKb": 21161,
+            "dalvikPssKb": 2842
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 89511,
+            "nativeHeapKb": 21161,
+            "dalvikPssKb": 2842
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 91326,
+            "rendererPssKbPeak": 600876,
+            "rendererRssKbPeak": 997956,
+            "memAvailableKbMin": 1050128
+          }
+        },
+        {
+          "run": 9,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1269.7,
+          "modelFetchMs": 1200.9,
+          "modelVerifyMs": 68.8,
+          "workerInitializationMs": 4917,
+          "closeMs": 60.6,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 90011,
+            "nativeHeapKb": 21158,
+            "dalvikPssKb": 2938
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 89599,
+            "nativeHeapKb": 21156,
+            "dalvikPssKb": 2770
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 91259,
+            "rendererPssKbPeak": 549540,
+            "rendererRssKbPeak": 803940,
+            "memAvailableKbMin": 1219612
+          }
+        },
+        {
+          "run": 10,
+          "coldInProcess": false,
+          "modelFetchAndVerifyMs": 1277.1,
+          "modelFetchMs": 1209.6,
+          "modelVerifyMs": 67.5,
+          "workerInitializationMs": 5339.9,
+          "closeMs": 47.5,
+          "jsHeapBeforeMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 89612,
+            "nativeHeapKb": 21151,
+            "dalvikPssKb": 2842
+          },
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 89578,
+            "nativeHeapKb": 21151,
+            "dalvikPssKb": 2842
+          },
+          "memoryDuringRun": {
+            "samples": 5,
+            "packagePssKbPeak": 90992,
+            "rendererPssKbPeak": 723664,
+            "rendererRssKbPeak": 980548,
+            "memAvailableKbMin": 1029900
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 10,
+          "min": 1269.7,
+          "median": 1281.8,
+          "mean": 1287.5,
+          "max": 1307.8
+        },
+        "modelFetchMs": {
+          "n": 10,
+          "min": 1200.9,
+          "median": 1212.4,
+          "mean": 1215.6,
+          "max": 1240.3
+        },
+        "modelVerifyMs": {
+          "n": 10,
+          "min": 63.9,
+          "median": 67.6,
+          "mean": 71.9,
+          "max": 91.4
+        },
+        "workerInitializationMs": {
+          "n": 10,
+          "min": 4466.1,
+          "median": 5190.2,
+          "mean": 5246.7,
+          "max": 6399.5
+        },
+        "closeMs": {
+          "n": 10,
+          "min": 20.9,
+          "median": 58.2,
+          "mean": 54.7,
+          "max": 75.7
+        },
+        "batchMs": null,
+        "firstResultMs": null,
+        "averageMsPerImage": null,
+        "frameIntervalP95Ms": null,
+        "frameIntervalMaxMs": null,
+        "detectionCount": null
+      }
+    },
+    {
+      "pass": "S2-batch",
+      "completed": true,
+      "error": null,
+      "sampleCount": 143,
+      "memoryOverall": {
+        "packagePssKbFirst": 19615,
+        "packagePssKbPeak": 108111,
+        "packagePssKbLast": 95050,
+        "rendererPssKbPeak": 550837,
+        "rendererRssKbPeak": 640288,
+        "memAvailableKbMin": 1056852
+      },
+      "battery": {
+        "startLevel": 56,
+        "endLevel": 56,
+        "tempStartC": 26,
+        "tempMaxC": 26,
+        "tempEndC": 26,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 20,
+        "killOrDeathEvents": 0,
+        "systemProcessKills": 1,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1234888,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "runs": [
+        {
+          "run": 1,
+          "modelFetchAndVerifyMs": 1229.7,
+          "modelFetchMs": 1163.8,
+          "modelVerifyMs": 65.9,
+          "workerInitializationMs": 4738,
+          "batchMs": 18095.7,
+          "firstResultMs": 1711.6,
+          "averageMsPerImage": 361.9,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1031,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 143.9,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92937,
+            "nativeHeapKb": 21047,
+            "dalvikPssKb": 2921
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92789,
+            "nativeHeapKb": 20904,
+            "dalvikPssKb": 2837
+          },
+          "closeMs": 19.7,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92853,
+            "nativeHeapKb": 20860,
+            "dalvikPssKb": 2837
+          },
+          "memoryDuringBatch": {
+            "samples": 18,
+            "packagePssKbPeak": 92911,
+            "rendererPssKbPeak": 538582,
+            "rendererRssKbPeak": 609620,
+            "memAvailableKbMin": 1113572
+          },
+          "memoryDuringRun": {
+            "samples": 24,
+            "packagePssKbPeak": 108111,
+            "rendererPssKbPeak": 538582,
+            "rendererRssKbPeak": 609620,
+            "memAvailableKbMin": 1113572
+          }
+        },
+        {
+          "run": 2,
+          "modelFetchAndVerifyMs": 1298.1,
+          "modelFetchMs": 1228.9,
+          "modelVerifyMs": 69.2,
+          "workerInitializationMs": 4461.5,
+          "batchMs": 18931.9,
+          "firstResultMs": 2579.5,
+          "averageMsPerImage": 378.6,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1080,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 201.8,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92887,
+            "nativeHeapKb": 20499,
+            "dalvikPssKb": 2913
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92859,
+            "nativeHeapKb": 20189,
+            "dalvikPssKb": 2837
+          },
+          "closeMs": 18.8,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92838,
+            "nativeHeapKb": 20189,
+            "dalvikPssKb": 2837
+          },
+          "memoryDuringBatch": {
+            "samples": 19,
+            "packagePssKbPeak": 92885,
+            "rendererPssKbPeak": 538270,
+            "rendererRssKbPeak": 571508,
+            "memAvailableKbMin": 1111916
+          },
+          "memoryDuringRun": {
+            "samples": 25,
+            "packagePssKbPeak": 93947,
+            "rendererPssKbPeak": 538270,
+            "rendererRssKbPeak": 571508,
+            "memAvailableKbMin": 1111916
+          }
+        },
+        {
+          "run": 3,
+          "modelFetchAndVerifyMs": 1283.2,
+          "modelFetchMs": 1215.2,
+          "modelVerifyMs": 68,
+          "workerInitializationMs": 4507.5,
+          "batchMs": 18195.4,
+          "firstResultMs": 1775.7,
+          "averageMsPerImage": 363.9,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1038,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 89.6,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92982,
+            "nativeHeapKb": 20414,
+            "dalvikPssKb": 2837
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 91630,
+            "nativeHeapKb": 20418,
+            "dalvikPssKb": 2834
+          },
+          "closeMs": 18.7,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 91635,
+            "nativeHeapKb": 20418,
+            "dalvikPssKb": 2834
+          },
+          "memoryDuringBatch": {
+            "samples": 18,
+            "packagePssKbPeak": 92985,
+            "rendererPssKbPeak": 529437,
+            "rendererRssKbPeak": 632448,
+            "memAvailableKbMin": 1140384
+          },
+          "memoryDuringRun": {
+            "samples": 24,
+            "packagePssKbPeak": 93834,
+            "rendererPssKbPeak": 529437,
+            "rendererRssKbPeak": 632448,
+            "memAvailableKbMin": 1140384
+          }
+        },
+        {
+          "run": 4,
+          "modelFetchAndVerifyMs": 1303.5,
+          "modelFetchMs": 1235.6,
+          "modelVerifyMs": 67.9,
+          "workerInitializationMs": 4530,
+          "batchMs": 18534.1,
+          "firstResultMs": 1771.7,
+          "averageMsPerImage": 370.7,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1057,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 214.3,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 93379,
+            "nativeHeapKb": 20542,
+            "dalvikPssKb": 2834
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92642,
+            "nativeHeapKb": 20391,
+            "dalvikPssKb": 2834
+          },
+          "closeMs": 18.9,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 93092,
+            "nativeHeapKb": 20391,
+            "dalvikPssKb": 2834
+          },
+          "memoryDuringBatch": {
+            "samples": 18,
+            "packagePssKbPeak": 92260,
+            "rendererPssKbPeak": 550837,
+            "rendererRssKbPeak": 582648,
+            "memAvailableKbMin": 1056852
+          },
+          "memoryDuringRun": {
+            "samples": 24,
+            "packagePssKbPeak": 93080,
+            "rendererPssKbPeak": 550837,
+            "rendererRssKbPeak": 582648,
+            "memAvailableKbMin": 1056852
+          }
+        },
+        {
+          "run": 5,
+          "modelFetchAndVerifyMs": 1287.9,
+          "modelFetchMs": 1218.7,
+          "modelVerifyMs": 69.2,
+          "workerInitializationMs": 4772.7,
+          "batchMs": 18244.1,
+          "firstResultMs": 1623.1,
+          "averageMsPerImage": 364.9,
+          "resultCount": 50,
+          "detectionCount": 2,
+          "frameCount": 1039,
+          "frameIntervalP95Ms": 16.7,
+          "frameIntervalMaxMs": 123,
+          "jsHeapBeforeBatchMb": 9.5,
+          "afterInit": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92462,
+            "nativeHeapKb": 20391,
+            "dalvikPssKb": 2918
+          },
+          "afterBatch": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92588,
+            "nativeHeapKb": 20525,
+            "dalvikPssKb": 2750
+          },
+          "closeMs": 21,
+          "afterClose": {
+            "jsHeapMb": 9.5,
+            "totalPssKb": 92688,
+            "nativeHeapKb": 20525,
+            "dalvikPssKb": 2830
+          },
+          "memoryDuringBatch": {
+            "samples": 19,
+            "packagePssKbPeak": 92692,
+            "rendererPssKbPeak": 534023,
+            "rendererRssKbPeak": 640288,
+            "memAvailableKbMin": 1070844
+          },
+          "memoryDuringRun": {
+            "samples": 25,
+            "packagePssKbPeak": 94024,
+            "rendererPssKbPeak": 534023,
+            "rendererRssKbPeak": 640288,
+            "memAvailableKbMin": 1070844
+          }
+        }
+      ],
+      "aggregates": {
+        "modelFetchAndVerifyMs": {
+          "n": 5,
+          "min": 1229.7,
+          "median": 1287.9,
+          "mean": 1280.5,
+          "max": 1303.5
+        },
+        "modelFetchMs": {
+          "n": 5,
+          "min": 1163.8,
+          "median": 1218.7,
+          "mean": 1212.4,
+          "max": 1235.6
+        },
+        "modelVerifyMs": {
+          "n": 5,
+          "min": 65.9,
+          "median": 68,
+          "mean": 68,
+          "max": 69.2
+        },
+        "workerInitializationMs": {
+          "n": 5,
+          "min": 4461.5,
+          "median": 4530,
+          "mean": 4601.9,
+          "max": 4772.7
+        },
+        "closeMs": {
+          "n": 5,
+          "min": 18.7,
+          "median": 18.9,
+          "mean": 19.4,
+          "max": 21
+        },
+        "batchMs": {
+          "n": 5,
+          "min": 18095.7,
+          "median": 18244.1,
+          "mean": 18400.2,
+          "max": 18931.9
+        },
+        "firstResultMs": {
+          "n": 5,
+          "min": 1623.1,
+          "median": 1771.7,
+          "mean": 1892.3,
+          "max": 2579.5
+        },
+        "averageMsPerImage": {
+          "n": 5,
+          "min": 361.9,
+          "median": 364.9,
+          "mean": 368,
+          "max": 378.6
+        },
+        "frameIntervalP95Ms": {
+          "n": 5,
+          "min": 16.7,
+          "median": 16.7,
+          "mean": 16.7,
+          "max": 16.7
+        },
+        "frameIntervalMaxMs": {
+          "n": 5,
+          "min": 89.6,
+          "median": 143.9,
+          "mean": 154.5,
+          "max": 214.3
+        },
+        "detectionCount": {
+          "n": 5,
+          "min": 2,
+          "median": 2,
+          "mean": 2,
+          "max": 2
+        }
+      },
+      "cancellation": {
+        "errorName": "AbortError",
+        "generatedItems": 1,
+        "abortToRejectionMs": 1.1
+      }
+    },
+    {
+      "pass": "S3-sizes",
+      "completed": true,
+      "error": null,
+      "sampleCount": 65,
+      "memoryOverall": {
+        "packagePssKbFirst": 19615,
+        "packagePssKbPeak": 128073,
+        "packagePssKbLast": 113649,
+        "rendererPssKbPeak": 602095,
+        "rendererRssKbPeak": 668580,
+        "memAvailableKbMin": 1200920
+      },
+      "battery": {
+        "startLevel": 57,
+        "endLevel": 57,
+        "tempStartC": 25.6,
+        "tempMaxC": 26,
+        "tempEndC": 26,
+        "poweredDuringPass": true,
+        "thermalStatusMax": 0
+      },
+      "stability": {
+        "externalRequestCount": 0,
+        "externalOrigins": "[]",
+        "rendererGoneCount": 0,
+        "worstTrimMemoryLevel": 20,
+        "killOrDeathEvents": 0,
+        "systemProcessKills": 2,
+        "rendererGoneLogged": 0,
+        "blockedExternalRequestsLogged": 0
+      },
+      "environment": {
+        "device": {
+          "manufacturer": "samsung",
+          "model": "SM-X200",
+          "androidRelease": "14",
+          "sdk": 34,
+          "abis": "arm64-v8a,armeabi-v7a,armeabi",
+          "totalMemKb": 3567112,
+          "availMemKbAtStart": 1748584,
+          "lowMemoryThresholdKb": 221184,
+          "lowRamDevice": false
+        },
+        "userAgent": "Mozilla/5.0 (Linux; Android 14; SM-X200 Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Safari/537.36",
+        "hardwareConcurrency": 8,
+        "deviceMemoryGb": 4,
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "screen": {
+          "width": 800,
+          "height": 1280,
+          "devicePixelRatio": 1.5
+        },
+        "simulatedBridge": false
+      },
+      "s3": {
+        "baselineRendererPssKb": 557571,
+        "afterCloseRendererPssKb": 170519,
+        "sizes": [
+          {
+            "label": "0.8mp",
+            "declaredWidth": 1024,
+            "declaredHeight": 768,
+            "megapixels": 0.8,
+            "fileBytes": 75357,
+            "fetchMs": 23.1,
+            "decodeMs": 26,
+            "decodedWidth": 1024,
+            "decodedHeight": 768,
+            "decodedBytes": 3145728,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 112914,
+              "nativeHeapKb": 23835,
+              "dalvikPssKb": 4133
+            },
+            "analysisMs": 483,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 112859,
+              "nativeHeapKb": 23820,
+              "dalvikPssKb": 4117
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 112870,
+              "rendererPssKbPeak": 510007,
+              "rendererRssKbPeak": 546852,
+              "memAvailableKbMin": 1279200
+            },
+            "rendererPssKbAtDecodeHold": 510007
+          },
+          {
+            "label": "2mp",
+            "declaredWidth": 1600,
+            "declaredHeight": 1200,
+            "megapixels": 1.9,
+            "fileBytes": 253968,
+            "fetchMs": 17.2,
+            "decodeMs": 35.4,
+            "decodedWidth": 1600,
+            "decodedHeight": 1200,
+            "decodedBytes": 7680000,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 112863,
+              "nativeHeapKb": 23777,
+              "dalvikPssKb": 4129
+            },
+            "analysisMs": 316.2,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 112846,
+              "nativeHeapKb": 23761,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 112862,
+              "rendererPssKbPeak": 366579,
+              "rendererRssKbPeak": 439372,
+              "memAvailableKbMin": 1413072
+            },
+            "rendererPssKbAtDecodeHold": 366579
+          },
+          {
+            "label": "4mp",
+            "declaredWidth": 2400,
+            "declaredHeight": 1800,
+            "megapixels": 4.3,
+            "fileBytes": 683919,
+            "fetchMs": 35,
+            "decodeMs": 237.1,
+            "decodedWidth": 2048,
+            "decodedHeight": 1536,
+            "decodedBytes": 12582912,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 113867,
+              "nativeHeapKb": 23760,
+              "dalvikPssKb": 4125
+            },
+            "analysisMs": 309.9,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 113820,
+              "nativeHeapKb": 23760,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 113788,
+              "rendererPssKbPeak": 350636,
+              "rendererRssKbPeak": 414060,
+              "memAvailableKbMin": 1454932
+            },
+            "rendererPssKbAtDecodeHold": 350636
+          },
+          {
+            "label": "12mp",
+            "declaredWidth": 4000,
+            "declaredHeight": 3000,
+            "megapixels": 12,
+            "fileBytes": 2102686,
+            "fetchMs": 77.1,
+            "decodeMs": 429.6,
+            "decodedWidth": 2048,
+            "decodedHeight": 1536,
+            "decodedBytes": 12582912,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 116128,
+              "nativeHeapKb": 23760,
+              "dalvikPssKb": 4125
+            },
+            "analysisMs": 312.3,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 115988,
+              "nativeHeapKb": 23419,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 116082,
+              "rendererPssKbPeak": 383798,
+              "rendererRssKbPeak": 463652,
+              "memAvailableKbMin": 1416848
+            },
+            "rendererPssKbAtDecodeHold": 383798
+          },
+          {
+            "label": "24mp",
+            "declaredWidth": 5600,
+            "declaredHeight": 4200,
+            "megapixels": 23.5,
+            "fileBytes": 6382648,
+            "fetchMs": 209.6,
+            "decodeMs": 526.5,
+            "decodedWidth": 2048,
+            "decodedHeight": 1536,
+            "decodedBytes": 12582912,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 117458,
+              "nativeHeapKb": 23420,
+              "dalvikPssKb": 4113
+            },
+            "analysisMs": 313.5,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 115510,
+              "nativeHeapKb": 23420,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 115468,
+              "rendererPssKbPeak": 375687,
+              "rendererRssKbPeak": 456332,
+              "memAvailableKbMin": 1428036
+            },
+            "rendererPssKbAtDecodeHold": 375687
+          },
+          {
+            "label": "50mp",
+            "declaredWidth": 8000,
+            "declaredHeight": 6250,
+            "megapixels": 50,
+            "fileBytes": 13598945,
+            "fetchMs": 637.4,
+            "decodeMs": 797.9,
+            "decodedWidth": 2048,
+            "decodedHeight": 1600,
+            "decodedBytes": 13107200,
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 117232,
+              "nativeHeapKb": 23392,
+              "dalvikPssKb": 4113
+            },
+            "analysisMs": 306.8,
+            "faceCount": 0,
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 115081,
+              "nativeHeapKb": 23338,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 4,
+              "packagePssKbPeak": 117636,
+              "rendererPssKbPeak": 602095,
+              "rendererRssKbPeak": 668580,
+              "memAvailableKbMin": 1200920
+            },
+            "rendererPssKbAtDecodeHold": 398261
+          },
+          {
+            "label": "52mp",
+            "declaredWidth": 8250,
+            "declaredHeight": 6300,
+            "megapixels": 52,
+            "fileBytes": 14077588,
+            "fetchMs": 458.7,
+            "decodeMs": 4,
+            "decodeError": "too-large",
+            "afterDecode": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 117285,
+              "nativeHeapKb": 23185,
+              "dalvikPssKb": 4113
+            },
+            "afterAnalysis": {
+              "jsHeapMb": 9.5,
+              "totalPssKb": 117326,
+              "nativeHeapKb": 23161,
+              "dalvikPssKb": 4113
+            },
+            "memoryWindow": {
+              "samples": 3,
+              "packagePssKbPeak": 119330,
+              "rendererPssKbPeak": 386250,
+              "rendererRssKbPeak": 460780,
+              "memAvailableKbMin": 1411232
+            },
+            "rendererPssKbAtDecodeHold": 386250
+          }
+        ]
+      }
+    }
+  ],
+  "comparisonS2VsTabA8": {
+    "modelFetchOnly": {
+      "measuredMeanMs": 1212.4,
+      "referenceMeanMs": 1205.9,
+      "ratio": 1
+    },
+    "modelVerifyOnly": {
+      "measuredMeanMs": 68,
+      "referenceMeanMs": null,
+      "ratio": null
+    },
+    "modelFetchAndVerify": {
+      "measuredMeanMs": 1280.5,
+      "referenceMeanMs": 1205.9,
+      "ratio": 1.1
+    },
+    "workerInitialization": {
+      "measuredMeanMs": 4601.9,
+      "referenceMeanMs": 4735,
+      "ratio": 1
+    },
+    "batch50": {
+      "measuredMeanMs": 18400.2,
+      "referenceMeanMs": 18331.7,
+      "ratio": 1
+    },
+    "firstResult": {
+      "measuredMeanMs": 1892.3,
+      "referenceMeanMs": 1987.2,
+      "ratio": 1
+    },
+    "peakPackagePssKb": {
+      "measured": 108111,
+      "reference": 131366,
+      "ratio": 0.8
+    }
+  }
+}
