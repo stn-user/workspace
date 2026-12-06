@@ -15,6 +15,7 @@ let engine = null;
 let matchingThresholds = null;
 let initializing = false;
 let analyzing = false;
+let timingEnabled = false;
 
 function post(message, transfer) {
   self.postMessage(withProtocolVersion(message), transfer);
@@ -46,14 +47,21 @@ self.addEventListener("message", async ({ data }) => {
 
     if (data?.type === "initialize") {
       if (engine || initializing) throw new Error("Le moteur facial est déjà initialisé ou en cours d'initialisation.");
+      if (data.collectTimings !== undefined && typeof data.collectTimings !== "boolean") {
+        throw new TypeError("L'option de mesure du worker doit être booléenne.");
+      }
       validateFaceMatchThresholds(data.matchingThresholds);
       initializing = true;
+      timingEnabled = data.collectTimings === true;
       try {
         engine = await createYuNetSFaceEngine({
           yunetModel: data.yunetModel,
           sfaceModel: data.sfaceModel,
           detectorThreshold: data.detectorThreshold,
-          nmsThreshold: data.nmsThreshold
+          nmsThreshold: data.nmsThreshold,
+          onInitializationTiming: timingEnabled
+            ? timings => post({ type: "timing", requestId, phase: "initialize", timings })
+            : undefined
         });
         matchingThresholds = {
           minimumSimilarity: data.matchingThresholds.minimumSimilarity,
@@ -97,13 +105,19 @@ self.addEventListener("message", async ({ data }) => {
 
       analyzing = true;
       try {
+        const workerStartedAt = timingEnabled ? performance.now() : null;
+        const yunetStartedAt = timingEnabled ? performance.now() : null;
         const signal = new AbortController().signal;
         const detectionPromise = engine.detectFaces(data.image, { signal });
         post({ type: "analysis-started", requestId, itemId: data.itemId });
         const faces = await detectionPromise;
+        const yunetMs = yunetStartedAt === null ? 0 : performance.now() - yunetStartedAt;
+        let sfaceMs = 0;
         const results = [];
         for (const face of faces) {
+          const sfaceStartedAt = timingEnabled ? performance.now() : null;
           const embedding = await engine.createEmbedding(data.image, face, { signal });
+          if (sfaceStartedAt !== null) sfaceMs += performance.now() - sfaceStartedAt;
           const match = data.profiles.length === 0
             ? { status: "unknown", reason: "no-enrolled-profiles" }
             : suggestProfileMatch(embedding, data.profiles, matchingThresholds);
@@ -114,6 +128,18 @@ self.addEventListener("message", async ({ data }) => {
           });
         }
         assertAnalysisResultSafe(results);
+        if (workerStartedAt !== null) {
+          post({
+            type: "timing",
+            requestId,
+            phase: "analysis",
+            timings: {
+              yunetMs,
+              sfaceMs,
+              workerProcessingMs: performance.now() - workerStartedAt
+            }
+          });
+        }
         post({
           type: "result",
           requestId,

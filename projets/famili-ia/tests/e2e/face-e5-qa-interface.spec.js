@@ -37,6 +37,26 @@ function expectNoExternalOrInference(network) {
     request.path !== "/api/tags" || request.method !== "GET")).toEqual([]);
 }
 
+function expectMetricsContainOnlySafeKeys(value) {
+  const forbidden = new Set([
+    "embedding", "embeddings", "pixels", "profile", "profileId",
+    "itemId", "fileName", "faceId", "faces"
+  ]);
+  const keys = new Set();
+  function collectKeys(entry) {
+    if (Array.isArray(entry)) {
+      entry.forEach(collectKeys);
+    } else if (entry && typeof entry === "object") {
+      for (const [key, nested] of Object.entries(entry)) {
+        keys.add(key);
+        collectKeys(nested);
+      }
+    }
+  }
+  collectKeys(value);
+  expect([...keys].filter(key => forbidden.has(key))).toEqual([]);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("famili-ia-source-choice-complete", "true");
@@ -245,6 +265,27 @@ test("refuser dans Importer ne prépare pas le worker et ne persiste aucun reçu
   expect(await page.evaluate(key => localStorage.getItem(key), faceConsentKey)).toBeNull();
 });
 
+test("le sélecteur QA générique conserve le filtre JPEG/PNG avant consentement", async ({ page }) => {
+  const network = restrictNetworkToApp(page);
+  const faceWorkers = [];
+  page.on("worker", worker => {
+    if (worker.url().includes("face-onnx-analysis.worker.js")) faceWorkers.push(worker.url());
+  });
+  await openQaImporter(page);
+  const input = page.locator("#face-e5-qa-input");
+  await expect(input).toHaveAttribute("accept", "*/*");
+  await input.setInputFiles({
+    name: "synthetic-note.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("synthetic QA selector test")
+  });
+  await expect(page.locator("#face-e5-qa-status")).toContainText("0 photo(s) synthétique(s) sélectionnée(s)");
+  await expect(page.locator("#face-e5-qa-status")).toContainText("1 fichier(s) ignoré(s)");
+  await expect(page.locator("#face-e5-qa-start")).toBeHidden();
+  expect(faceWorkers).toEqual([]);
+  expectNoExternalOrInference(network);
+});
+
 test("les 50 fixtures traversent le pipeline ONNX intégré et la tâche survit à la navigation", async ({ page }) => {
   test.setTimeout(180_000);
   const fixtures = await loadVerifiedFixtures("v2");
@@ -292,7 +333,39 @@ test("les 50 fixtures traversent le pipeline ONNX intégré et la tâche survit 
   const qaMetrics = await page.evaluate(() => window.__FACE_E5_QA_LAST_METRICS__);
   expect(qaMetrics.imageCount).toBe(50);
   expect(Number.isFinite(qaMetrics.analyzerReadyMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.firstResultMs)).toBe(true);
   expect(Number.isFinite(qaMetrics.batchMs)).toBe(true);
+  expect(qaMetrics.initialization.modelLoads).toHaveLength(2);
+  expect(qaMetrics.initialization.modelLoads.every(model =>
+    Number.isFinite(model.durationMs) && model.durationMs >= 0)).toBe(true);
+  expect(Number.isFinite(qaMetrics.initialization.modelLoadWallMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.initialization.workerInitializationWallMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.initialization.workerSessions.yunetSessionCreateMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.initialization.workerSessions.sfaceSessionCreateMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.initialization.workerStartupAndTransferResidualMs)).toBe(true);
+  expect(qaMetrics.initialization.ortRuntimeInitialization).toContain("Inclus dans la première");
+  expect(qaMetrics.batch.imageCount).toBe(50);
+  expect(qaMetrics.batch.perImage).toHaveLength(50);
+  expect(Number.isFinite(qaMetrics.batch.meanPerImageMs)).toBe(true);
+  expect(Number.isFinite(qaMetrics.batch.medianPerImageMs)).toBe(true);
+  expect(qaMetrics.batch.perImage.every(image => [
+    image.fileReadMs,
+    image.decodeMs,
+    image.imageDecodeMs,
+    image.canvasDrawMs,
+    image.pixelReadbackMs,
+    image.decoderOtherMs,
+    image.yunetMs,
+    image.sfaceMs,
+    image.workerOtherMs,
+    image.workerTransferMs,
+    image.progressUiMs,
+    image.endToEndMs
+  ].every(Number.isFinite))).toBe(true);
+  expect(qaMetrics.batch.stages.every(stage =>
+    Number.isFinite(stage.totalMs) && Number.isFinite(stage.percentOfBatch))).toBe(true);
+  expect(qaMetrics.batch.timingResidualAnomaly).toBe(false);
+  expectMetricsContainOnlySafeKeys(qaMetrics);
   expect(qaMetrics.frameIntervalCount).toBeGreaterThan(0);
   expect(Number.isFinite(qaMetrics.frameIntervalP95Ms)).toBe(true);
   expect(Number.isFinite(qaMetrics.frameIntervalMaxMs)).toBe(true);

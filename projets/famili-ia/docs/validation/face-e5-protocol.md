@@ -46,11 +46,53 @@ qualification générale du modèle ou des appareils.
   les cinq durées valides ; chaque passage demeure soumis séparément au plafond
   de 30 s.
 - Le build QA consigne en mémoire, sans donnée de photo, les durées
-  `analyzerReadyMs` et `batchMs`, ainsi que les intervalles d'animation. Ils
-  sont consultables dans `window.__FACE_E5_QA_LAST_METRICS__` et émis dans la
+  `analyzerReadyMs`, `firstResultMs` et `batchMs`, ainsi que les intervalles
+  d'animation. `firstResultMs` va du premier `descriptor.read()` au retour du
+  premier résultat d'analyse. Ces mesures sont consultables dans
+  `window.__FACE_E5_QA_LAST_METRICS__` et émises dans la
   console sous `[FACE_E5_QA_METRICS]`. Les intervalles p95 utilisent le rang le
   plus proche : `ceil(0,95 × n)`, avec intervalles mesurés pendant la tâche
   consentie jusqu'à sa fin et son nettoyage.
+- Une instrumentation diagnostique opt-in du build QA produit aussi :
+  durées de chargement local de chaque modèle et leur durée murale parallèle ;
+  durée murale de démarrage/initialisation du worker ; création des sessions
+  YuNet et SFace ; et un résiduel worker de démarrage/transfert/orchestration.
+  ONNX Runtime Web ne fournissant pas de durée séparée d'initialisation WASM,
+  celle-ci est incluse dans la première création de session YuNet et ne doit pas
+  être présentée comme une mesure indépendante.
+- Pour chaque image, le profil conserve uniquement son index de passage et des
+  durées : lecture du descripteur et de l'en-tête, `createImageBitmap`, copie
+  canvas, lecture RGBA, autres opérations du décodeur, YuNet, SFace, traitement
+  total dans le worker, aller-retour worker/thread principal et mise à jour
+  synchrone de la progression. Les durées de chaque étape sont agrégées en
+  total, moyenne et pourcentage de `batchMs`; les durées de bout en bout par
+  image servent à calculer moyenne et médiane. Le nettoyage du worker est
+  mesuré séparément ; le résiduel du contrôleur complète les étapes jusqu'au
+  temps mural du lot. Les catégories YuNet/SFace sont inclusives de leur
+  pré/post-traitement respectif.
+- Le navigateur remet un `File` depuis `descriptor.read()` sans nécessairement
+  lire ses octets. La lecture de l'en-tête de 256 Kio est mesurée séparément ;
+  toute lecture interne effectuée par `createImageBitmap` est indissociable de
+  son décodage avec l'API utilisée. L'aller-retour worker moins le traitement
+  mesuré dans le worker estime les transferts, l'ordonnancement et la livraison
+  des messages ; ce n'est pas une mesure isolée du coût de copie. Le coût UI
+  mesure le JavaScript synchrone des mises à jour DOM, pas le rendu/composition ;
+  `requestAnimationFrame` reste l'indicateur distinct de fluidité.
+- Les scénarios Playwright de navigation/annulation retiennent volontairement
+  le premier résultat pour rendre le changement de vue déterministe. Leurs
+  durées de lot et d'aller-retour ne sont donc pas des mesures de performance ;
+  ils vérifient seulement la présence et la forme des métriques. Ne classer les
+  goulots qu'à partir d'un passage non intercepté sur l'APK QA.
+- Le canal de mesure utilise le protocole worker version 2 et n'est activé que
+  lorsque le build QA demande les durées. Il ne transporte ni pixels, ni nom de
+  fichier, ni profil, ni détection, ni vecteur, ni statut biométrique. Ces
+  mesures n'altèrent pas l'algorithme d'analyse, mais ajoutent des appels
+  `performance.now()` et un message de durée par image ; leur coût exact n'est
+  pas encore mesuré. Les résultats du build instrumenté sont diagnostiques et
+  ne remplacent pas une mesure de référence non instrumentée pour la décision
+  de budget. Elles n'expliquent pas rétroactivement les passages précédents :
+  il faut une nouvelle exécution consentie du lot synthétique sur l'appareil
+  pour établir un classement chiffré des goulots.
 - Échantillonner PSS, `MemAvailable` et température batterie toutes les
   secondes, de 60 s avant l'accord à 60 s après le nettoyage. Calculer à
   chaque instant le PSS total des processus de l'application plus celui des
@@ -99,12 +141,20 @@ produit.
   worker et des deux modèles QA dans l'APK, ainsi que l'absence des fixtures
   dans `dist/` et l'APK. Paquet `fr.familiia.app`, APK Debug de 113 585 254
   octets, SHA-256
-  `4752CA568EA6887257A4AA6B712EDFCC3DFEA57911C11592FE5E32B061163653`,
+  `D1B5702DF45A811C48DF58DD55D16388B32E2D1D3A94F652D260A9B877DBFEE6`,
   conservé hors Git dans
-  `%LOCALAPPDATA%\FamiliIA\face-e5-apk\famili-ia-face-e5-qa.apk`.
-- Aucun APK n'a été installé ; aucune commande ADB, mesure ou campagne Android
-  n'a été exécutée. Le transfert et la vérification des fixtures sur l'appareil
-  cible restent à faire avant le premier passage.
+  `%LOCALAPPDATA%\FamiliIA\face-e5-apk\famili-ia-face-e5-qa-D1B5702DF45A811C48DF58DD55D16388B32E2D1D3A94F652D260A9B877DBFEE6.apk`.
+- Le 6 décembre, l'APK a été installé sur la Galaxy Tab A8 sélectionnée
+  (SM-X200, Android 14, suffixe ADB `995X`) après confirmation qu'il s'agit
+  d'un appareil de test dédié. Le SHA-256 installé correspond exactement à
+  celui du build. Les 50 PNG v2 et le manifeste ont été copiés vers
+  `/sdcard/Documents/Famili-IA-E5-v2/` ; les 51 empreintes correspondent au
+  manifeste local, sans fichier supplémentaire. L'autre tablette connectée n'a
+  pas été modifiée.
+- L'application n'a pas encore été lancée et aucun passage ni aucune mesure de
+  campagne n'a commencé. Au pré-vol, la tablette sélectionnée était alimentée
+  par USB ; l'utilisateur prévoit de configurer ADB Wi-Fi et de la débrancher
+  avant les passages. La campagne attend cette bascule d'environnement.
 
 `bench-android/scripts/run-bench.ps1` lance `fr.familiia.facebench` : ses
 résultats ne sont pas ceux de l'application Famili-IA intégrée. Le script
@@ -139,13 +189,16 @@ npm run test:e5:qa-ui
 ```
 
 Le mode `face-e5` (lancé en développement avec `npm run dev -- --mode face-e5`)
-ajoute un seul point d'entrée QA dans l'écran Importer. Il utilise un sélecteur
-local dédié, le contrôleur applicatif, le décodeur borné et le worker YuNet/SFace
-avec les modèles de test locaux. Les sélections successives s'accumulent dans une
-tâche ; le panneau global reste affiché lors des changements de vue et permet
-l'annulation. Le mode QA fournit une liste de profils vide, n'écrit aucun résultat
-et conserve le reçu de consentement uniquement en mémoire. Il n'est pas inclus
-dans le build standard.
+ajoute un seul point d'entrée QA dans l'écran Importer. Son sélecteur HTML accepte
+génériquement les fichiers afin qu'Android ouvre le navigateur Fichiers plutôt que
+la galerie Photos ; le contrôleur n'accepte ensuite que JPEG/PNG et leurs métadonnées
+déclarées, sans appeler `read()` avant l'accord. Sur Android, choisir uniquement
+`Documents/Famili-IA-E5-v2` via « Parcourir », jamais l'onglet Photos. Le parcours
+utilise le contrôleur applicatif, le décodeur borné et le worker YuNet/SFace avec
+les modèles de test locaux. Les sélections successives s'accumulent dans une tâche ;
+le panneau global reste affiché lors des changements de vue et permet l'annulation.
+Le mode QA fournit une liste de profils vide, n'écrit aucun résultat et conserve le
+reçu de consentement uniquement en mémoire. Il n'est pas inclus dans le build standard.
 
 `test:e5:qa-ui` exerce maintenant le parcours dans l'application QA avec le vrai
 worker ONNX et les deux vrais modèles locaux ; le worker et les réponses modèles ne

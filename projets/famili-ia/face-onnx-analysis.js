@@ -38,14 +38,31 @@ function validateImage(image) {
   }
 }
 
+function validateTimingMessage(data) {
+  if (!data.timings || typeof data.timings !== "object" || Array.isArray(data.timings)) return false;
+  const expectedKeys = data.phase === "initialize"
+    ? ["sfaceSessionCreateMs", "yunetSessionCreateMs"]
+    : data.phase === "analysis"
+      ? ["sfaceMs", "workerProcessingMs", "yunetMs"]
+      : [];
+  const keys = Object.keys(data.timings).sort();
+  return keys.length === expectedKeys.length
+    && keys.every((key, index) => key === expectedKeys[index])
+    && Object.values(data.timings).every(value => Number.isFinite(value) && value >= 0);
+}
+
 export function createYuNetSFaceAnalyzer(options = {}) {
   const {
     yunetModel,
     sfaceModel,
     detectorThreshold,
     nmsThreshold,
-    matchingThresholds
+    matchingThresholds,
+    onTiming
   } = options;
+  if (onTiming !== undefined && typeof onTiming !== "function") {
+    throw new TypeError("Le récepteur des durées du worker doit être une fonction.");
+  }
   if (!(yunetModel instanceof ArrayBuffer) || yunetModel.byteLength === 0) {
     throw new TypeError("Le modèle YuNet doit être fourni sous forme de buffer local non vide.");
   }
@@ -114,6 +131,15 @@ export function createYuNetSFaceAnalyzer(options = {}) {
     }
 
     if (data.requestId === INITIALIZE_REQUEST_ID) {
+      if (data.type === "timing" && data.phase === "initialize"
+        && typeof onTiming === "function" && validateTimingMessage(data)) {
+        try {
+          onTiming({ phase: data.phase, ...data.timings });
+        } catch (error) {
+          terminate(error);
+        }
+        return;
+      }
       if (data.type === "ready" && readyState === "pending") {
         readyState = "ready";
         resolveReady();
@@ -146,6 +172,15 @@ export function createYuNetSFaceAnalyzer(options = {}) {
 
     if (!activeRequest || data.requestId !== activeRequest.requestId) {
       terminate(new Error("Réponse hors séquence du worker facial."));
+      return;
+    }
+    if (data.type === "timing" && data.phase === "analysis"
+      && typeof onTiming === "function" && validateTimingMessage(data)) {
+      try {
+        onTiming({ phase: data.phase, ...data.timings });
+      } catch (error) {
+        terminate(error);
+      }
       return;
     }
     if (data.type === "analysis-started" && data.itemId === activeRequest.itemId) {
@@ -227,7 +262,8 @@ export function createYuNetSFaceAnalyzer(options = {}) {
       matchingThresholds: {
         minimumSimilarity: matchingThresholds.minimumSimilarity,
         minimumMargin: matchingThresholds.minimumMargin
-      }
+      },
+      collectTimings: typeof onTiming === "function"
     }), [yunetModel, sfaceModel]);
   } catch (error) {
     terminate(error);

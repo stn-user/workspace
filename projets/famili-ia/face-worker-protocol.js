@@ -1,4 +1,4 @@
-export const FACE_WORKER_PROTOCOL_VERSION = 1;
+export const FACE_WORKER_PROTOCOL_VERSION = 2;
 
 export const FACE_WORKER_COMMANDS = ["initialize", "analyze", "enroll-reference", "close"];
 

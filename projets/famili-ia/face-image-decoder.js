@@ -49,16 +49,24 @@ export function createBoundedImageDecoder({
   maxEdge = FACE_DECODE_MAX_EDGE,
   maxPixels = FACE_DECODE_MAX_PIXELS,
   createBitmap = (blob, options) => createImageBitmap(blob, options),
-  createCanvas = (width, height) => new OffscreenCanvas(width, height)
+  createCanvas = (width, height) => new OffscreenCanvas(width, height),
+  onTiming
 } = {}) {
+  if (onTiming !== undefined && typeof onTiming !== "function") {
+    throw new TypeError("Le récepteur des durées de décodage doit être une fonction.");
+  }
   return async function decodeImage(blob, { signal } = {}) {
+    const startedAt = onTiming ? performance.now() : null;
     if (signal?.aborted) throw new DOMException("Décodage arrêté.", "AbortError");
+    const headerStartedAt = onTiming ? performance.now() : null;
     const { width, height } = await readImageDimensions(blob);
+    const headerReadMs = headerStartedAt === null ? 0 : performance.now() - headerStartedAt;
     if (width * height > maxPixels) {
       throw new FaceImageError("too-large", "La photo dépasse la taille maximale décodable.");
     }
     const scale = Math.min(1, maxEdge / Math.max(width, height));
     let bitmap;
+    const bitmapStartedAt = onTiming ? performance.now() : null;
     try {
       bitmap = await createBitmap(blob, scale < 1
         ? { resizeWidth: Math.max(1, Math.round(width * scale)), resizeHeight: Math.max(1, Math.round(height * scale)), resizeQuality: "high" }
@@ -66,15 +74,34 @@ export function createBoundedImageDecoder({
     } catch {
       throw new FaceImageError("decode-failed", "La photo n'a pas pu être décodée.");
     }
+    const imageDecodeMs = bitmapStartedAt === null ? 0 : performance.now() - bitmapStartedAt;
+    let canvasDrawMs = 0;
+    let pixelReadbackMs = 0;
+    let image;
     try {
       if (signal?.aborted) throw new DOMException("Décodage arrêté.", "AbortError");
       const canvas = createCanvas(bitmap.width, bitmap.height);
       const context = canvas.getContext("2d", { willReadFrequently: true });
+      const drawStartedAt = onTiming ? performance.now() : null;
       context.drawImage(bitmap, 0, 0);
+      if (drawStartedAt !== null) canvasDrawMs = performance.now() - drawStartedAt;
+      const readbackStartedAt = onTiming ? performance.now() : null;
       const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-      return { width: bitmap.width, height: bitmap.height, data };
+      if (readbackStartedAt !== null) pixelReadbackMs = performance.now() - readbackStartedAt;
+      image = { width: bitmap.width, height: bitmap.height, data };
     } finally {
       bitmap.close?.();
     }
+    if (onTiming) {
+      const decoderTotalMs = performance.now() - startedAt;
+      onTiming({
+        headerReadMs,
+        imageDecodeMs,
+        canvasDrawMs,
+        pixelReadbackMs,
+        decoderOtherMs: decoderTotalMs - headerReadMs - imageDecodeMs - canvasDrawMs - pixelReadbackMs
+      });
+    }
+    return image;
   };
 }

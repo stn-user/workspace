@@ -1,6 +1,6 @@
 # Registre des décisions — reconnaissance faciale Famili-IA
 
-**Version : 1.7 — 4 décembre 2026**
+**Version : 1.8 — 6 décembre 2026**
 **Périmètre :** reconnaissance faciale Famili-IA uniquement. Ce registre est la
 référence des statuts et décisions ; les protocoles et explications détaillés
 restent dans les documents liés. Il ne vaut ni validation juridique, ni
@@ -42,7 +42,7 @@ qualification E.4, ni validation d'intégration E.5.
 | FACE-019 | L'état familial conserve, par profil, seulement `{ status: active\|withdrawn, noticeVersion, timestamp }` ; l'autorisation dure jusqu'au retrait explicite. Le retrait invalide immédiatement le profil et supprime ses références du coffre ; la purge des associations existantes relève du lot 7. | Décidée — produit | Toute autre clé est rejetée ; aucun gabarit, photo ou vecteur dans `state.js`. |
 | FACE-020 | Le lot 3 livre le coffre sous forme d'interface (adaptateur de stockage atomique + fournisseur de scellement injectés) avec adaptateurs fictifs de test. Par défaut, la persistance reste désactivée : écriture refusée, retraits sans effet. | Décidée — produit ; fournisseur réel soumis à FACE-012 | Aucun fournisseur de clé, algorithme ni stockage persistant réel avant revue sécurité et décision par plateforme ; le « sealer » de test n'est pas un chiffrement. |
 | FACE-021 | Une photo de référence n'est traitée que si le détecteur y trouve exactement un visage, établi avant tout calcul d'embedding ; zéro ou plusieurs visages = rejet sans gabarit. | Décidée — produit ; validation sur de vraies photos requise | La garantie porte sur les visages détectés au seuil du détecteur (un visage non détecté n'est pas exclu) ; seuil et qualité restent à fixer (FACE-011/E.4). Testé sur motifs synthétiques seulement. |
-| FACE-022 | Le protocole du worker est versionné (version 1) ; les résultats d'analyse ne contiennent ni vecteur, ni gabarit, ni pixels ; le seul gabarit sortant est celui de la commande `enroll-reference`, destiné au coffre. | Décidée — technique | Toute évolution incrémente la version ; un message sans version ou de version différente est refusé. |
+| FACE-022 | Le protocole du worker est versionné (version 2) ; les résultats d'analyse ne contiennent ni vecteur, ni gabarit, ni pixels ; le seul gabarit sortant est celui de la commande `enroll-reference`, destiné au coffre. Les messages de durée E.5, activés explicitement en mode QA, ne transportent que des durées numériques. | Décidée — technique | Toute évolution incrémente la version ; un message sans version ou de version différente est refusé. |
 | FACE-023 | Pipeline local : aucun fichier n'est lu avant l'accord de la tâche ; photos traitées une à une ; plafond de 500 Mo vérifié à la sélection (taille déclarée) et à la lecture (taille réelle) ; une photo illisible ou hors limite est ignorée avec un code, sans nom ni contenu, et ne fait pas échouer la tâche ; une panne de l'analyseur fait échouer la tâche. | Décidée — technique, dans le cadre de FACE-003 et FACE-010 | Un contrôleur sert une seule tâche. Le sélecteur Android natif lit les octets dès la sélection : il n'est pas utilisable pour cette tâche tant qu'une variante paresseuse n'existe pas. |
 | FACE-024 | Bornes de décodage : 50 millions de pixels maximum, bord le plus long réduit à 2 048 px. | Candidat technique, non mesuré | À confirmer par les mesures E.5 sur Android 4 Go ; l'effet de la réduction sur la détection n'est pas évalué (E.4). |
 | FACE-025 | Les associations automatiques vivent dans un modèle dédié (provenance « face-match »), séparé de `photoAnnotations` ; ni score, ni vecteur, ni gabarit n'y figurent. Leur effet sur la recherche, l'index et le schéma persisté est reporté à une décision ultérieure. Précise FACE-014. | Décidée — produit (arbitrage du 4 décembre 2026) ; persistance et effet sur la recherche à décider | Registre volatil dans le lot 6 ; toute persistance, migration ou lecture par la recherche exige une mission explicite. La politique de suppression au retrait reste au lot 7. |
@@ -81,6 +81,7 @@ qualification E.4, ni validation d'intégration E.5.
 | 1.5 | 2026-12-04 | Ajout de FACE-023 (pipeline local : lecture après accord, plafond, erreurs par fichier) et FACE-024 (bornes de décodage candidates). |
 | 1.6 | 2026-12-04 | Ajout de FACE-025 (modèle séparé des associations automatiques) et FACE-026 (suppression de `requiresHumanConfirmation`, écriture bloquée avant qualification E.4). |
 | 1.7 | 2026-12-04 | Ajout de FACE-027 (séparation stricte des provenances, purge limitée à `face-match`) et FACE-028 (ordre et rejouabilité du retrait) ; FACE-014 décidée. |
+| 1.8 | 2026-12-06 | Passage à la version 2 du protocole pour ajouter les durées E.5 opt-in, sans pixels, gabarits, vecteurs, profils ni résultats biométriques dans les messages de mesure. |
 
 ## Références
 

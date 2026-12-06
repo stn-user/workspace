@@ -2,6 +2,7 @@ import { createFaceConsentService, createFaceConsentDialog } from "./face-consen
 import { createFaceIndexingController } from "./face-indexing-controller.js";
 import { createBoundedImageDecoder } from "./face-image-decoder.js";
 import { createYuNetSFaceAnalyzer } from "./face-onnx-analysis.js";
+import { summarizeFaceE5Batch } from "./face-e5-metrics.js";
 import { describeFiles } from "./face-photo-source.js";
 import { createFaceTaskPanel } from "./face-task-panel.js";
 
@@ -125,7 +126,7 @@ export function mountFaceE5Qa() {
     text: "Validation E.5 — mode QA"
   });
   appendElement(section, "p", {
-    text: "Parcours réservé aux fixtures synthétiques locales. Il est distinct de l'import documentaire : aucun fichier ne rejoint l'inventaire."
+    text: "Parcours réservé aux fixtures synthétiques locales. Il est distinct de l'import documentaire : aucun fichier ne rejoint l'inventaire. Sur Android, utilisez Parcourir > Documents > Famili-IA-E5-v2, pas Photos."
   });
 
   const controls = appendElement(section, "div", { className: "face-e5-qa__controls" });
@@ -141,7 +142,7 @@ export function mountFaceE5Qa() {
     type: "file"
   });
   input.multiple = true;
-  input.accept = ".jpg,.jpeg,.png,image/jpeg,image/png";
+  input.accept = "*/*";
   input.setAttribute("aria-label", "Choisir des photos synthétiques pour la validation E.5");
   const startButton = appendElement(controls, "button", {
     className: "ui-button",
@@ -162,8 +163,11 @@ export function mountFaceE5Qa() {
   let nextPhotoId = 1;
   let taskSequence = 0;
   let analyzerReadyMs = null;
+  let firstResultMs = null;
   let batchStartedAt = null;
   let stopFrameProbe = null;
+  let timingProfile = null;
+  let activeImageTiming = null;
 
   function createController() {
     let analyzer = null;
@@ -172,42 +176,135 @@ export function mountFaceE5Qa() {
       consent,
       ask: createFaceConsentDialog(consentDialog),
       analyzer: {
-        analyzeItem(item, options) {
+        async analyzeItem(item, options) {
           if (!analyzer) throw new Error("L'analyseur QA E.5 n'est pas prêt.");
-          return analyzer.analyzeItem(item, options);
+          const workerStartedAt = performance.now();
+          try {
+            const result = await analyzer.analyzeItem(item, options);
+            if (firstResultMs === null && batchStartedAt !== null) {
+              firstResultMs = roundedMilliseconds(performance.now() - batchStartedAt);
+            }
+            return result;
+          } finally {
+            if (activeImageTiming) {
+              activeImageTiming.workerRoundTripMs += performance.now() - workerStartedAt;
+            }
+          }
         }
       },
-      decodeImage: createBoundedImageDecoder(),
+      decodeImage: createBoundedImageDecoder({
+        onTiming(timing) {
+          if (!activeImageTiming) return;
+          activeImageTiming.headerReadMs += timing.headerReadMs;
+          activeImageTiming.imageDecodeMs += timing.imageDecodeMs;
+          activeImageTiming.canvasDrawMs += timing.canvasDrawMs;
+          activeImageTiming.pixelReadbackMs += timing.pixelReadbackMs;
+          activeImageTiming.decoderOtherMs += timing.decoderOtherMs;
+        }
+      }),
       async prepare({ signal }) {
         const prepareStartedAt = performance.now();
-        const [yunetModel, sfaceModel] = await Promise.all(
-          MODEL_FILES.map(fileName => loadModel(fileName, signal))
-        );
+        const modelLoadStartedAt = performance.now();
+        const loadedModels = await Promise.all(MODEL_FILES.map(async (fileName, index) => {
+          const startedAt = performance.now();
+          const model = await loadModel(fileName, signal);
+          return {
+            key: index === 0 ? "yunet" : "sface",
+            model,
+            durationMs: performance.now() - startedAt
+          };
+        }));
         if (signal.aborted) throw new DOMException("Préparation arrêtée.", "AbortError");
+        const modelsLoadedAt = performance.now();
+        if (timingProfile) {
+          timingProfile.initialization.modelLoads = loadedModels.map(({ key, durationMs }) => ({
+            model: key,
+            durationMs: roundedMilliseconds(durationMs)
+          }));
+          timingProfile.initialization.modelLoadWallMs =
+            roundedMilliseconds(modelsLoadedAt - modelLoadStartedAt);
+        }
+        const workerStartedAt = performance.now();
         analyzer = createYuNetSFaceAnalyzer({
-          yunetModel,
-          sfaceModel,
+          yunetModel: loadedModels[0].model,
+          sfaceModel: loadedModels[1].model,
           detectorThreshold: 0.3,
           nmsThreshold: 0.3,
-          matchingThresholds: { minimumSimilarity: 0.99, minimumMargin: 0.05 }
+          matchingThresholds: { minimumSimilarity: 0.99, minimumMargin: 0.05 },
+          onTiming(timing) {
+            if (!timingProfile) return;
+            if (timing.phase === "initialize") {
+              timingProfile.initialization.workerSessions = {
+                yunetSessionCreateMs: timing.yunetSessionCreateMs,
+                sfaceSessionCreateMs: timing.sfaceSessionCreateMs
+              };
+              return;
+            }
+            if (timing.phase === "analysis" && activeImageTiming) {
+              activeImageTiming.yunetMs += timing.yunetMs;
+              activeImageTiming.sfaceMs += timing.sfaceMs;
+              activeImageTiming.workerProcessingMs += timing.workerProcessingMs;
+            }
+          }
         });
         await analyzer.ready;
         analyzerReadyMs = roundedMilliseconds(performance.now() - prepareStartedAt);
+        if (timingProfile) {
+          const workerInitializationWallMs = performance.now() - workerStartedAt;
+          const workerSessions = timingProfile.initialization.workerSessions;
+          timingProfile.initialization.workerInitializationWallMs =
+            roundedMilliseconds(workerInitializationWallMs);
+          timingProfile.initialization.workerStartupAndTransferResidualMs = workerSessions
+            ? roundedMilliseconds(workerInitializationWallMs
+              - workerSessions.yunetSessionCreateMs - workerSessions.sfaceSessionCreateMs)
+            : null;
+          timingProfile.initialization.ortRuntimeInitialization =
+            "Inclus dans la première création de session YuNet ; durée isolée non exposée par ONNX Runtime Web.";
+        }
         if (signal.aborted) throw new DOMException("Préparation arrêtée.", "AbortError");
       },
       loadProfiles: async () => [],
       async dispose() {
         const currentAnalyzer = analyzer;
         analyzer = null;
-        if (currentAnalyzer) await currentAnalyzer.close();
+        const cleanupStartedAt = performance.now();
+        try {
+          if (currentAnalyzer) await currentAnalyzer.close();
+        } finally {
+          if (timingProfile) {
+            timingProfile.workerCleanupMs += performance.now() - cleanupStartedAt;
+          }
+        }
       },
       onState(update) {
         if (update.state === "running" && !stopFrameProbe) {
           stopFrameProbe = startFrameProbe();
         }
-        if (update.state !== "selecting") panel.onState(update);
+        if (update.state !== "selecting") {
+          const startedAt = performance.now();
+          try {
+            panel.onState(update);
+          } finally {
+            if (timingProfile && batchStartedAt !== null) {
+              timingProfile.uiStateMs += performance.now() - startedAt;
+            }
+          }
+        }
       },
-      onProgress: panel.onProgress
+      onProgress(update) {
+        const startedAt = performance.now();
+        try {
+          panel.onProgress(update);
+        } finally {
+          if (timingProfile && batchStartedAt !== null && update.completed > 0) {
+            const imageTiming = timingProfile.images[update.completed - 1];
+            if (imageTiming) {
+              imageTiming.progressUiMs += performance.now() - startedAt;
+              imageTiming.endToEndMs = performance.now() - imageTiming.startedAt;
+            }
+          }
+        }
+      },
     });
   }
 
@@ -223,9 +320,32 @@ export function mountFaceE5Qa() {
         () => `face-e5-photo-${nextPhotoId++}`
       ).map(descriptor => ({
         ...descriptor,
-        read() {
-          batchStartedAt ??= performance.now();
-          return descriptor.read();
+        async read() {
+          const startedAt = performance.now();
+          batchStartedAt ??= startedAt;
+          const imageTiming = {
+            index: (timingProfile?.images.length ?? 0) + 1,
+            startedAt,
+            descriptorReadMs: 0,
+            headerReadMs: 0,
+            imageDecodeMs: 0,
+            canvasDrawMs: 0,
+            pixelReadbackMs: 0,
+            decoderOtherMs: 0,
+            yunetMs: 0,
+            sfaceMs: 0,
+            workerProcessingMs: 0,
+            workerRoundTripMs: 0,
+            progressUiMs: 0,
+            endToEndMs: 0
+          };
+          timingProfile?.images.push(imageTiming);
+          activeImageTiming = imageTiming;
+          try {
+            return await descriptor.read();
+          } finally {
+            imageTiming.descriptorReadMs += performance.now() - startedAt;
+          }
         }
       }));
       const selection = controller.addSelection(descriptors);
@@ -248,7 +368,15 @@ export function mountFaceE5Qa() {
     const currentController = controller;
     const total = currentController.selectedCount;
     analyzerReadyMs = null;
+    firstResultMs = null;
     batchStartedAt = null;
+    activeImageTiming = null;
+    timingProfile = {
+      images: [],
+      initialization: {},
+      workerCleanupMs: 0,
+      uiStateMs: 0
+    };
     selectButton.disabled = true;
     startButton.disabled = true;
     panel.attach(() => currentController.cancel());
@@ -269,10 +397,45 @@ export function mountFaceE5Qa() {
           interruptionsOver500Ms: 0
         };
         stopFrameProbe = null;
+        const batchMs = completedAt - batchStartedAt;
+        const batchProfile = summarizeFaceE5Batch({
+          images: timingProfile.images.map(image => ({
+            index: image.index,
+            fileReadMs: image.descriptorReadMs + image.headerReadMs,
+            imageDecodeMs: image.imageDecodeMs,
+            canvasDrawMs: image.canvasDrawMs,
+            pixelReadbackMs: image.pixelReadbackMs,
+            decoderOtherMs: image.decoderOtherMs,
+            yunetMs: image.yunetMs,
+            sfaceMs: image.sfaceMs,
+            workerProcessingMs: image.workerProcessingMs,
+            workerRoundTripMs: image.workerRoundTripMs,
+            progressUiMs: image.progressUiMs,
+            endToEndMs: image.endToEndMs
+          })),
+          batchMs,
+          workerCleanupMs: timingProfile.workerCleanupMs,
+          uiStateMs: timingProfile.uiStateMs
+        });
         const metrics = {
           imageCount: total,
           analyzerReadyMs,
-          batchMs: roundedMilliseconds(completedAt - batchStartedAt),
+          firstResultMs,
+          batchMs: roundedMilliseconds(batchMs),
+          initialization: {
+            ...timingProfile.initialization,
+            workerSessions: timingProfile.initialization.workerSessions
+              ? {
+                yunetSessionCreateMs: roundedMilliseconds(
+                  timingProfile.initialization.workerSessions.yunetSessionCreateMs
+                ),
+                sfaceSessionCreateMs: roundedMilliseconds(
+                  timingProfile.initialization.workerSessions.sfaceSessionCreateMs
+                )
+              }
+              : null
+          },
+          batch: batchProfile,
           frameIntervalCount: frameMetrics.count,
           frameIntervalP95Ms: frameMetrics.p95Ms,
           frameIntervalMaxMs: frameMetrics.maxMs,

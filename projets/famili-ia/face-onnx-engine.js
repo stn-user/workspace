@@ -272,14 +272,19 @@ export async function createYuNetSFaceEngine({
   yunetModel,
   sfaceModel,
   detectorThreshold,
-  nmsThreshold
+  nmsThreshold,
+  onInitializationTiming
 } = {}) {
   validateThreshold(detectorThreshold, "Le seuil YuNet");
   validateThreshold(nmsThreshold, "Le seuil NMS");
+  if (onInitializationTiming !== undefined && typeof onInitializationTiming !== "function") {
+    throw new TypeError("Le récepteur des durées d'initialisation doit être une fonction.");
+  }
 
   let detectorSession;
   let sfaceSession;
   try {
+    const yunetStartedAt = onInitializationTiming ? performance.now() : null;
     detectorSession = await ort.InferenceSession.create(toModelBytes(yunetModel, "YuNet"), {
       executionProviders: ["wasm"]
     });
@@ -297,6 +302,10 @@ export async function createYuNetSFaceEngine({
       }))
     });
 
+    const yunetSessionCreateMs = yunetStartedAt === null
+      ? null
+      : performance.now() - yunetStartedAt;
+    const sfaceStartedAt = onInitializationTiming ? performance.now() : null;
     sfaceSession = await ort.InferenceSession.create(toModelBytes(sfaceModel, "SFace"), {
       executionProviders: ["wasm"]
     });
@@ -305,6 +314,12 @@ export async function createYuNetSFaceEngine({
       inputShape: [1, 3, SFACE_SIZE, SFACE_SIZE],
       outputShapes: { fc1: [1, SFACE_EMBEDDING_SIZE] }
     });
+    const sfaceSessionCreateMs = sfaceStartedAt === null
+      ? null
+      : performance.now() - sfaceStartedAt;
+    if (onInitializationTiming) {
+      onInitializationTiming({ yunetSessionCreateMs, sfaceSessionCreateMs });
+    }
   } catch (error) {
     const releases = await Promise.allSettled([
       detectorSession?.release(),
