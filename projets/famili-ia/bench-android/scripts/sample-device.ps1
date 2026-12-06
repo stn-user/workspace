@@ -12,9 +12,10 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+if ($Package -notmatch '^[A-Za-z0-9._]+$') { throw 'Package must be an Android application identifier.' }
 $adbArgs = @()
 if ($Serial) { $adbArgs = @('-s', $Serial) }
-$remote = "date +%s%N; echo @@MEM; dumpsys meminfo $Package | grep -e TOTAL; echo @@PS; ps -A -o PID,RSS,NAME | grep -e facebench -e webview -e sandboxed -e chromium; echo @@BAT; dumpsys battery | grep -e level -e temperature -e status -e powered; echo @@THERMAL; dumpsys thermalservice | grep -e Status -e mValue; echo @@SYS; grep -e MemAvailable -e SwapFree /proc/meminfo"
+$remote = "date +%s%N; echo @@MEM; dumpsys meminfo $Package | grep -e TOTAL; echo @@PS; ps -A -o PID,RSS,NAME | grep -F -e '$Package' -e facebench -e webview -e sandboxed -e chromium; echo @@BAT; dumpsys battery | grep -e level -e temperature -e status -e powered -e counter; echo @@THERMAL; dumpsys thermalservice | grep -e Status -e mValue; echo @@SYS; grep -e MemAvailable -e SwapFree /proc/meminfo"
 $index = 0
 $baselinePids = $null
 $sandboxPattern = 'sandboxed_process'
@@ -51,6 +52,7 @@ while (-not (Test-Path -LiteralPath $StopFile)) {
     $battery = @{}
     foreach ($line in $sections.BAT) {
         if ($line -match '^\s*(level|temperature|status):\s*(\d+)') { $battery[$Matches[1]] = [int]$Matches[2] }
+        if ($line -match 'Charge counter:\s*(-?\d+)') { $battery['chargeCounter'] = [long]$Matches[1] }
         if ($line -match '^\s*(AC|USB|Wireless) powered:\s*(true|false)') { $battery[$Matches[1] + 'Powered'] = ($Matches[2] -eq 'true') }
     }
 
@@ -58,12 +60,14 @@ while (-not (Test-Path -LiteralPath $StopFile)) {
     $sandboxPids = @($processes | Where-Object { $_.name -match $sandboxPattern } | ForEach-Object { $_.pid })
     if ($null -eq $baselinePids) { $baselinePids = $sandboxPids }
     $rendererPids = @($sandboxPids | Where-Object { $baselinePids -notcontains $_ })
-    $rendererPss = 0; $rendererRss = 0
-    foreach ($rendererPid in ($rendererPids | Select-Object -First 3)) {
+    $rendererPss = 0; $rendererRss = 0; $rendererPssComplete = $true
+    foreach ($rendererPid in $rendererPids) {
         $rendererText = (& $Adb @adbArgs shell "dumpsys meminfo $rendererPid | grep -e TOTAL" 2>$null) -join "`n"
         if ($rendererText -match 'TOTAL PSS:\s+(\d+)') { $rendererPss += [int]$Matches[1] }
+        else { $rendererPssComplete = $false }
         $rendererRss += ($processes | Where-Object { $_.pid -eq $rendererPid } | Measure-Object -Property rssKb -Sum).Sum
     }
+    $appRendererPss = if ($null -ne $pss -and $rendererPssComplete) { $pss + $rendererPss } else { $null }
 
     $memAvailableKb = $null; $swapFreeKb = $null
     foreach ($line in $sections.SYS) {
@@ -71,8 +75,7 @@ while (-not (Test-Path -LiteralPath $StopFile)) {
         if ($line -match '^SwapFree:\s+(\d+)') { $swapFreeKb = [int]$Matches[1] }
     }
 
-    $thermalList = [string[]]@()
-    if ($index % 5 -eq 0) { $thermalList = [string[]]@($sections.THERMAL | Select-Object -First 12) }
+    $thermalList = [string[]]@($sections.THERMAL | Select-Object -First 12)
 
     $record = [ordered]@{
         index = $index
@@ -82,12 +85,14 @@ while (-not (Test-Path -LiteralPath $StopFile)) {
         packageRssKb = $rss
         rendererPids = $rendererPids
         rendererPssKb = if ($rendererPids.Count) { $rendererPss } else { $null }
+        appRendererPssKb = $appRendererPss
         rendererRssKb = if ($rendererPids.Count) { $rendererRss } else { $null }
         memAvailableKb = $memAvailableKb
         swapFreeKb = $swapFreeKb
         processes = $processes
         processRssTotalKb = ($processes | Measure-Object -Property rssKb -Sum).Sum
         batteryLevel = $battery['level']
+        chargeCounterUah = $battery['chargeCounter']
         batteryTempC = if ($battery.ContainsKey('temperature')) { $battery['temperature'] / 10 } else { $null }
         powered = [bool]($battery['ACPowered'] -or $battery['USBPowered'] -or $battery['WirelessPowered'])
         thermalLines = $thermalList

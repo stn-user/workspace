@@ -65,10 +65,27 @@ import {
   dropboxIdentity, mergeDropboxDocumentUpdate, readDropboxDocument, scanDropbox
 } from "./dropbox.js";
 
-try {
-  pruneExpiredFaceConsentReceipts();
-} catch (error) {
-  console.error("Impossible de supprimer les reçus de consentement facial expirés.", error);
+if (import.meta.env.MODE !== "face-e5") {
+  try {
+    pruneExpiredFaceConsentReceipts();
+  } catch (error) {
+    console.error("Impossible de supprimer les reçus de consentement facial expirés.", error);
+  }
+}
+
+if (import.meta.env.MODE === "face-e5") {
+  void import("./face-e5-qa.js")
+    .then(({ mountFaceE5Qa }) => mountFaceE5Qa())
+    .catch(error => {
+      console.error("Impossible d'initialiser le parcours QA E.5.", error);
+      const dropZone = document.querySelector("#drop-zone");
+      if (!dropZone) return;
+      const status = document.createElement("p");
+      status.className = "face-e5-qa__status";
+      status.setAttribute("role", "alert");
+      status.textContent = "Le parcours QA E.5 n'a pas pu être initialisé.";
+      dropZone.after(status);
+    });
 }
 
 const activeScanWorkers = new Map();

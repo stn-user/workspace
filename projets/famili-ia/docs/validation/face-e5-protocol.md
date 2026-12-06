@@ -5,7 +5,194 @@ Exécuter les tests avec des fixtures synthétiques jusqu'à ce que le traitemen
 réel ait obtenu ses autorisations. Références : [registre des décisions](../architecture/face-decision-register.md)
 et plan concret dans [DEVELOPPEMENT_PLAN.md](../../DEVELOPPEMENT_PLAN.md).
 
+## Budgets et règles de calcul de la campagne
+
+Les valeurs ci-dessous sont les hypothèses de campagne E.5 adoptées par le
+propriétaire produit. Elles ne sont ni des résultats mesurés ni une
+qualification générale du modèle ou des appareils.
+
+| Domaine | Budget E.5 |
+|---|---|
+| Latence — lot Android de 50 | Médiane des passages complets ≤ 25 s ; aucun passage valide > 30 s. |
+| Latence — démarrage à froid de l'analyseur | Chaque préparation à froid ≤ 8 s. |
+| Mémoire — application + renderer | PSS agrégé ≤ 850 Mo. |
+| Mémoire système | `MemAvailable` strictement > 512 Mo pendant le traitement. |
+| Mémoire après nettoyage | Retour à < 150 Mo au-dessus du niveau initial dans la minute suivant le nettoyage. |
+| Fluidité | p95 des intervalles `requestAnimationFrame` ≤ 33,3 ms ; maximum ≤ 300 ms ; zéro intervalle > 500 ms. |
+| Température batterie | Maximum ≤ 40 °C et hausse maximale ≤ 8 °C par rapport au niveau initial. |
+| État thermique Android | Aucun statut supérieur à « léger » (valeur Android `THERMAL_STATUS_LIGHT`, soit 1). |
+| Consommation | Aucun seuil d'acceptation définitif. Réaliser un pilote instrumenté et soumettre les résultats avant de proposer un seuil. |
+
+### Définition des passages et des mesures
+
+- Utiliser le jeu [v2 des fixtures synthétiques](./face-e5-fixtures.md), dans
+  l'ordre des noms du manifeste : 25 mosaïques sans visage puis 25 paires
+  faciales procédurales. Les sélections successives forment une seule tâche de
+  50 éléments. Ce jeu exerce le pipeline, mais ne constitue pas un corpus
+  représentatif ni une preuve E.4.
+- Le nombre proposé est d'au moins cinq passages complets sur l'APK QA et
+  l'appareil cible, aligné sur `ColdPasses`/`WarmRuns` du banc existant ; figer
+  ce nombre avant le premier passage. Pour chaque passage, arrêter puis relancer
+  le processus de l'application sans
+  effacer ses données ; ne pas réutiliser un worker déjà initialisé. Les
+  passages interrompus ou en erreur sont conservés comme incidents, exclus de
+  la médiane des passages valides et remplacés jusqu'à obtenir cinq passages
+  complets. Publier le nombre initial, les exclusions et leurs motifs.
+- Le temps de préparation à froid commence à l'accord explicite et se termine
+  quand `analyzer.ready` est résolu. Il inclut le chargement local des deux
+  modèles et l'initialisation ONNX, mais pas le démarrage du processus Android.
+- La durée du lot commence au premier `descriptor.read()` et se termine quand
+  la tâche QA a terminé son nettoyage du worker. La médiane est calculée sur
+  les cinq durées valides ; chaque passage demeure soumis séparément au plafond
+  de 30 s.
+- Le build QA consigne en mémoire, sans donnée de photo, les durées
+  `analyzerReadyMs` et `batchMs`, ainsi que les intervalles d'animation. Ils
+  sont consultables dans `window.__FACE_E5_QA_LAST_METRICS__` et émis dans la
+  console sous `[FACE_E5_QA_METRICS]`. Les intervalles p95 utilisent le rang le
+  plus proche : `ceil(0,95 × n)`, avec intervalles mesurés pendant la tâche
+  consentie jusqu'à sa fin et son nettoyage.
+- Échantillonner PSS, `MemAvailable` et température batterie toutes les
+  secondes, de 60 s avant l'accord à 60 s après le nettoyage. Calculer à
+  chaque instant le PSS total des processus de l'application plus celui des
+  processus renderer WebView distincts, sans compter deux fois un PID ; le
+  budget porte sur le maximum de ces sommes. Comparer le minimum de
+  `MemAvailable` au budget. La référence mémoire et température est la médiane
+  de la période de repos de 60 s précédant l'accord. La récupération mémoire
+  est acquise lorsque cinq échantillons consécutifs (5 s) sont à < 150 Mo
+  au-dessus de cette référence, au plus tard 60 s après le nettoyage.
+- Démarrer `sample-device.ps1` avant le processus de l'application, puis ouvrir
+  l'APK QA et attendre la période de repos de 60 s avant l'accord. Le premier
+  échantillon établit ainsi la liste de référence des processus renderer avant
+  leur création ; les démarrer avant l'échantillonneur les exclurait à tort du
+  PSS agrégé.
+- Calculer la hausse de température comme le maximum batterie observé entre
+  l'accord et 60 s après nettoyage moins la référence de repos. Capturer l'état
+  thermique Android à chaque seconde ; publier la valeur maximale et la
+  fréquence d'échantillonnage.
+- Pour la consommation, conserver au minimum le compteur de charge, le niveau
+  de batterie, l'état alimenté/non alimenté et la durée de chaque passage.
+  Ajouter un passage de repos de même durée et dans des conditions comparables ;
+  publier les valeurs brutes et l'écart, sans déclarer de seuil avant décision.
+- Dans ce protocole, `Mo` est utilisé au sens binaire (1 Mo de mesure =
+  1 024 KiB issus des outils Android). Le rapport doit conserver les valeurs
+  brutes en KiB pour rendre la conversion vérifiable.
+
+### Limites des instruments disponibles
+
+`scripts/build-android-e5-qa.ps1` construit un APK QA local et vérifie son
+identité, sa signature Debug, le worker et les deux modèles embarqués. Il
+utilise le build Vite `face-e5`, `cap copy android` et Gradle 8.14.3 en mode
+hors ligne ; il ne lance ni ADB ni l'application. L'APK identifié par son
+SHA-256 reste un artefact de test et n'est pas distribuable comme version
+produit.
+
+### État de préparation vérifié le 6 décembre 2026
+
+- `npm run fixtures:e5:verify` confirme les 50 fichiers v1 inchangés.
+- `npm run fixtures:e5:v2:verify` confirme les 50 fichiers v2, leurs catégories
+  et empreintes ; SHA-256 de `manifest.json` :
+  `CEC95B0BE187B7AEF7447AB4A55F40500C49E8596AD7ED982023BCCA8999F37D`.
+- `npm run test:e5:qa-ui` : 4 tests réussis, dont le passage intégré des
+  50 fixtures v2 et la présence des métriques QA volatiles.
+- `npm run android:e5:qa` : `BUILD SUCCESSFUL` en mode Gradle hors ligne. Le
+  script a vérifié l'absence des modèles dans le build standard, la présence du
+  worker et des deux modèles QA dans l'APK, ainsi que l'absence des fixtures
+  dans `dist/` et l'APK. Paquet `fr.familiia.app`, APK Debug de 113 585 254
+  octets, SHA-256
+  `4752CA568EA6887257A4AA6B712EDFCC3DFEA57911C11592FE5E32B061163653`,
+  conservé hors Git dans
+  `%LOCALAPPDATA%\FamiliIA\face-e5-apk\famili-ia-face-e5-qa.apk`.
+- Aucun APK n'a été installé ; aucune commande ADB, mesure ou campagne Android
+  n'a été exécutée. Le transfert et la vérification des fixtures sur l'appareil
+  cible restent à faire avant le premier passage.
+
+`bench-android/scripts/run-bench.ps1` lance `fr.familiia.facebench` : ses
+résultats ne sont pas ceux de l'application Famili-IA intégrée. Le script
+générique `sample-device.ps1` échantillonne chaque seconde le paquet demandé,
+les renderers WebView distincts, la température batterie et l'état thermique ;
+`appRendererPssKb` contient la somme PSS synchronisée paquet + renderer, ou
+`null` si une mesure nécessaire manque. Il peut être lancé pour
+`fr.familiia.app` pendant le scénario QA, mais ne lance pas le scénario et ne
+remplace pas le rapport reproductible. Les preuves navigateur et les mesures de
+ce banc isolé restent préliminaires jusqu'à l'exécution sur l'APK QA et
+l'appareil physique cible.
+
+## Étape préparatoire — E2E synthétique du 5 décembre 2026
+
+`tests/e2e/face-indexing-app.spec.js` ouvre l'application shell et exerce, depuis
+le navigateur, une tâche de test construite avec les modules de consentement,
+contrôleur, décodeur borné, panneau et worker synthétique. Le scénario valide deux
+sélections totalisant 50 PNG générés, une erreur de décodage ignorée, navigation
+pendant l'analyse, refus sans lecture, annulation avant la photo suivante,
+fermeture du worker et absence de contenu de gabarit dans le panneau. Le garde
+réseau bloque et compte toutes les origines autres que le serveur local. Le shell
+émet au démarrage une requête locale `GET /api/tags` vers Ollama ; le test la bloque
+et autorise seulement cette sonde de disponibilité sans contenu. Toute requête
+autre à Ollama (dont `/api/chat`) et toute origine externe font échouer le test.
+
+Commandes ciblées :
+
+```powershell
+npm run test:e5:synthetic
+npm run test:e5:qa-ui
+.\scripts\validate-face-e5.ps1
+```
+
+Le mode `face-e5` (lancé en développement avec `npm run dev -- --mode face-e5`)
+ajoute un seul point d'entrée QA dans l'écran Importer. Il utilise un sélecteur
+local dédié, le contrôleur applicatif, le décodeur borné et le worker YuNet/SFace
+avec les modèles de test locaux. Les sélections successives s'accumulent dans une
+tâche ; le panneau global reste affiché lors des changements de vue et permet
+l'annulation. Le mode QA fournit une liste de profils vide, n'écrit aucun résultat
+et conserve le reçu de consentement uniquement en mémoire. Il n'est pas inclus
+dans le build standard.
+
+`test:e5:qa-ui` exerce maintenant le parcours dans l'application QA avec le vrai
+worker ONNX et les deux vrais modèles locaux ; le worker et les réponses modèles ne
+sont pas remplacés par des mocks. L'observateur Playwright retient uniquement le
+premier résultat dans les scénarios navigation/annulation pour rendre ces transitions
+déterministes. Les quatre cas couvrent le refus avant toute préparation, le lot des
+50 fixtures synthétiques v2, une image faciale procédurale isolée et l'annulation
+depuis une autre vue. Le réseau est limité à l'origine locale, le stockage Web est comparé
+avant/après, `loadProfiles()` reste vide et le worker évite explicitement l'appel au
+matcher quand aucun profil n'est fourni.
+
+Chaque jeu chargé vérifie les 50 tailles et SHA-256 contre son manifeste local.
+Le v2 combine 25 mosaïques abstraites et 25 paires faciales procédurales
+identiques : il exécute YuNet et SFace sur le lot complet sans introduire de
+photos réelles. Un cas facial isolé vérifie aussi la détection et le statut
+`unknown` sans profil, sans rapprochement ni association. Le build QA expose
+uniquement des métriques volatiles de durée d'initialisation, durée du lot et
+intervalles `requestAnimationFrame`; aucune donnée d'image ou biométrique n'y
+figure. Les deux modèles sont demandés depuis l'origine QA locale. Aucune
+fixture n'est persistée ni copiée dans le build.
+
+Le build `npm run build:e5` inclut le worker/modèles uniquement en mode QA ; les
+50 PNG restent hors de `dist/`. Le build signale des chunks volumineux, avertissement
+non bloquant. Ces preuves sont **préliminaires** : elles ne constituent ni campagne
+Android/WebView, ni mesure de ressources, ni validation de qualité E.4 ou juridique
+E.6. Utiliser uniquement des fixtures synthétiques, sans photos utilisateur.
+
 ## Parcours intégré
+
+### Ordre obligatoire de préparation
+
+1. La sélection ajoute uniquement des descripteurs et leurs métadonnées déclarées ;
+   aucune méthode `read()` n'est appelée.
+2. `start()` ferme la sélection et demande l'accord explicite de la tâche.
+3. En cas de refus, l'itérateur n'est jamais consommé : `prepare()`,
+   `loadProfiles()` et `descriptor.read()` ne sont pas appelés. La source est
+   libérée et `dispose()` est appelé.
+4. Après accord, le contrôleur passe à l'état `running`, puis appelle une seule
+   fois `prepare({ signal })`. Cette préparation peut charger le worker et ses
+   modèles locaux, mais ne reçoit aucun octet photo.
+5. Après la préparation, `loadProfiles()` est appelé; la campagne E.5 fournit
+   une liste vide. Les descripteurs sont ensuite lus, contrôlés, décodés et
+   analysés un par un.
+6. Après succès, refus, annulation ou erreur — y compris une erreur de
+   préparation — la source est libérée et `dispose()` est appelé. Une erreur de
+   préparation fait échouer la tâche; une erreur de nettoyage est exposée par
+   `cleanupError` sans remplacer l'erreur initiale.
 
 Valider dans l'application construite :
 
@@ -37,9 +224,10 @@ Valider dans l'application construite :
 - E2E existants : `tests/e2e/face-onnx-analysis-worker.spec.js`,
   `tests/e2e/face-analysis-worker.spec.js` et
   `tests/e2e/face-onnx-engine.spec.js` couvrent des workers/bancs synthétiques.
-- E2E applicatif à ajouter au lot 9 : `tests/e2e/face-indexing-app.spec.js`.
-  Le test doit contrôler les requêtes réseau, le refus, l'arrêt, l'état final et
-  l'absence de gabarits dans l'interface applicative.
+- `tests/e2e/face-indexing-app.spec.js` conserve le harnais synthétique indépendant ;
+  `tests/e2e/face-e5-qa-interface.spec.js` vérifie le parcours QA intégré avec les
+  modèles ONNX réels, le réseau local uniquement, le refus, la progression, la
+  navigation, l'annulation, le nettoyage et l'absence de persistance/association.
 - Un E2E réussi ne vaut pas mesure de mémoire matérielle ; une mesure sur appareil
   ne vaut pas qualification E.4 ni validation E.6.
 - Toute divergence, absence d'appareil, échec réseau, fuite d'état ou dépassement

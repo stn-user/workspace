@@ -50,7 +50,7 @@ export function descriptors(spies, count, offset = 0, size = 1000) {
   });
 }
 
-export function createConsentedController({ decision, consent, onAsk, disposeError, maxBytes } = {}) {
+export function createConsentedController({ decision, consent, onAsk, disposeError, maxBytes, prepare } = {}) {
   const spies = {
     reads: [], decodes: [], analyses: [], order: [], profileLoads: 0, disposed: 0,
     failRead: null, failDecode: null, actualSize: null, onAnalyze: null
@@ -85,6 +85,7 @@ export function createConsentedController({ decision, consent, onAsk, disposeErr
       spies.profileLoads += 1;
       return [];
     },
+    ...(prepare === undefined ? {} : { prepare }),
     async dispose() {
       spies.disposed += 1;
       if (disposeError) throw disposeError;

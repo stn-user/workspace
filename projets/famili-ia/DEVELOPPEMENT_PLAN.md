@@ -474,7 +474,7 @@ n'est considérée comme terminée par la création de ce plan.
 9. **Complexité :** Forte.
 
 - [ ] Adjuger les annotations et approuver le protocole/les critères avant d'ouvrir le test final.
-- [ ] Tester le partitionnement et les métriques du harnais sur fixtures synthétiques.
+- [x] Tester le partitionnement et les métriques du harnais sur fixtures synthétiques. *`scripts/face-e4-evaluation.js --synthetic` (rapport agrégé `synthetic-mechanics-only`, qualification=false) et `node --test tests/face-e4-evaluation.test.js` (5 tests : séparation calibration/test, personnes et acquisitions liées, doublons, métriques 1:N/FAR/FRR et intervalles bootstrap par personne). Limites : vecteurs et annotations synthétiques ; pas de détection de quasi-doublons ni de qualification modèle.*
 - [ ] Après le feu vert E.6, exécuter l'évaluation indépendante et consigner le go/no-go E.4.
 
 ##### Lot 9 — Validation E.5
@@ -489,7 +489,7 @@ n'est considérée comme terminée par la création de ce plan.
 8. **Critères :** lot synthétique de 50 photos sur appareil cible ; budgets candidats mesurés et écarts rapportés.
 9. **Complexité :** Forte.
 
-- [ ] Ajouter l'E2E applicatif synthétique et le contrôle des requêtes réseau.
+- [x] Ajouter l'E2E applicatif synthétique et le contrôle des requêtes réseau. *`tests/e2e/face-e5-qa-interface.spec.js` (4 tests réussis) exerce le mode QA dans Importer avec le vrai worker ONNX et les vrais modèles locaux : refus sans préparation, 50 fixtures vérifiées par SHA-256, navigation, progression 50/50, annulation et fermeture du worker. Les 50 mosaïques canoniques ne déclenchent aucune détection ; un cas facial procédural séparé prouve l'inférence SFace et un statut `unknown` sans profils. Le worker n'appelle pas le matcher quand `loadProfiles()` retourne `[]` ; aucune association ni persistance. Le test bloque les origines externes et vérifie l'absence d'appel Qwen. `tests/e2e/face-indexing-app.spec.js` conserve le harnais shell indépendant. Preuves navigateur préliminaires uniquement : elles ne remplacent pas la campagne Android/WebView, les mesures E.5, ni les validations E.4/E.6 ; voir le protocole E.5.*
 - [ ] Mesurer l'APK/WebView et les plateformes matérielles visées selon le protocole E.5.
 - [ ] Consigner les résultats, écarts et limites avant toute décision d'activation.
 

@@ -43,6 +43,78 @@ test("aucun fichier n'est lu pendant la sélection ni pendant la demande d'accor
   assert.equal(ctx.controller.state, "completed");
 });
 
+test("prepare intervient après l'accord et avant la première lecture", async () => {
+  const events = [];
+  let resolveAsk;
+  let resolveAskReached;
+  const askReached = new Promise(resolve => { resolveAskReached = resolve; });
+  const ctx = createConsentedController({
+    decision: "granted",
+    prepare: async ({ signal }) => {
+      events.push("prepare");
+      assert.equal(signal.aborted, false);
+    }
+  });
+  const [descriptor] = descriptors(ctx.spies, 1);
+  const read = descriptor.read;
+  descriptor.read = async () => {
+    events.push("read");
+    return read();
+  };
+  ctx.controller.addSelection([descriptor]);
+  ctx.setAsk(async () => {
+    events.push("ask");
+    resolveAskReached();
+    return new Promise(resolve => { resolveAsk = resolve; });
+  });
+
+  const task = ctx.controller.start({ taskId: "t1" });
+  await askReached;
+  assert.deepEqual(events, ["ask"]);
+  assert.deepEqual(ctx.spies.reads, []);
+  assert.equal(ctx.controller.state, "awaiting-consent");
+
+  resolveAsk("granted");
+  await task;
+  assert.deepEqual(events, ["ask", "prepare", "read"]);
+  assert.deepEqual(ctx.spies.order, ["read:p1", "decode:p1", "analyze:p1"]);
+});
+
+test("un refus ne prépare jamais l'analyseur et ne lit aucun descripteur", async () => {
+  let prepareCalls = 0;
+  const ctx = createConsentedController({
+    decision: "refused",
+    prepare: async () => { prepareCalls += 1; }
+  });
+  ctx.controller.addSelection(descriptors(ctx.spies, 1));
+
+  await assert.rejects(ctx.controller.start({ taskId: "t1" }), FaceConsentError);
+
+  assert.equal(prepareCalls, 0);
+  assert.deepEqual(ctx.spies.reads, []);
+  assert.equal(ctx.spies.disposed, 1);
+  assert.equal(ctx.controller.selectedCount, 0);
+});
+
+test("une erreur de préparation échoue la tâche et libère source et ressources", async () => {
+  const prepareError = new Error("worker initialization failed");
+  const ctx = createConsentedController({
+    decision: "granted",
+    prepare: async () => { throw prepareError; }
+  });
+  ctx.controller.addSelection(descriptors(ctx.spies, 1));
+
+  await assert.rejects(ctx.controller.start({ taskId: "t1" }), error => error === prepareError);
+
+  assert.equal(ctx.controller.state, "failed");
+  assert.deepEqual(ctx.spies.reads, []);
+  assert.equal(ctx.spies.profileLoads, 0);
+  assert.equal(ctx.spies.disposed, 1);
+  assert.equal(ctx.controller.selectedCount, 0);
+  assert.equal(ctx.controller.selectedBytes, 0);
+  assert.equal(ctx.controller.cleanupError, null);
+});
+
 test("les photos sont traitées une à une, les profils chargés une seule fois après l'accord", async () => {
   const ctx = createConsentedController({ decision: "granted" });
   ctx.controller.addSelection(descriptors(ctx.spies, 3));

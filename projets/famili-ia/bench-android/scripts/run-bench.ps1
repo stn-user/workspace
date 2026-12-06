@@ -9,6 +9,7 @@ param(
     [int] $ColdPasses = 5,
     [int] $WarmRuns = 5,
     [int] $S2Runs = 3,
+    [int] $S7Minutes = 10,
     [int] $CooldownSeconds = 60,
     [double] $MaxStartTempC = 38,
     [int] $Port = 5199,
@@ -72,7 +73,7 @@ $device = [ordered]@{
     memory = @($meminfo | ForEach-Object { $_.Line.Trim() })
     webView = $webview
     batteryAtStart = $battery
-    display = (Invoke-Adb shell 'wm size' | Out-String).Trim() + ' ' + (Invoke-Adb shell 'wm density' | Out-String).Trim()
+    display = (Invoke-Adb shell 'wm size' | Out-String).Trim() + ' ' + (Invoke-Adb shell 'wm density' | Out-String).Trim() + ' ; luminosité système ' + (Invoke-Adb shell 'settings get system screen_brightness' | Out-String).Trim() + '/255'
 }
 $device | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $results 'device.json') -Encoding UTF8
 Write-Output ("Appareil : {0} {1}, Android {2} (SDK {3})" -f $device.manufacturer, $device.model, $device.androidRelease, $device.sdk)
@@ -205,7 +206,13 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw 'La génération des images synthétiques S3 a échoué.' }
                 Invoke-Pass 'S3-sizes' 'scenario=S3' 1500
             }
-            default { Write-Warning "Scénario $scenario non pris en charge par cette version du banc (S0 à S3)." }
+            'S7' {
+                # Témoin de repos de même durée, puis charge soutenue : à exécuter sans alimentation (-RequireUnpowered).
+                Invoke-Pass 'S0-idle-long' "scenario=S0,idleSeconds=$($S7Minutes * 60)" ($S7Minutes * 60 + 300)
+                Start-Sleep -Seconds $CooldownSeconds
+                Invoke-Pass 'S7-thermal' "scenario=S7,minutes=$S7Minutes" ($S7Minutes * 60 + 900)
+            }
+            default { Write-Warning "Scénario $scenario non pris en charge par cette version du banc (S0 à S3, S7)." }
         }
         Start-Sleep -Seconds $CooldownSeconds
     }

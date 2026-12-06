@@ -351,6 +351,31 @@ async function runS3() {
   return { holdMs, sizes };
 }
 
+// Charge soutenue : lots de 50 images en boucle pendant `minutes`, pour observer chaleur, limitation thermique et dérive.
+async function runS7() {
+  const minutes = Number(params.get("minutes") ?? 10);
+  const { models } = await loadModels();
+  const analyzer = createAnalyzer(models);
+  await analyzer.ready;
+  const batches = [];
+  const deadline = performance.now() + minutes * 60000;
+  const signal = new AbortController().signal;
+  mark("loop-start");
+  for (let batch = 1; performance.now() < deadline; batch += 1) {
+    mark(`batch-${batch}-start`);
+    const startedAt = performance.now();
+    await runBatch(analyzer, 50, signal, () => {});
+    const batchMs = performance.now() - startedAt;
+    batches.push({ batch, batchMs: round(batchMs), msPerImage: round(batchMs / 50), jsHeapMb: jsHeapMb(), ...nativeMemory() });
+    mark(`batch-${batch}-end`);
+  }
+  mark("loop-end");
+  await analyzer.close();
+  mark("after-close");
+  await sleep(3000);
+  return { minutes, batches };
+}
+
 async function main() {
   show(`Scénario ${scenario}…`);
   mark("start");
@@ -358,7 +383,7 @@ async function main() {
   let body;
   let error = null;
   try {
-    body = scenario === "S0" ? await runS0() : scenario === "S1" ? await runS1() : scenario === "S3" ? await runS3() : await runS2();
+    body = scenario === "S0" ? await runS0() : scenario === "S1" ? await runS1() : scenario === "S3" ? await runS3() : scenario === "S7" ? await runS7() : await runS2();
   } catch (caught) {
     error = { name: caught?.name ?? "Error", message: String(caught?.message ?? caught) };
   }

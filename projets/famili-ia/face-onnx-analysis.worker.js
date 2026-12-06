@@ -104,14 +104,13 @@ self.addEventListener("message", async ({ data }) => {
         const results = [];
         for (const face of faces) {
           const embedding = await engine.createEmbedding(data.image, face, { signal });
+          const match = data.profiles.length === 0
+            ? { status: "unknown", reason: "no-enrolled-profiles" }
+            : suggestProfileMatch(embedding, data.profiles, matchingThresholds);
           results.push({
             faceId: face.faceId,
             box: face.box,
-            match: serializeMatch(suggestProfileMatch(
-              embedding,
-              data.profiles,
-              matchingThresholds
-            ))
+            match: serializeMatch(match)
           });
         }
         assertAnalysisResultSafe(results);

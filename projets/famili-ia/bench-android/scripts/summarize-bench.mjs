@@ -65,6 +65,7 @@ function memoryWindow(samples, from, to) {
   };
   return {
     samples: inside.length,
+    appRendererPssKbPeak: peak("appRendererPssKb"),
     packagePssKbPeak: peak("packagePssKb"),
     rendererPssKbPeak: peak("rendererPssKb"),
     rendererRssKbPeak: peak("rendererRssKb"),
@@ -87,15 +88,20 @@ function summarizePass(name) {
   const thermalStatuses = samples.flatMap(sample => sample.thermalLines ?? [])
     .map(line => /Status:\s*(\d+)/.exec(line)).filter(Boolean).map(match => Number(match[1]));
 
+  const cpuTemps = samples.flatMap(sample => sample.thermalLines ?? [])
+    .map(line => /mValue=([\d.]+), mType=0, mName=CPU/.exec(line)).filter(Boolean).map(match => Number(match[1]));
   const summary = {
     pass: name,
     completed: result !== null,
     error: result?.error ?? null,
     sampleCount: samples.length,
+    durationSeconds: samples.length > 1 && samples.at(-1).deviceEpochMs && samples[0].deviceEpochMs
+      ? Math.round((samples.at(-1).deviceEpochMs - samples[0].deviceEpochMs) / 1000) : null,
     memoryOverall: {
       packagePssKbFirst: pss[0] ?? null,
       packagePssKbPeak: pss.length ? Math.max(...pss) : null,
       packagePssKbLast: pss.length ? pss[pss.length - 1] : null,
+      appRendererPssKbPeak: memoryWindow(samples).appRendererPssKbPeak,
       rendererPssKbPeak: memoryWindow(samples).rendererPssKbPeak,
       rendererRssKbPeak: memoryWindow(samples).rendererRssKbPeak,
       memAvailableKbMin: memoryWindow(samples).memAvailableKbMin
@@ -103,11 +109,16 @@ function summarizePass(name) {
     battery: {
       startLevel: samples[0]?.batteryLevel ?? null,
       endLevel: samples.at(-1)?.batteryLevel ?? null,
+      chargeCounterStartUah: chargeCounters[0] ?? null,
+      chargeCounterEndUah: chargeCounters.at(-1) ?? null,
+      chargeCounterDeltaUah: chargeCounters.length ? chargeCounters.at(-1) - chargeCounters[0] : null,
       tempStartC: temps[0] ?? null,
       tempMaxC: temps.length ? Math.max(...temps) : null,
       tempEndC: temps.at(-1) ?? null,
       poweredDuringPass: samples.some(sample => sample.powered),
-      thermalStatusMax: thermalStatuses.length ? Math.max(...thermalStatuses) : null
+      thermalStatusMax: thermalStatuses.length ? Math.max(...thermalStatuses) : null,
+      cpuTempFirstSampleC: cpuTemps[0] ?? null,
+      cpuTempMaxC: cpuTemps.length ? Math.max(...cpuTemps) : null
     },
     stability: {
       ...(result?.stability ?? {}),
@@ -146,6 +157,27 @@ function summarizePass(name) {
     };
   }
   if (result?.cancellation) summary.cancellation = result.cancellation;
+  if (result?.batches) {
+    const perImage = result.batches.map(batch => batch.msPerImage);
+    const head = perImage.slice(0, 3);
+    const tail = perImage.slice(-3);
+    const loopStart = phases["loop-start"];
+    const loopEnd = phases["loop-end"];
+    const half = loopStart && loopEnd ? loopStart + (loopEnd - loopStart) / 2 : undefined;
+    summary.s7 = {
+      minutes: result.minutes,
+      batchCount: result.batches.length,
+      msPerImage: stats(perImage),
+      firstThreeMean: round(mean(head)),
+      lastThreeMean: round(mean(tail)),
+      slowdownPercent: head.length && tail.length ? round((mean(tail) / mean(head) - 1) * 100) : null,
+      rendererPssKbPeakFirstHalf: memoryWindow(samples, loopStart, half).rendererPssKbPeak,
+      rendererPssKbPeakSecondHalf: memoryWindow(samples, half, loopEnd).rendererPssKbPeak,
+      appPssKbFirstBatch: result.batches[0]?.totalPssKb ?? null,
+      appPssKbLastBatch: result.batches.at(-1)?.totalPssKb ?? null,
+      cpuTemperaturesNote: "Les lignes thermiques brutes (samples.jsonl) contiennent les températures CPU/batterie échantillonnées."
+    };
+  }
   if (result?.sizes) {
     const baseline = memoryWindow(samples, phases["baseline-start"], phases["baseline-end"]);
     summary.s3 = {
@@ -205,10 +237,13 @@ for (const pass of summary.passes) {
     lines.push("");
   }
   if (pass.idle) lines.push(`Repos : tas JS ${JSON.stringify(pass.idle.jsHeapMb)} Mo ; PSS ${JSON.stringify(pass.idle.totalPssKb)} Ko`, "");
-  lines.push(`Mémoire (Ko) : PSS paquet premier/pic/dernier ${cell(pass.memoryOverall.packagePssKbFirst)}/${cell(pass.memoryOverall.packagePssKbPeak)}/${cell(pass.memoryOverall.packagePssKbLast)} ; processus de rendu isolé du WebView (identifié par différence avec l'état avant lancement), pic PSS ${cell(pass.memoryOverall.rendererPssKbPeak)} et RSS ${cell(pass.memoryOverall.rendererRssKbPeak)} ; MemAvailable système minimal ${cell(pass.memoryOverall.memAvailableKbMin)}`);
-  lines.push(`Batterie/thermique : niveau ${cell(pass.battery.startLevel)}→${cell(pass.battery.endLevel)} % ; température ${cell(pass.battery.tempStartC)}→${cell(pass.battery.tempMaxC)} (max)→${cell(pass.battery.tempEndC)} °C ; statut thermique max ${cell(pass.battery.thermalStatusMax)} ; branché pendant le passage : ${pass.battery.poweredDuringPass ? "oui" : "non"}`);
+  lines.push(`Mémoire (Ko) : PSS paquet premier/pic/dernier ${cell(pass.memoryOverall.packagePssKbFirst)}/${cell(pass.memoryOverall.packagePssKbPeak)}/${cell(pass.memoryOverall.packagePssKbLast)} ; PSS agrégé paquet + renderer ${cell(pass.memoryOverall.appRendererPssKbPeak)} ; processus de rendu isolé du WebView (identifié par différence avec l'état avant lancement), pic PSS ${cell(pass.memoryOverall.rendererPssKbPeak)} et RSS ${cell(pass.memoryOverall.rendererRssKbPeak)} ; MemAvailable système minimal ${cell(pass.memoryOverall.memAvailableKbMin)}`);
+  lines.push(`Batterie/thermique : durée ${cell(pass.durationSeconds)} s ; niveau ${cell(pass.battery.startLevel)}→${cell(pass.battery.endLevel)} % ; compteur de charge ${cell(pass.battery.chargeCounterStartUah)}→${cell(pass.battery.chargeCounterEndUah)} µAh (écart ${cell(pass.battery.chargeCounterDeltaUah)}) ; température ${cell(pass.battery.tempStartC)}→${cell(pass.battery.tempMaxC)} (max)→${cell(pass.battery.tempEndC)} °C ; statut thermique max ${cell(pass.battery.thermalStatusMax)} ; température CPU échantillonnée (toutes les 5 s) de ${cell(pass.battery.cpuTempFirstSampleC)} à ${cell(pass.battery.cpuTempMaxC)} °C (max) ; branché pendant le passage : ${pass.battery.poweredDuringPass ? "oui" : "non"}`);
   lines.push(`Stabilité : requêtes externes ${cell(pass.stability.externalRequestCount)} ; moteur de rendu perdu ${cell(pass.stability.rendererGoneCount)} ; arrêts liés au paquet/WebView dans le journal des événements ${pass.stability.killOrDeathEvents} ; processus système en cache arrêtés pendant le passage (pression mémoire) ${cell(pass.stability.systemProcessKills)} ; niveau maximal onTrimMemory ${cell(pass.stability.worstTrimMemoryLevel)}`, "");
   if (pass.cancellation) lines.push(`Annulation : ${JSON.stringify(pass.cancellation)}`, "");
+  if (pass.s7) {
+    lines.push(`Charge soutenue ${pass.s7.minutes} min : ${pass.s7.batchCount} lots de 50 images ; ms/image ${JSON.stringify(pass.s7.msPerImage)} ; trois premiers lots ${pass.s7.firstThreeMean} ms, trois derniers ${pass.s7.lastThreeMean} ms (écart ${pass.s7.slowdownPercent} %) ; PSS de rendu au pic, première/seconde moitié ${cell(pass.s7.rendererPssKbPeakFirstHalf)}/${cell(pass.s7.rendererPssKbPeakSecondHalf)} Ko`, "");
+  }
   if (pass.s3) {
     lines.push(`Rendu isolé : base ${cell(pass.s3.baselineRendererPssKb)} Ko, après fermeture du worker ${cell(pass.s3.afterCloseRendererPssKb)} Ko`, "",
       "| Taille (Mpx) | Fichier (Ko) | Décodée | Décodage (ms) | Analyse (ms) | Visages | PSS rendu au pic (Ko) | PSS rendu après décodage (Ko) | MemAvailable min (Ko) | Erreur |",

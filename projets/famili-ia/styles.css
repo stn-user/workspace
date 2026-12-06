@@ -4151,6 +4151,37 @@ body.ui-theme.ui-warm {
   display: none;
 }
 
+#face-task-panel:not([hidden]) {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right, 0px));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(45vh, 24rem);
+  overflow-y: auto;
+  box-shadow: 0 8px 24px rgb(18 40 92 / 18%);
+}
+
+.face-e5-qa {
+  margin-block: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-md);
+  background: var(--ui-surface);
+}
+
+.face-e5-qa__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.face-e5-qa__status {
+  margin-block: var(--space-sm) 0;
+  color: var(--ui-muted);
+}
+
 .face-consent-check {
   display: flex;
   align-items: flex-start;

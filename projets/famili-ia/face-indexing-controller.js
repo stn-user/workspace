@@ -19,14 +19,18 @@ export class FaceIndexingError extends Error {
  * - consent, ask : service d'accord et fonction de demande (dialogue) du lot 1 ;
  * - analyzer : { analyzeItem(item, { signal }) } (worker) ;
  * - decodeImage(blob, { signal }) : décodeur borné ;
+ * - prepare({ signal }) : préparation asynchrone de l'analyseur, après l'accord et avant toute lecture ;
  * - loadProfiles() : profils autorisés pour le rapprochement, appelé seulement après l'accord ;
  * - dispose() : libération des ressources externes (ex. fermeture du worker).
+ * Ordre : accord -> prepare -> profils -> read/décodage/analyse séquentiels -> libération de la source -> dispose.
+ * Un refus ne consomme pas l'itérateur, donc n'appelle ni prepare, ni les profils, ni read.
  */
 export function createFaceIndexingController({
   consent,
   ask,
   analyzer,
   decodeImage,
+  prepare = async () => {},
   loadProfiles = async () => [],
   dispose = async () => {},
   maxBytes = FACE_TASK_MAX_BYTES,
@@ -36,6 +40,9 @@ export function createFaceIndexingController({
 }) {
   if (typeof analyzer?.analyzeItem !== "function" || typeof decodeImage !== "function") {
     throw new TypeError("Un analyseur et un décodeur d'image sont requis.");
+  }
+  if (typeof prepare !== "function") {
+    throw new TypeError("La préparation de l'analyseur doit être une fonction.");
   }
   const source = createFacePhotoSource({ maxBytes });
   const cancelController = new AbortController();
@@ -49,6 +56,7 @@ export function createFaceIndexingController({
   }
 
   async function* items(isCancelled) {
+    await prepare({ signal: cancelController.signal });
     const profiles = await loadProfiles();
     let bytesRead = 0;
     for (const descriptor of source.entries()) {
