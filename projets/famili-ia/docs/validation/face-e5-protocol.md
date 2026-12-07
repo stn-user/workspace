@@ -90,9 +90,9 @@ qualification générale du modèle ou des appareils.
   `performance.now()` et un message de durée par image ; leur coût exact n'est
   pas encore mesuré. Les résultats du build instrumenté sont diagnostiques et
   ne remplacent pas une mesure de référence non instrumentée pour la décision
-  de budget. Elles n'expliquent pas rétroactivement les passages précédents :
-  il faut une nouvelle exécution consentie du lot synthétique sur l'appareil
-  pour établir un classement chiffré des goulots.
+  de budget. Elles n'expliquent pas rétroactivement les passages précédents.
+  Un passage instrumenté unique a depuis été réalisé ; son classement décrit ce
+  passage seulement et ne remplace pas les résultats de la campagne.
 - Échantillonner PSS, `MemAvailable` et température batterie toutes les
   secondes, de 60 s avant l'accord à 60 s après le nettoyage. Calculer à
   chaque instant le PSS total des processus de l'application plus celui des
@@ -129,6 +129,10 @@ SHA-256 reste un artefact de test et n'est pas distribuable comme version
 produit.
 
 ### État de préparation vérifié le 6 décembre 2026
+
+Cet instantané décrit le pré-vol, avant le lancement effectif de la campagne.
+Les résultats ultérieurs et la décision de qualification figurent à la fin de
+ce protocole.
 
 - `npm run fixtures:e5:verify` confirme les 50 fichiers v1 inchangés.
 - `npm run fixtures:e5:v2:verify` confirme les 50 fichiers v2, leurs catégories
@@ -286,3 +290,76 @@ Valider dans l'application construite :
 - Toute divergence, absence d'appareil, échec réseau, fuite d'état ou dépassement
   des budgets est rapporté comme écart ; ne pas cocher E.5 sur la base d'un banc
   isolé.
+
+## Décision de qualification E.5 — état au 7 décembre 2026
+
+La campagne intégrée a été exécutée sur la Galaxy Tab A8 SM-X200 sous Android
+14 avec les fixtures synthétiques v2. Cinq passages complets sont retenus ;
+un passage est conservé comme incident mais exclu parce que l'appareil était
+alimenté par USB. Une tentative à batterie faible a été interrompue avant
+consentement et avant toute lecture de fichier.
+
+| Domaine | Résultat consigné | État au regard du budget initial |
+|---|---|---|
+| Latence du lot | Médiane de 46,161 s ; chacun des cinq passages valides dépasse 30 s. | Non conforme aux seuils médian ≤25 s et passage ≤30 s. |
+| Démarrage à froid | 5,896–6,275 s. | Conforme à ≤8 s. |
+| Mémoire | PSS maximal 792,125 MiB ; `MemAvailable` minimal 785,117 MiB ; récupération en 4,851–5,009 s. | Conforme aux trois seuils mémoire. |
+| Fluidité | p95 publié 33,4 ms ; deux passages dépassent 300 ms ; aucun dépassement de 500 ms. | Non conforme aux seuils p95 ≤33,3 ms et maximum ≤300 ms ; critère >500 ms conforme. |
+| Thermique | Batterie maximale 30,2 °C, hausse maximale 0,8 °C, statut maximal 0. | Conforme aux seuils thermiques. |
+| Réseau | Trois requêtes locales par passage ; aucune origine externe ni requête Qwen observée dans le WebView. | Conforme aux vérifications réseau rapportées ; ce n'est pas une capture au niveau des paquets. |
+| Consommation | Données descriptives, sans période de repos appariée. | Aucun verdict ; le protocole ne fixe pas encore de seuil. |
+
+Le parcours fonctionnel rapporté a validé le consentement, le refus sans
+traitement, la navigation et l'annulation ; aucun résultat n'a été enregistré
+et aucune association n'a été produite. Les contraintes de persistance et
+d'isolation QA sont restées respectées.
+
+**Décision de pilotage :** le budget de 25 s est considéré comme inatteignable
+sur la Galaxy Tab A8 avec l'architecture et les modèles actuellement retenus.
+La médiane mesurée de **46,161 s** est conservée comme référence observée, et
+non comme nouveau seuil déjà approuvé. Le passage instrumenté de **55,032 s**
+reste un diagnostic unique, non comparable directement à la campagne, car le
+coût de son instrumentation n'est pas mesuré.
+
+Le budget définitif de latence reste **à statuer** après consolidation des
+durées individuelles et décision produit. Le compte rendu de campagne identifie
+l'APK installé par le SHA-256 `21F224…FB0BD7`, distinct du SHA-256
+`D1B570…DBFEE6` de l'instantané de pré-vol. Les deux APK QA sont conservés dans
+le dossier local d'artefacts et leurs empreintes ont été vérifiées en lecture
+seule le 7 décembre 2026. L'APK QA courant, également conservé, a le SHA-256
+`6BFA63A9F6AF83BD5130B7FB3FD97C3520E320CF0049FE85B44ACF69DA95371C` et
+correspond au fichier `android/app/build/outputs/apk/debug/app-debug.apk`
+actuellement présent. Il s'agit d'un troisième build QA, pas de l'APK de la
+campagne. L'inventaire de l'APK courant confirme la présence du worker, des
+modèles YuNet/SFace et d'un artefact ONNX WASM. Ces APK sont des artefacts QA
+Debug, non des releases produit.
+
+Cette vérification établit l'identité des copies locales, mais ne constitue pas
+une inspection directe de l'appareil après la campagne. Le lien avec l'APK
+installé reste fondé sur le compte rendu de campagne. La valeur exacte du
+passage le plus lent et les maxima bruts de fluidité ne sont pas consignés ici ;
+aucune limite révisée ne doit être déduite du passage instrumenté seul.
+
+### Décision du propriétaire — redéfinition des budgets
+
+Le 7 décembre 2026, le propriétaire a confirmé que les objectifs initiaux de
+latence ne sont pas atteignables sur la Galaxy Tab A8 4 Go avec l'architecture et
+les modèles testés, au vu des cinq passages valides consignés ci-dessus. Cette
+conclusion est limitée à l'appareil, au build et au protocole mesurés ; elle ne
+constitue pas une impossibilité générale ni un nouveau seuil d'acceptation.
+
+Les seuils initiaux et les résultats de cette campagne sont conservés sans
+modification. De nouveaux seuils doivent être motivés et arrêtés avant la
+prochaine campagne ; aucun seuil de remplacement n'est encore décidé. E.5 reste
+ouverte jusqu'à cette décision et à une nouvelle campagne produisant les preuves
+requises. Les sorties restent limitées aux candidats et mesures agrégées, sans
+nom ni association persistée, conformément à FACE-029.
+
+Windows reste dans le périmètre du plan tant qu'une décision documentée ne l'en
+retire pas. Les éléments consignés ici ne démontrent pas à eux seuls la validation
+du parcours intégré dans la configuration Windows visée.
+
+**Conclusion : E.5 reste ouverte et non conforme aux budgets initiaux.** La
+référence observée ne qualifie pas à elle seule une nouvelle limite de latence.
+E.4 et E.6 restent des portes indépendantes et ne sont pas modifiées par cette
+décision.

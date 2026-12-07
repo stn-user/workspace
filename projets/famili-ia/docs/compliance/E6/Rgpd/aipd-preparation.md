@@ -2,10 +2,20 @@
 
 ## Finalité
 
-Retrouver et organiser les photos familiales, avec des propositions de rapprochement
-entre les visages présents dans les photos et les personnes ayant un profil inscrit.
-L'identification n'est pas automatique : les propositions sont à confirmer par
-l'utilisateur.
+Retrouver et organiser les photos familiales, avec une éventuelle comparaison
+entre les visages présents dans les photos et les profils inscrits. FACE-015 reste
+une orientation produit future, non activée. Selon la décision FACE-029 du
+7 décembre 2026, les travaux de qualification ne produisent que des candidats et
+des mesures agrégées : aucun nom ni association `face-match` n'est persisté.
+Tout comportement nominatif ultérieur exige une décision distincte. Cette
+description rapporte des choix produit ; elle ne constitue ni une AIPD achevée,
+ni une qualification juridique, ni une capacité produit livrée.
+
+Le propriétaire indique assumer en interne les fonctions de projet, sécurité,
+protection des données et conformité. Les revues réalisées par cette même personne
+sont des auto-revues internes, non indépendantes ; cette note ne conclut pas à la
+validité juridique de la désignation d'un DPO ni à l'absence de besoin d'un avis
+spécialisé.
 
 ## Orientations produit confirmées — 3 décembre 2026
 
@@ -53,7 +63,7 @@ capacités livrées.
 - Photo(s) de référence associée(s) à un profil familial
 - Embedding(s) facial(aux) de référence, cible de conservation dans un coffre local chiffré
 - Embeddings temporaires des visages des photos analysées
-- Nom/profil facultatif ; associations photo-personne confirmées
+- Nom/profil facultatif ; associations `face-match` visées, distinctes des annotations manuelles
 - Selon la recherche d'âge demandée : date de naissance du profil et date de prise de vue, si disponibles et nécessaires
 - Octets originaux d'une photo cloud lus sur l'appareil pendant l'analyse, si l'utilisateur a activé cette source
 
@@ -91,8 +101,11 @@ Les photos de référence restent dans les profils locaux selon une durée à d�
 Les embeddings persistants de référence doivent être isolés dans un coffre local
 chiffré, non implémenté. Le chiffrement, les clés, l'accès, l'export, les sauvegardes
 et la séparation par plateforme restent à définir. Les embeddings des photos
-analysées sont temporaires ; seules les associations confirmées par l'utilisateur
-peuvent rejoindre les annotations photo existantes.
+analysées sont temporaires. Après qualification E.4, la cible produit prévoit des
+associations `face-match` automatiques, séparées des annotations manuelles.
+Conformément à FACE-025, leur persistance et leur effet sur les annotations,
+l'index et la recherche restent à décider ; aucune association faciale n'est
+actuellement enregistrée dans le parcours produit.
 
 ## Conservation
 
@@ -144,13 +157,28 @@ réelles de mineurs avant cette revue.
 - Changement d'âge, de pose, d'éclairage, d'accessoire ou de qualité d'image ; dates de prise de vue inexactes pour une recherche d'âge.
 - Rétention involontaire de dérivés dans exports, caches, journaux, sauvegardes ou après suppression d'un profil.
 
+## État des preuves et réserves — 7 décembre 2026
+
+| Point | Niveau de preuve | Réserve |
+|---|---|---|
+| Corpus historique E.4 | Partiellement établi | Les 27 JPG actuels et les 27 copies de revue ont des correspondances SHA-256 exactes. Aucun manifeste contemporain des exécutions historiques n'a été retrouvé. Les 2 MOV étaient volontairement hors périmètre. |
+| Revue indépendante | Établi pour le paquet retrouvé | La feuille de revue et sa synthèse sont présentes. Les annotations initiales et la ground truth finale adjudicée ne sont pas retrouvées. |
+| Autorisations du corpus | Non retrouvées dans les pièces examinées | Le plan indique que le corpus était autorisé, mais aucune pièce justificative n'a été retrouvée. |
+| Résultats E.4 historiques | Rapportés | Les documents publient des métriques exploratoires ; scripts et exports bruts permettant de les reproduire ne sont pas retrouvés. Cela ne qualifie pas le moteur. |
+| Résultats E.5 | Rapportés dans le protocole | La campagne synthétique sur APK QA est documentée ; certains budgets initiaux de latence et de fluidité ne sont pas atteints. |
+| Coffre et purge | Non validés pour le produit | Le coffre réel, son fournisseur cryptographique et le câblage de la purge dans le parcours produit ne sont pas établis. |
+
+Cette synthèse ne constitue ni une AIPD achevée, ni un avis juridique, ni une
+autorisation d'utiliser des photos réelles. Elle distingue les documents retrouvés
+des éléments rapportés ou non retrouvés.
+
 ## Mesures de réduction des risques
 
 - Traitement et comparaison locaux ; aucune transmission aux services d'IA et aucun stockage/synchronisation cloud des gabarits.
 - Opt-in facial séparé avant chaque session source, portée, volume, progression et arrêt visibles ; pas d'analyse silencieuse.
-- Limiter les propositions aux profils inscrits ; « inconnu » en cas de non-match ou d'ambiguïté ; confirmation manuelle obligatoire.
+- Limiter les associations automatiques, après qualification E.4, aux profils inscrits autorisés ; « inconnu » en cas de non-match ou d'ambiguïté ; consultation, correction et suppression a posteriori, sans confirmation photo par photo (FACE-015).
 - Coffre local chiffré séparé du stockage normal, après conception des clés, accès et tests de purge ; exclure les embeddings des exports/synchronisations ordinaires.
-- Embeddings des photos analysées temporaires ; ne garder que les gabarits de profil et associations explicitement confirmées selon les durées à définir.
+- Embeddings des photos analysées temporaires ; les associations `face-match` restent séparées des annotations manuelles et leur persistance demeure à décider (FACE-025).
 - Exclure les personnes non autorisées et ne pas traiter de données réelles de mineurs avant revue juridique ; vérifier que la politique couvre aussi les tiers dans les photos.
 - Commencer par des fixtures synthétiques ; valider les limites de volume et les procédures de suppression avant l'ouverture de données réelles.
 

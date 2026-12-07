@@ -4,6 +4,14 @@
 achevée, ni un avis juridique, ni une autorisation de traiter des données réelles.
 Il ne contient aucune photo, donnée familiale ou donnée personnelle.
 
+Le propriétaire indique assumer en interne les fonctions de responsable du projet,
+sécurité, protection des données et conformité. Ces fonctions sont cumulées par
+une seule personne : les revues internes ne sont donc pas indépendantes. Le
+propriétaire a autorisé la préparation d'une recette locale sur les 27 JPG
+retrouvés si les preuves historiques manquent ; cette autorisation ne prouve pas
+les autorisations des personnes représentées et aucune nouvelle analyse n'est
+documentée ici.
+
 ## Objet de la revue
 
 Obtenir une analyse France/UE du projet envisagé de recherche et de rapprochement

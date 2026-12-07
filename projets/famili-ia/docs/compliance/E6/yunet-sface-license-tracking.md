@@ -103,17 +103,31 @@ classification ne vaut pas avis juridique.
 
 ## État de l'évaluation technique
 
-Les mesures du plan E.4 ont été calculées sur un petit corpus de 27 photos avant la
-revue indépendante à l'aveugle du 2 décembre 2026. Cette revue a trouvé 10 écarts
-de nombre de visages par photo sur 27, dont 6 désaccords présence/absence ; seules
-2/25 paires de boîtes comparées atteignent IoU 0,5 (IoU médian 0,134). Les
-annotations de conditions diffèrent aussi et les identités ne sont pas comparables
-de façon fiable avant adjudication. Le rappel YuNet rapporté reste 94,3 % (33/35
-visages annotés) ; le leave-one-photo-out SFace a donné 18/115 faux rejets (15,7 %)
-et 65/397 fausses acceptations (16,4 %). Le regroupement exploratoire par
-composantes connexes a aussi mélangé des identités. Ces mesures restent
-exploratoires et ne permettent pas de qualifier SFace ni d'autoriser un regroupement
-automatique.
+Les documents E.4 rapportent des mesures historiques sur un corpus de 27 JPG,
+antérieures à la revue indépendante à l'aveugle du 2 décembre 2026. Le statut de
+leur traçabilité est le suivant :
+
+- **Établi pour la revue :** les 27 JPG actuellement fournis et les 27 copies de
+  revue ont des correspondances SHA-256 exactes. Les 2 MOV ont été volontairement
+  exclus du périmètre JPG avant les analyses; leur absence actuelle n'est pas un
+  écart.
+- **Partiellement établi pour les mesures historiques :** les documents décrivent
+  un corpus de 27 JPG, mais aucun manifeste contemporain des fichiers utilisés
+  par chaque exécution n'a été retrouvé.
+- **Rapporté :** la synthèse de revue confirme 10 écarts de nombre de visages,
+  dont 6 désaccords présence/absence, et 2/25 paires de boîtes à IoU ≥ 0,5.
+  L'IoU médian de 0,134, le rappel YuNet de 94,3 % (33/35), le leave-one-photo-out
+  SFace (18/115 faux rejets, 65/397 fausses acceptations) et les erreurs de
+  regroupement sont des valeurs rapportées dans les documents; les sorties brutes
+  nécessaires à leur reproduction n'ont pas été retrouvées.
+- **Non retrouvé / incomplet :** annotations initiales, adjudication finale,
+  justificatifs d'autorisation, scripts historiques et exports détaillés. Le plan
+  décrit le corpus comme autorisé, mais la pièce justificative n'a pas été retrouvée.
+
+Ces limites empêchent de traiter les métriques comme une qualification E.4. Le
+script actuellement versionné ne traite que des données synthétiques. Cette
+traçabilité documentaire ne constitue ni une conclusion juridique ni une
+autorisation de réutiliser le corpus.
 Voir le [rapport E.4–E.6](../../../DEVELOPPEMENT_PLAN.md).
 
 ## Décision finale

@@ -1,6 +1,6 @@
 # Registre des décisions — reconnaissance faciale Famili-IA
 
-**Version : 1.8 — 6 décembre 2026**
+**Version : 1.9 — 7 décembre 2026**
 **Périmètre :** reconnaissance faciale Famili-IA uniquement. Ce registre est la
 référence des statuts et décisions ; les protocoles et explications détaillés
 restent dans les documents liés. Il ne vaut ni validation juridique, ni
@@ -49,6 +49,7 @@ qualification E.4, ni validation d'intégration E.5.
 | FACE-026 | `requiresHumanConfirmation` est supprimé des sorties de rapprochement et du worker : la confirmation photo par photo n'existe plus (FACE-015). La décision d'écrire une association appartient au service de revue, bloqué par une constante `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false` tant que E.4 n'est pas qualifiée. | Décidée — produit/technique | Un rapprochement « candidate » ne produit aucune association sans qualification ; consultation, correction et suppression restent possibles a posteriori. |
 | FACE-027 | Séparation stricte des provenances : les associations `face-match` sont des données dérivées et révocables, purgées lors d'un retrait d'autorisation, d'une suppression de membre ou d'un nettoyage ; leur suppression n'affecte jamais les annotations manuelles, qui restent la source de vérité. Les purges n'agissent que sur la provenance `face-match`. | Décidée — produit (arbitrage du 4 décembre 2026) | Les modules de purge n'ont aucun accès aux annotations ni aux fichiers ; tests de préservation. Résout FACE-014. |
 | FACE-028 | Ordre de retrait : (1) invalidation immédiate du profil, (2) annulation des tâches en cours et attente de leur fin, (3) purge des références du coffre et des associations `face-match`. Chaque étape est rejouable ; un échec laisse le profil invalidé et `cleanup()` reprend la purge. Aucune trace persistante du résultat n'est conservée. | Décidée — technique ; trace persistante à décider | Les résultats exposent des compteurs et codes d'erreur sans identifiant ni contenu. Contenu et rétention d'une trace d'audit (E.6) restent à décider ; l'effacement physique sur mémoire flash n'est pas garanti. |
+| FACE-029 | Pendant les travaux de qualification E.4/E.5, les sorties se limitent à des candidats et mesures agrégées : aucun nom ni identifiant de profil applicatif dans les résultats, aucune association `face-match` persistée. Un code d'étude non identifiant peut être utilisé localement si nécessaire aux métriques, avec toute table de correspondance conservée séparément hors dépôt. Cette orientation suspend toute activation de FACE-015 pendant cette phase ; le comportement produit après qualification exigera une décision distincte. | Orientation écrite du propriétaire, 7 décembre 2026 ; formalisation documentaire à signer | Conserver la barrière `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`. Fournir uniquement des résultats agrégés et vérifier l'absence d'écriture applicative. N'autorise pas en soi l'usage de photos réelles. |
 
 ## Travaux restants signalés (suite aux lots 2 à 4)
 
@@ -82,6 +83,7 @@ qualification E.4, ni validation d'intégration E.5.
 | 1.6 | 2026-12-04 | Ajout de FACE-025 (modèle séparé des associations automatiques) et FACE-026 (suppression de `requiresHumanConfirmation`, écriture bloquée avant qualification E.4). |
 | 1.7 | 2026-12-04 | Ajout de FACE-027 (séparation stricte des provenances, purge limitée à `face-match`) et FACE-028 (ordre et rejouabilité du retrait) ; FACE-014 décidée. |
 | 1.8 | 2026-12-06 | Passage à la version 2 du protocole pour ajouter les durées E.5 opt-in, sans pixels, gabarits, vecteurs, profils ni résultats biométriques dans les messages de mesure. |
+| 1.9 | 2026-12-07 | Ajout de FACE-029 : sorties E.4/E.5 limitées aux candidats et mesures agrégées, sans nom ni association persistée ; activation future à décider séparément. |
 
 ## Références
 

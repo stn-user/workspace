@@ -5,8 +5,10 @@
 Ce document décrit une cible d'architecture demandée pour une éventuelle fonction
 familiale locale. **Il ne décrit pas une fonction déjà livrée et n'autorise pas à
 lui seul son implémentation avec des données réelles ou sa mise en marché.**
-L'application ne raccorde actuellement aucun détecteur facial ni modèle d'embeddings
-à un pipeline photo. Le contrat
+Le produit standard ne raccorde actuellement aucun détecteur facial ni modèle
+d'embeddings à son pipeline photo. Un parcours QA E.5 distinct intègre le worker
+ONNX et les modèles YuNet/SFace sur des fixtures synthétiques ; il ne constitue
+pas un parcours produit et ne produit ni association nominative ni persistance. Le contrat
 (`face-engine-contract.js`), le rapprochement (`face-matching.js`), l'orchestrateur
 (`face-analysis-task.js`) et le worker synthétique (`synthetic-face-analysis.js`)
 restent testés avec des fixtures sans pixels. Un adaptateur réel isolé
@@ -14,8 +16,8 @@ restent testés avec des fixtures sans pixels. Un adaptateur réel isolé
 utilisent uniquement des pixels RGBA générés et les poids présents sous
 `tests/fixtures/face-models/`. Il n'accède ni aux photos de l'application ni aux
 fiches familiales et ne stocke aucun vecteur. Un worker isolé
-(`face-onnx-analysis.worker.js`) utilise maintenant l'adaptateur ; seul son test E2E
-le démarre via `face-onnx-analysis.js`, sans appel depuis l'application. Le client
+(`face-onnx-analysis.worker.js`) utilise maintenant l'adaptateur. Le test E2E et
+le parcours QA E.5 peuvent le démarrer ; le produit standard ne l'appelle pas. Le client
 gère l'initialisation, les requêtes séquentielles, les erreurs, l'annulation par
 terminaison du worker et sa fermeture. Modèles et pixels sont transférés au worker :
 leurs buffers sont détachés côté appelant. Le worker reçoit les références pour la
@@ -25,9 +27,9 @@ profil, les deux détections du premier élément restent inconnues.
 L'E2E vérifie aussi que les buffers des modèles et de chaque image sont détachés
 avant de générer l'image suivante. Cela valide le transfert séquentiel, pas une
 mesure de mémoire maximale ni un test sur appareil.
-Le build Vite a été revérifié après l'ajout du client ; il n'embarque ni le client,
-ni le worker, ni les poids ni ONNX Runtime, puisque rien ne les importe dans
-l'application.
+Le build standard exclut le client, le worker, les poids et ONNX Runtime. Le build
+QA E.5 les embarque explicitement pour la recette synthétique ; ses artefacts et
+ses limites sont décrits dans le [protocole E.5](../validation/face-e5-protocol.md).
 Un worker distinct réservé au harnais E2E continue de tester le rapprochement synthétique.
 Un lot E2E de 50 images RGBA synthétiques a été traité séquentiellement dans
 Chromium à partir d'une source asynchrone qui génère chaque image à la demande ;
@@ -403,8 +405,13 @@ d'une tolérance au risque approuvée.
 4. garder détections, crops et embeddings temporaires dans le worker ; retourner
    seulement des statuts et propositions de profils actifs, sans embeddings dans
    l'état applicatif, les journaux ou Qwen ;
-5. afficher les propositions à confirmer ; annulation, erreur et retrait arrêtent
-   le travail et libèrent les buffers ; supprimer les dérivés à la fin.
+5. après qualification E.4/E.6, créer automatiquement les associations pour les
+   profils autorisés, sans confirmation photo par photo ; permettre consultation,
+   correction et suppression a posteriori. Garder les associations `face-match`
+   distinctes des annotations manuelles : leur persistance et leur effet sur la
+   recherche restent soumis à une décision séparée (FACE-025). Annulation, erreur
+   et retrait arrêtent le travail et libèrent les buffers ; supprimer les dérivés
+   selon le cycle de vie validé.
 
 Respecter le plafond produit déjà retenu de 500 Mo de photos source par tâche ;
 ce plafond ne prouve pas qu'une tâche tient en mémoire. Le nombre de sélections
@@ -680,8 +687,8 @@ estimateur d'âge.
 | Profils | Profil courant et proches : nom, initiales/avatar texte et données de fiche ; aucune photo faciale de référence n'est prévue dans le formulaire actuel. | Ajouter une ou plusieurs références par profil, un état d'autorisation séparé et un retrait explicite. La photo ne vaut pas consentement. |
 | Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, la lecture des octets est hors première tranche ; elle exige une revue distincte des portées et un accord explicite avant chaque indexation faciale, en plus de l'autorisation individuelle. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
-| Analyse | `face-onnx-engine.js` exécute les poids YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM ; les modèles et notices restent dans les fixtures de test. `face-onnx-analysis.worker.js` reçoit modèles et pixels par messages ; il n'est démarré que par ses E2E synthétiques, sans profil, sans persistance et sans renvoyer les embeddings. `face-analysis-task.js` accepte des sources asynchrones à total déclaré ; les lots E2E génèrent les pixels séquentiellement. Des mesures exploratoires existent sous Windows, AVD et Chrome sur Galaxy Tab A8 physique, mais aucune ne concerne l'APK ou le WebView de l'application. Aucun raccordement au décodeur photo ou appel applicatif ; le build de l'application réussit sans importer le client/worker ni distribuer les modèles ou ONNX Runtime. | Le worker reste à intégrer dans un parcours local annulable avec erreurs explicites, puis à mesurer (mémoire, démarrage, inférence, taille hors ligne) sur les plateformes visées avant toute donnée réelle. YuNet+SFace demeure un candidat ; seuils et qualité non qualifiés. |
-| Rapprochement | `photoAnnotations.personIds` représente des associations manuelles ; aucun détecteur, vecteur facial ou traitement des photos n'est intégré aux parcours de l'application. Le worker E2E utilise un embedding SFace sur une référence synthétique temporaire et vérifie les cas sans référence et ambigus ; les vecteurs ne quittent pas le worker. Les prototypes ne sont raccordés ni aux photos utilisateur ni aux fiches familiales. | Comparer les vecteurs temporaires aux seuls profils inscrits dont l'autorisation est active ; non-match et ambiguïté restent sans attribution. Après qualification E.4, une association peut être automatique ; la consultation, la correction et la suppression sont accessibles après coup, sans validation de chaque photo. |
+| Analyse | `face-onnx-engine.js` exécute YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM. Le produit standard n'importe pas le client/worker ni les poids. Le mode QA E.5 les intègre dans un parcours de recette utilisant des fixtures synthétiques, un consentement QA et un profil vide ; cela ne valide ni les photos réelles, ni un parcours produit, ni Windows. | Toute intégration produit reste à décider et à mesurer sur les plateformes retenues ; YuNet+SFace demeure non qualifié. |
+| Rapprochement | Le produit standard ne réalise pas de rapprochement facial. Le parcours QA fournit un profil vide ; aucune association nominative ni écriture de résultat n'est produite. Le rapprochement synthétique isolé ne qualifie pas les modèles sur des personnes. | Pendant E.4/E.5, seules des propositions non nominatives et des mesures agrégées sont permises (FACE-029). Tout comportement produit ultérieur exige une décision distincte ; FACE-015 n'est pas activée. |
 | Persistance et suppression | Aucun coffre biométrique n'existe. `deleteDocument` supprime la fiche ; l'original utilisateur n'est pas supprimé par l'application. | Coffre biométrique local chiffré pour les seuls embeddings de référence, hors exports/synchronisation ; design de clés, accès, rétention, migration et purge requis. Supprimer gabarits au retrait/changement de référence et associations à la demande, sans supprimer les originaux. |
 | Recherche par âge | Recherche photo actuelle fondée sur métadonnées et annotations ; [Qwen](./assistant-evaluation.md) n'analyse pas les pixels. | Une requête comme « à deux ans » doit reposer sur dates de naissance et de prise de vue/annotations fiables, pas sur une estimation d'âge faciale. Qwen ne reçoit ni photo, ni recadrage, ni vecteur. |
 

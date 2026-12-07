@@ -20,7 +20,15 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
   autorisés peuvent être associés automatiquement après qualification ; aucune
   validation par photo n'est requise. L'utilisateur pourra consulter, corriger ou
   supprimer les associations après coup. Non-correspondance et ambiguïté restent
-  sans attribution. Cette règle n'est ni implémentée ni qualifiée.
+  sans attribution. Cette règle n'est ni implémentée ni qualifiée. FACE-029
+  limite toutefois la phase de qualification actuelle à des candidats et mesures
+  agrégées, sans nom ni association persistée ; FACE-015 ne vaut pas autorisation
+  d'activer une fonction nominative.
+- Le 7 décembre 2026, le propriétaire a autorisé la préparation d'une recette
+  locale sur les 27 JPG retrouvés si les preuves historiques manquent. Cette
+  autorisation interne ne prouve pas l'autorisation des personnes représentées.
+  Aucune nouvelle lecture ou analyse n'est réputée effectuée par cette décision ;
+  les prérequis applicables doivent être vérifiés avant l'exécution.
 - Le traitement envisagé reste local. Aucun octet photo, recadrage, embedding ou
   résultat facial ne doit être transmis à un service d'IA ni synchronisé.
 - Le stockage cible est un coffre local chiffré réservé aux gabarits de référence.
@@ -165,9 +173,11 @@ Avant toute donnée réelle, obtenir au minimum :
    des profils et la purge des dérivés ;
 5. la revue des permissions et des portées de sources, sans élargissement implicite.
 
-**Accès aux données réelles : bloqué.** Ce brouillon prépare les décisions ; il
-n'autorise ni l'enrôlement, ni un pilote réel, ni l'intégration produit. E.4, E.5
-et E.6 restent ouvertes.
+**Accès produit aux données réelles : bloqué.** L'accord du propriétaire porte
+uniquement sur la préparation d'une recette locale limitée au corpus identifié ;
+il ne vaut pas autorisation des personnes représentées ni validation juridique.
+Ce brouillon n'autorise ni l'enrôlement, ni l'intégration produit. E.4, E.5 et E.6
+restent ouvertes.
 
 ## Protocole de tests E.6 à appliquer avec les lots
 

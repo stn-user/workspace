@@ -9,15 +9,57 @@ autorisation de distribution commerciale.
 
 | Élément | Statut |
 |---|---|
-| Dossier E.6 | À documenter |
+| Dossier E.6 | Version candidate ; plusieurs décisions internes sont signées par le propriétaire, qui cumule les rôles projet, sécurité, protection des données et distribution. Aucune décision globale de mise en service n'est consignée ; ces revues internes ne sont pas indépendantes. |
 | EdgeFace | Écarté du candidat ; droits exacts non tranchés, blocage conditionnel uniquement s'il est réintroduit |
 | YuNet + SFace | Licences identifiées MIT/Apache-2.0 pour les fichiers épinglés ; aucun manquement démontré ; provenance d'entraînement incomplète = risque résiduel documenté |
 | Qwen Android ciblé par le code (Q8_0 officiel) | Apache-2.0 établie pour le fichier et la révision épinglés ; téléchargement, SHA-256 local et un smoke test synthétique réussis ; notice et copie Apache-2.0 incluses dans l'APK Debug ; qualité non évaluée |
 | Ancien Qwen Android Q4_K_M communautaire | Licence et droits inconnus pour l'artefact exact ; blocage limité aux anciennes versions qui le téléchargent/distribuent. Les caches préexistants ne sont ni chargés par le nouveau code ni supprimés automatiquement |
 | ONNX Runtime Web 1.31.1 | Paquet MIT et licences des dépendances directes inventoriés ; quatre variantes WASM locales fingerprintées. Aucune incompatibilité identifiée dans les dépendances directes ; provenance détaillée des binaires WASM et notices de distribution restent un risque résiduel documenté |
-| Préparation de l'AIPD | Dossier de saisine préparé localement, non transmis ; revue par un conseil compétent requise |
+| Préparation de l'AIPD | Dossier de saisine préparé localement, non transmis ; le propriétaire assume la fonction interne de protection des données. Aucune revue indépendante ni analyse juridique externe n'est consignée. |
 | Consentement et cycle de vie facial | Brouillon préparatoire dans [`face-data-lifecycle.md`](./Rgpd/face-data-lifecycle.md) ; portée des accords, chiffrement, clés, récupération, rotation, conservation et purge non validés et non implémentés |
-| Permissions et sources photo | Pas de parcours d'analyse faciale livré ; adéquation des accès pour un futur parcours à examiner séparément |
+| Parcours et sources photo | Aucun parcours facial dans le produit standard ; un parcours QA E.5 distinct est intégré et limité aux fixtures synthétiques documentées. Les permissions et sources d'un futur parcours produit restent à examiner. |
+
+## Niveaux de preuve
+
+- **Établi** : constat direct dans une pièce ou un artefact identifié.
+- **Partiellement établi** : une partie de la chaîne est vérifiée, mais le lien
+  complet ou une preuve requise manque.
+- **Rapporté** : valeur ou événement décrit dans un document, sans pièces brutes
+  suffisantes pour le reproduire indépendamment.
+- **Non retrouvé** : absent des emplacements examinés ; cela ne prouve pas qu'il
+  n'existe pas ailleurs.
+
+## État des preuves E.4/E.5 — 7 décembre 2026
+
+| Élément | Niveau | État vérifié / réserve |
+|---|---|---|
+| Corpus E.4 | Partiellement établi | 27 JPG actuels et 27 copies de revue retrouvés ; correspondances SHA-256 une-à-une établies. Cela prouve l'identité des copies de revue avec les fichiers actuels, pas l'identité avec chaque entrée d'exécution historique. Les 2 MOV étaient volontairement exclus du périmètre JPG : leur absence n'est pas un écart. |
+| Revue indépendante | Établi pour les pièces retrouvées | Feuille de revue remplie et synthèse de 27 lignes présentes. La synthèse rapporte 17/27 accords de comptage, 21/27 accords de présence, 25 paires de boîtes et 2 paires à IoU ≥ 0,5. |
+| Annotations initiales / adjudication | Non retrouvées / incomplètes | Annotations initiales absentes; le modèle de ground truth adjudicée est vierge. |
+| Provenance / autorisations | Non retrouvées dans le dossier examiné | Aucun justificatif d'autorisation ni manifeste contemporain trouvé. Le propriétaire a donné le 7 décembre son accord interne pour préparer une recette locale sur les 27 JPG si nécessaire ; cet accord ne prouve pas l'autorisation des personnes représentées. Le fichier `E4-review-owner-key-20261202.csv` existe mais son contenu n'a pas été inspecté et n'est pas compté comme preuve d'autorisation. |
+| Résultats historiques E.4 | Rapportés | Métriques agrégées reprises dans le plan et la fiche YuNet/SFace; script, journaux et exports détaillés des exécutions historiques non retrouvés. Le script actuellement versionné ne traite que des données synthétiques. |
+| Résultats E.5 | Rapportés; budgets initiaux dépassés pour la latence et la fluidité | Cinq passages valides sur Galaxy Tab A8 sont consignés dans le protocole : médiane 46,161 s, chaque passage au-dessus de 30 s, p95 de fluidité rapporté à 33,4 ms et deux maxima au-dessus de 300 ms. Le propriétaire demande une nouvelle définition des seuils avant une campagne complémentaire ; aucun seuil de remplacement n'est décidé. E.5 reste ouverte. |
+
+### Artefacts Android examinés en lecture seule
+
+Le build standard vérifié le 4 décembre est distinct du mode QA E.5. Le script
+[`build-android-e5-qa.ps1`](../../../scripts/build-android-e5-qa.ps1) génère
+intentionnellement un APK Debug QA avec le worker, les modèles YuNet/SFace et
+ONNX Runtime Web. L'APK QA courant observé le 6 décembre mesure 113 585 254 octets,
+SHA-256 `6BFA63A9F6AF83BD5130B7FB3FD97C3520E320CF0049FE85B44ACF69DA95371C`.
+Il contient notamment YuNet, SFace, leurs fichiers de licence, le module QA et
+`ort-wasm-simd-threaded.jsep.wasm`. **Il ne s'agit pas d'un artefact release.**
+
+Le rapport E.5 identifie l'APK pré-vol par `D1B570…DBFEE6` et l'APK de campagne
+installé par `21F224…FB0BD7`; les deux copies archivées ont été retrouvées. Ces
+empreintes désignent des builds distincts et ne doivent pas être confondues avec
+l'APK QA courant `6BFA…`. Aucun APK release n'a été retrouvé dans les sorties
+examinées. Les vérifications antérieures d'absence des modèles/WASM décrivent le
+build standard alors inspecté et ne décrivent pas ce paquet QA.
+
+Le [protocole E.5](../../validation/face-e5-protocol.md) consigne les résultats et
+les limites de la campagne. Les identités d'artefacts n'établissent ni une
+distribution commerciale ni une validation de sécurité.
 
 ## Classement des points ouverts
 
@@ -43,6 +85,24 @@ autorisation de distribution commerciale.
 - [ ] Faire examiner les obligations applicables et préparer l'AIPD avec un conseil compétent.
 - [ ] Documenter les décisions relatives au consentement, au stockage, à la protection, à la conservation et à la suppression.
 - [ ] Consigner une décision pour chaque modèle et chaque point de conformité avant de clore E.6.
+
+La [fiche candidate de décision de mise en service E.6](./fiche-decision-mise-en-service.md)
+sépare les champs de décision globale. Les décisions internes produit, sécurité,
+protection des données et distribution déjà signées sont prises par le même
+propriétaire ; elles ne constituent pas des revues indépendantes ni une décision
+globale de mise en service.
+
+## Décisions internes consignées et portée
+
+Les documents suivants portent des décisions ou positions internes signées par le
+propriétaire du projet. Il assume plusieurs fonctions dans ce projet ; aucune
+revue indépendante n'est attestée et la qualification juridique des rôles n'est
+pas évaluée ici.
+
+- [Décision du propriétaire du projet](./decision-proprietaire-famili-ia-2026-12.md) — conditions produit et maintien des verrous.
+- [Position interne de protection des données](./decision-protection-donnees-famili-ia.md) — le propriétaire assume cette fonction ; pas d'avis externe.
+- [Décision sécurité interne](./decision-securite-reconnaissance-faciale.md) — même signataire que le propriétaire ; non indépendante.
+- [Décision de distribution](./decision-distribution-faciale.md) — GO conditionnel pour poursuivre la préparation, pas pour distribuer une release faciale.
 
 ## Vérifications documentaires — 3 décembre 2026
 
