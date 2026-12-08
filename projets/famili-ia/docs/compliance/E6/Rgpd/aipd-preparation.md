@@ -165,8 +165,8 @@ réelles de mineurs avant cette revue.
 | Revue indépendante | Établi pour le paquet retrouvé | La feuille de revue et sa synthèse sont présentes. Les annotations initiales et la ground truth finale adjudicée ne sont pas retrouvées. |
 | Autorisations du corpus | Non retrouvées dans les pièces examinées | Le plan indique que le corpus était autorisé, mais aucune pièce justificative n'a été retrouvée. |
 | Résultats E.4 historiques | Rapportés | Les documents publient des métriques exploratoires ; scripts et exports bruts permettant de les reproduire ne sont pas retrouvés. Cela ne qualifie pas le moteur. |
-| Résultats E.5 | Rapportés dans le protocole | La campagne synthétique sur APK QA est documentée ; certains budgets initiaux de latence et de fluidité ne sont pas atteints. |
-| Coffre et purge | Non validés pour le produit | Le coffre réel, son fournisseur cryptographique et le câblage de la purge dans le parcours produit ne sont pas établis. |
+| Résultats E.5 | Rapportés dans le protocole; E.5 reste ouverte | La campagne initiale demeure conservée aux seuils d'origine. Cinq passages de reprise sur Tab A8 et cinq sous Windows Chrome 158.0.8127.108, sur QA synthétique, respectent les budgets applicables aux mesures réalisées. Les tentatives réseau Windows interceptées, l'absence de capture paquet/système et la coactivité OCR/Qwen restent à examiner. |
+| Coffre et purge | Prototype Android présent, non validé pour le produit | Le fournisseur AES-256-GCM/Android Keystore et son adaptateur Capacitor existent mais ne sont pas raccordés au parcours, vérifiés sur appareil ou revus. Les identifiants profil/référence restent en métadonnées en clair ; rotation/révocation et câblage de purge restent ouverts. |
 
 Cette synthèse ne constitue ni une AIPD achevée, ni un avis juridique, ni une
 autorisation d'utiliser des photos réelles. Elle distingue les documents retrouvés

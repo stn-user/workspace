@@ -16,7 +16,8 @@ autorisation de distribution commerciale.
 | Ancien Qwen Android Q4_K_M communautaire | Licence et droits inconnus pour l'artefact exact ; blocage limité aux anciennes versions qui le téléchargent/distribuent. Les caches préexistants ne sont ni chargés par le nouveau code ni supprimés automatiquement |
 | ONNX Runtime Web 1.31.1 | Paquet MIT et licences des dépendances directes inventoriés ; quatre variantes WASM locales fingerprintées. Aucune incompatibilité identifiée dans les dépendances directes ; provenance détaillée des binaires WASM et notices de distribution restent un risque résiduel documenté |
 | Préparation de l'AIPD | Dossier de saisine préparé localement, non transmis ; le propriétaire assume la fonction interne de protection des données. Aucune revue indépendante ni analyse juridique externe n'est consignée. |
-| Consentement et cycle de vie facial | Brouillon préparatoire dans [`face-data-lifecycle.md`](./Rgpd/face-data-lifecycle.md) ; portée des accords, chiffrement, clés, récupération, rotation, conservation et purge non validés et non implémentés |
+| Consentement et cycle de vie facial | Brouillon préparatoire dans [`face-data-lifecycle.md`](./Rgpd/face-data-lifecycle.md) ; fournisseur Android AES-256-GCM/Keystore prototype présent mais non raccordé, non vérifié sur appareil et non validé ; portée des accords, rotation/révocation, conservation et purge restent ouverts |
+| Recueil individuel pour nouvelle E.4 | Le propriétaire rapporte des formulaires signés V1.0 distincts des modèles v0.3 et P01–P05 du dépôt, ainsi qu'une archive chiffrée ; contenu et portée non examinés. Aucun mineur n'est déclaré dans ce corpus ; le processus pour de futurs participants mineurs reste ouvert. |
 | Parcours et sources photo | Aucun parcours facial dans le produit standard ; un parcours QA E.5 distinct est intégré et limité aux fixtures synthétiques documentées. Les permissions et sources d'un futur parcours produit restent à examiner. |
 
 ## Niveaux de preuve
@@ -29,16 +30,18 @@ autorisation de distribution commerciale.
 - **Non retrouvé** : absent des emplacements examinés ; cela ne prouve pas qu'il
   n'existe pas ailleurs.
 
-## État des preuves E.4/E.5 — 7 décembre 2026
+## État des preuves E.4/E.5 — 8 décembre 2026
 
 | Élément | Niveau | État vérifié / réserve |
 |---|---|---|
 | Corpus E.4 | Partiellement établi | 27 JPG actuels et 27 copies de revue retrouvés ; correspondances SHA-256 une-à-une établies. Cela prouve l'identité des copies de revue avec les fichiers actuels, pas l'identité avec chaque entrée d'exécution historique. Les 2 MOV étaient volontairement exclus du périmètre JPG : leur absence n'est pas un écart. |
+| Nouveau corpus E.4 | Rapporté, cohérent arithmétiquement | Le propriétaire explique l'écart avec l'ancien jeu actif de 24 photos (18 Face, 6 NoFace) par 3 ajouts : 2 Face et 1 NoFace. Jeu courant déclaré : 27 photos (20 Face, 34 occurrences de visages, 7 NoFace). L'ancien décompte de 25 bruts incluait une photo exclue. Le dossier local doit être aligné sur les 27 photos ou toute exclusion documentée. Les formulaires V1.0 sont rapportés comme couvrant la détection sur la photo inconnue, mais n'ont pas été examinés. |
 | Revue indépendante | Établi pour les pièces retrouvées | Feuille de revue remplie et synthèse de 27 lignes présentes. La synthèse rapporte 17/27 accords de comptage, 21/27 accords de présence, 25 paires de boîtes et 2 paires à IoU ≥ 0,5. |
-| Annotations initiales / adjudication | Non retrouvées / incomplètes | Annotations initiales absentes; le modèle de ground truth adjudicée est vierge. |
-| Provenance / autorisations | Non retrouvées dans le dossier examiné | Aucun justificatif d'autorisation ni manifeste contemporain trouvé. Le propriétaire a donné le 7 décembre son accord interne pour préparer une recette locale sur les 27 JPG si nécessaire ; cet accord ne prouve pas l'autorisation des personnes représentées. Le fichier `E4-review-owner-key-20261202.csv` existe mais son contenu n'a pas été inspecté et n'est pas compté comme preuve d'autorisation. |
+| Annotations nouvelles / adjudication | Rapportées, non vérifiées | Le propriétaire indique que la nouvelle annotation contient `person_id` pour chacune des 34 boîtes Face, sans valeur manquante, ce qui résout au niveau du schéma l'ambiguïté multi-visages décrite auparavant. Le fichier n'a pas été inspecté ; l'alignement des codes et rôles avec le registre d'autorisations reste à vérifier localement. Un annotateur a fait un contrôle de cohérence avec ce registre, sans revue indépendante. Les groupes de prises de vue sont estimés. Les copies d'annotations et d'autorisations ont été sorties du dépôt selon le propriétaire, et leur absence à leurs anciens chemins est vérifiée. |
+| Provenance / autorisations historiques | Non retrouvées dans le dossier examiné | Aucun justificatif historique ni manifeste contemporain trouvé pour les anciennes exécutions. Le propriétaire a donné le 7 décembre son accord interne pour préparer une recette locale sur les 27 JPG si nécessaire ; cet accord ne prouve pas l'autorisation des personnes représentées. Le fichier `E4-review-owner-key-20261202.csv` existe mais son contenu n'a pas été inspecté et n'est pas compté comme preuve d'autorisation. |
+| Autorisations du nouveau corpus | Rapportées, non vérifiées | Le propriétaire rapporte des formulaires signés et des tables complétées dans une archive chiffrée ; aucun document ni contenu de l'archive n'a été examiné. Le processus relatif aux personnes mineures reste à établir. |
 | Résultats historiques E.4 | Rapportés | Métriques agrégées reprises dans le plan et la fiche YuNet/SFace; script, journaux et exports détaillés des exécutions historiques non retrouvés. Le script actuellement versionné ne traite que des données synthétiques. |
-| Résultats E.5 | Rapportés; budgets initiaux dépassés pour la latence et la fluidité | Cinq passages valides sur Galaxy Tab A8 sont consignés dans le protocole : médiane 46,161 s, chaque passage au-dessus de 30 s, p95 de fluidité rapporté à 33,4 ms et deux maxima au-dessus de 300 ms. Le propriétaire demande une nouvelle définition des seuils avant une campagne complémentaire ; aucun seuil de remplacement n'est décidé. E.5 reste ouverte. |
+| Résultats E.5 | Campagnes de reprise rapportées; critères mesurés dans les budgets révisés; E.5 reste ouverte | La campagne initiale conserve son verdict historique aux seuils d'origine. Cinq passages de reprise sur Tab A8 et cinq sous Windows Chrome 158.0.8127.108, sur QA et fixtures synthétiques, respectent les budgets applicables aux mesures réalisées. Les requêtes Windows interceptées, l'absence de capture paquet/système et la coactivité OCR/Qwen restent à examiner. Résumés et manifestes SHA-256 : `%LOCALAPPDATA%\FamiliIA\face-e5-campaign\2026-12-07\`. |
 
 ### Artefacts Android examinés en lecture seule
 
@@ -148,5 +151,6 @@ Aucune incompatibilité n'a été identifiée parmi le paquet et ses dépendance
 - [Licence du modèle Qwen Android](./qwen/qwen-android-license.md)
 - [Brouillon de demande de confirmation de licence GGUF](./qwen/demande-confirmation-licence-gguf.md)
 - [Préparation AIPD](./Rgpd/aipd-preparation.md)
+- [Fiche d'information et de recueil du consentement E.4 — brouillon](./Rgpd/fiche-information-consentement-e4.md)
 - [Cycle de vie facial — brouillon](./Rgpd/face-data-lifecycle.md)
 - [Dossier de saisine conseil juridique / DPO](./Rgpd/dossier-revue-conseil.md)

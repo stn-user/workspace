@@ -7,11 +7,13 @@ et plan concret dans [DEVELOPPEMENT_PLAN.md](../../DEVELOPPEMENT_PLAN.md).
 
 ## Budgets et règles de calcul de la campagne
 
-Les valeurs ci-dessous sont les hypothèses de campagne E.5 adoptées par le
-propriétaire produit. Elles ne sont ni des résultats mesurés ni une
-qualification générale du modèle ou des appareils.
+Les seuils initiaux ci-dessous sont conservés comme historique de la campagne
+du 7 décembre 2026. Les seuils de reprise approuvés par le propriétaire le
+7 décembre sont définis séparément et s'appliquent à toute nouvelle campagne.
+Ils ne sont ni des résultats mesurés ni une qualification générale du modèle
+ou des appareils.
 
-| Domaine | Budget E.5 |
+| Domaine | Budget initial — historique |
 |---|---|
 | Latence — lot Android de 50 | Médiane des passages complets ≤ 25 s ; aucun passage valide > 30 s. |
 | Latence — démarrage à froid de l'analyseur | Chaque préparation à froid ≤ 8 s. |
@@ -22,6 +24,26 @@ qualification générale du modèle ou des appareils.
 | Température batterie | Maximum ≤ 40 °C et hausse maximale ≤ 8 °C par rapport au niveau initial. |
 | État thermique Android | Aucun statut supérieur à « léger » (valeur Android `THERMAL_STATUS_LIGHT`, soit 1). |
 | Consommation | Aucun seuil d'acceptation définitif. Réaliser un pilote instrumenté et soumettre les résultats avant de proposer un seuil. |
+
+### Budgets de reprise approuvés le 7 décembre 2026
+
+| Domaine | Budget de reprise |
+|---|---|
+| Latence — lot de 50 | Médiane des passages complets ≤ 60 s ; aucun passage valide > 75 s. |
+| Latence — démarrage à froid | Chaque préparation à froid ≤ 8 s. |
+| Mémoire — application + renderer | PSS agrégé ≤ 850 Mo. |
+| Mémoire système | `MemAvailable` strictement > 512 Mo pendant le traitement. |
+| Mémoire après nettoyage | Retour à < 150 Mo au-dessus du niveau initial dans la minute suivant le nettoyage. |
+| Fluidité | p95 des intervalles `requestAnimationFrame` ≤ 50 ms ; maximum ≤ 500 ms ; zéro intervalle > 1 000 ms. |
+| Température batterie | Maximum ≤ 40 °C et hausse maximale ≤ 8 °C par rapport au niveau initial. |
+| État thermique Android | Aucun statut supérieur à « léger » (valeur Android `THERMAL_STATUS_LIGHT`, soit 1). |
+| Consommation | Pas de seuil d'acceptation ; conserver les mesures descriptives et leur période de repos appariée. |
+
+Les nouveaux seuils s'appliquent à la campagne Android Tab A8 et à la cible
+Windows retenue, avec les mesures et configurations rapportées séparément. Les
+résultats historiques ne sont pas recalculés ni reclassés à l'aide de ces
+nouveaux seuils. La portée de l'E.5 reste la validation technique du parcours
+intégré sur données synthétiques, pas la qualité biométrique.
 
 ### Définition des passages et des mesures
 
@@ -43,8 +65,9 @@ qualification générale du modèle ou des appareils.
   modèles et l'initialisation ONNX, mais pas le démarrage du processus Android.
 - La durée du lot commence au premier `descriptor.read()` et se termine quand
   la tâche QA a terminé son nettoyage du worker. La médiane est calculée sur
-  les cinq durées valides ; chaque passage demeure soumis séparément au plafond
-  de 30 s.
+  les cinq durées valides. Le plafond initial de 30 s s'applique uniquement à
+  l'évaluation historique ; chaque passage valide d'une campagne de reprise est
+  soumis au plafond révisé de 75 s.
 - Le build QA consigne en mémoire, sans donnée de photo, les durées
   `analyzerReadyMs`, `firstResultMs` et `batchMs`, ainsi que les intervalles
   d'animation. `firstResultMs` va du premier `descriptor.read()` au retour du
@@ -138,7 +161,7 @@ ce protocole.
 - `npm run fixtures:e5:v2:verify` confirme les 50 fichiers v2, leurs catégories
   et empreintes ; SHA-256 de `manifest.json` :
   `CEC95B0BE187B7AEF7447AB4A55F40500C49E8596AD7ED982023BCCA8999F37D`.
-- `npm run test:e5:qa-ui` : 4 tests réussis, dont le passage intégré des
+- `npm run test:e5:qa-ui` : 4 tests réussis dans le relevé initial, dont le passage intégré des
   50 fixtures v2 et la présence des métriques QA volatiles.
 - `npm run android:e5:qa` : `BUILD SUCCESSFUL` en mode Gradle hors ligne. Le
   script a vérifié l'absence des modèles dans le build standard, la présence du
@@ -159,6 +182,33 @@ ce protocole.
   campagne n'a commencé. Au pré-vol, la tablette sélectionnée était alimentée
   par USB ; l'utilisateur prévoit de configurer ADB Wi-Fi et de la débrancher
   avant les passages. La campagne attend cette bascule d'environnement.
+
+### Reprise du pré-vol le 7 décembre 2026
+
+- `npm run test:e5:qa-ui` : 5/5 tests réussis sur Windows, avec le vrai worker
+  ONNX et des données synthétiques ; le lot de 50 et les scénarios de refus,
+  sélection, annulation et navigation sont couverts. Les avertissements ONNX
+  concernant des initializers déclarés comme entrées ont été observés ; aucun
+  test n'a échoué. Cette suite ne remplace pas la campagne mesurée.
+- `npm run android:e5:qa` : `BUILD SUCCESSFUL`. L'APK QA vérifié est celui de
+  SHA-256
+  `6BFA63A9F6AF83BD5130B7FB3FD97C3520E320CF0049FE85B44ACF69DA95371C`
+  (113 585 254 octets), déjà présent dans le dossier local d'artefacts. Le
+  SHA-256 calculé directement sur l'APK installé sur la Tab A8 correspond ;
+  aucune réinstallation n'a été effectuée.
+- Pré-vol ADB : appareil `SM-X200` joignable par `192.168.0.2:5555`, batterie
+  85 %, alimentation AC/USB/Wireless absente ; les 50 fixtures v2 et le
+  manifeste sont présents dans `Documents/Famili-IA-E5-v2`.
+- Aucun passage physique n'a commencé : l'écran de la tablette était verrouillé
+  au lancement de l'application. Aucun fichier n'a été sélectionné ou lu, et
+  aucune mesure de campagne n'a été collectée. Il faut déverrouiller la tablette
+  localement avant de reprendre ; aucun verrouillage n'a été contourné.
+- Journaux bruts conservés hors dépôt dans
+  `%LOCALAPPDATA%\FamiliIA\face-e5-campaign\2026-12-07\` :
+  `windows-qa-ui.txt` (SHA-256
+  `F7455E4EC736B107DB637B8E67527D8905020576F1F5A2934E32359B39BC107A`) et
+  `android-qa-build.txt` (SHA-256
+  `DF53E2991A459EF04F1C8D9916D4A85E0902DB7026ED6CF31484793A8C2B66BC`).
 
 `bench-android/scripts/run-bench.ps1` lance `fr.familiia.facebench` : ses
 résultats ne sont pas ceux de l'application Famili-IA intégrée. Le script
@@ -208,9 +258,9 @@ reçu de consentement uniquement en mémoire. Il n'est pas inclus dans le build 
 worker ONNX et les deux vrais modèles locaux ; le worker et les réponses modèles ne
 sont pas remplacés par des mocks. L'observateur Playwright retient uniquement le
 premier résultat dans les scénarios navigation/annulation pour rendre ces transitions
-déterministes. Les quatre cas couvrent le refus avant toute préparation, le lot des
-50 fixtures synthétiques v2, une image faciale procédurale isolée et l'annulation
-depuis une autre vue. Le réseau est limité à l'origine locale, le stockage Web est comparé
+déterministes. Les cinq cas couvrent le refus avant toute préparation, le filtre du
+sélecteur générique, le lot des 50 fixtures synthétiques v2, une image faciale
+procédurale isolée et l'annulation depuis une autre vue. Le réseau est limité à l'origine locale, le stockage Web est comparé
 avant/après, `loadProfiles()` reste vide et le worker évite explicitement l'appel au
 matcher quand aucun profil n'est fourni.
 
@@ -291,7 +341,7 @@ Valider dans l'application construite :
   des budgets est rapporté comme écart ; ne pas cocher E.5 sur la base d'un banc
   isolé.
 
-## Décision de qualification E.5 — état au 7 décembre 2026
+## Résultats de la campagne intégrée initiale — 7 décembre 2026
 
 La campagne intégrée a été exécutée sur la Galaxy Tab A8 SM-X200 sous Android
 14 avec les fixtures synthétiques v2. Cinq passages complets sont retenus ;
@@ -321,8 +371,8 @@ non comme nouveau seuil déjà approuvé. Le passage instrumenté de **55,032 s*
 reste un diagnostic unique, non comparable directement à la campagne, car le
 coût de son instrumentation n'est pas mesuré.
 
-Le budget définitif de latence reste **à statuer** après consolidation des
-durées individuelles et décision produit. Le compte rendu de campagne identifie
+Le budget initial de latence est conservé comme référence historique et le
+budget de reprise est maintenant fixé par décision du propriétaire. Le compte rendu de campagne identifie
 l'APK installé par le SHA-256 `21F224…FB0BD7`, distinct du SHA-256
 `D1B570…DBFEE6` de l'instantané de pré-vol. Les deux APK QA sont conservés dans
 le dossier local d'artefacts et leurs empreintes ont été vérifiées en lecture
@@ -349,17 +399,58 @@ conclusion est limitée à l'appareil, au build et au protocole mesurés ; elle 
 constitue pas une impossibilité générale ni un nouveau seuil d'acceptation.
 
 Les seuils initiaux et les résultats de cette campagne sont conservés sans
-modification. De nouveaux seuils doivent être motivés et arrêtés avant la
-prochaine campagne ; aucun seuil de remplacement n'est encore décidé. E.5 reste
-ouverte jusqu'à cette décision et à une nouvelle campagne produisant les preuves
-requises. Les sorties restent limitées aux candidats et mesures agrégées, sans
-nom ni association persistée, conformément à FACE-029.
+modification. Le 7 décembre 2026, le propriétaire a approuvé les budgets de
+reprise de la section précédente ; ils s'appliquent uniquement aux nouvelles
+mesures et ne changent pas le verdict historique.
 
-Windows reste dans le périmètre du plan tant qu'une décision documentée ne l'en
-retire pas. Les éléments consignés ici ne démontrent pas à eux seuls la validation
-du parcours intégré dans la configuration Windows visée.
+## Campagnes de reprise E.5 — 7 décembre 2026
 
-**Conclusion : E.5 reste ouverte et non conforme aux budgets initiaux.** La
-référence observée ne qualifie pas à elle seule une nouvelle limite de latence.
-E.4 et E.6 restent des portes indépendantes et ne sont pas modifiées par cette
-décision.
+Les cinq passages de chaque plateforme ont été réalisés sur les fixtures
+synthétiques v2, 50 photos par tâche, sans profil facial ni association produite.
+Les mesures portent sur le parcours QA intégré et ne valent ni qualification
+biométrique, ni validation d'une release produit, ni avis juridique.
+
+| Plateforme et artefact | Passages retenus | Résultats agrégés | Lecture des budgets de reprise |
+|---|---:|---|---|
+| Galaxy Tab A8 SM-X200, Android 14/API 34, WebView 158.0.8127.46, APK QA `6BFA63A9F6AF83BD5130B7FB3FD97C3520E320CF0049FE85B44ACF69DA95371C` | 5/5 | Lot médian 57,844 s, maximum 58,447 s ; préparation froide médiane 6,149 s, maximum 6,247 s ; p95 d'animation maximal 33,4 ms, intervalle maximal 233,1 ms ; PSS application+renderer maximal 817,17 MiB ; `MemAvailable` minimal 864,99 MiB ; récupération maximale 6,254 s ; batterie maximale 29,7 °C, hausse maximale 0,8 °C, statut thermique maximal 0. | Les critères mesurés respectent les budgets de reprise Android. La consommation reste descriptive ; le contrôle de repos apparié a des niveaux de batterie initiaux différents (47 % contre 49 %) et ne permet pas de verdict. |
+| Windows, QA `dist` servi localement et Google Chrome 158.0.8127.108 sur le PC actuel | 5/5 (exécutions 02 à 06) | Lot médian 7,955 s, maximum 8,255 s ; préparation froide médiane 1,685 s, maximum 2,119 s ; premier résultat médian 170 ms ; p95 d'animation maximal 7,1 ms, intervalle maximal 20,9 ms. Working set cumulé maximal observé 1 244 MiB, mémoire privée 991,8 MiB ; mémoire physique disponible minimale 8,7 GiB. La télémétrie de température est indisponible. | Les budgets mesurables de latence, préparation froide et fluidité sont respectés. Les compteurs mémoire Windows sont descriptifs et ne sont pas comparables au budget PSS Android ; aucun verdict thermique ou énergétique Windows n'est établi. |
+
+Une première mesure Windows complète sous Chrome 158.0.8127.38 (exécution 01,
+lot 8,519 s) est conservée séparément et exclue de la série homogène : Chrome
+s'est mis à jour en 158.0.8127.108 avant les mesures suivantes. La série
+principale regroupe donc les cinq exécutions 02 à 06 sous la même version.
+Les tentatives interrompues ou sans métriques exploitables sont également
+conservées comme incidents, sans entrer dans les médianes : un échec de
+préparation avant consentement, un consentement non activé avant expiration,
+puis une tâche terminée 50/50 dont la lecture des métriques a précédé leur
+publication QA. Leurs enregistrements et empreintes sont conservés dans
+`%LOCALAPPDATA%\FamiliIA\face-e5-campaign\2026-12-07\`.
+
+Pendant chacune des cinq exécutions Windows retenues, le navigateur a tenté
+trois requêtes que le harnais a interceptées et annulées avant leur accès réseau :
+`https://accounts.google.com/gsi/client`,
+`https://apis.google.com/js/api.js` et
+`http://127.0.0.1:11434/api/tags`. La dernière est une vérification locale de
+service, pas un service distant. Ces tentatives ne transportaient pas les
+fixtures vers ces destinations dans la campagne instrumentée ; elles doivent
+toutefois rester visibles dans la revue réseau et ne permettent pas d'affirmer
+l'absence de requêtes dans un lancement normal. Android n'a pas présenté
+d'origine externe dans les instantanés Resource Timing de la page. Pour les deux
+plateformes, ces observations ne sont pas des captures au niveau des paquets et
+ne prouvent pas l'absence de trafic système ou de navigateur.
+
+Les résumés reproductibles et manifestes SHA-256 sont conservés hors dépôt dans
+`%LOCALAPPDATA%\FamiliIA\face-e5-campaign\2026-12-07\` :
+`android-campaign-summary.json`, `android-campaign-evidence-manifest.json`,
+`windows-campaign-summary.json`, `windows-campaign-evidence-manifest.json`,
+`e5-restart-campaign-summary.json` et `e5-restart-evidence-manifest.json`.
+Les captures, métriques brutes, journaux d'échantillonnage, configurations et
+incidents y sont également conservés.
+
+**État global : E.5 reste ouverte.** Les cinq passages par plateforme respectent
+les budgets de reprise applicables aux mesures effectuées, mais la revue des
+tentatives réseau et la preuve réseau système restent à compléter ; la
+coactivité OCR/Qwen n'a pas été mesurée pendant ces campagnes. Les limites
+Windows de température et d'énergie restent explicites. Les résultats
+historiques au regard des budgets initiaux ne sont ni recalculés ni reclassés.
+E.4 et E.6 restent des portes indépendantes.

@@ -54,9 +54,9 @@ aucune photo, annotation nominative, identité, jeton ou gabarit facial.
 | Annotations et adjudication | Partiellement établi / non retrouvé | Revue indépendante retrouvée; annotations initiales absentes et modèle de ground truth finale vierge. |
 | Autorisations du corpus | Non retrouvé dans les pièces examinées | Le plan rapporte un corpus autorisé; aucun justificatif d'autorisation retrouvé. |
 | Résultats E.4 | Rapportés | Mesures historiques agrégées, sans scripts ni exports bruts permettant leur reproduction indépendante. |
-| Résultats E.5 | Rapportés | Cinq passages valides; les budgets initiaux de latence et de fluidité ne sont pas atteints. |
+| Résultats E.5 | Rapportés, E.5 ouverte | Les cinq passages historiques restent évalués aux seuils initiaux. Cinq passages de reprise Android et cinq sous Windows Chrome 158.0.8127.108 respectent les budgets applicables mesurés sur QA synthétique. Les requêtes Windows interceptées, la capture réseau système et la coactivité OCR/Qwen restent à examiner; voir le protocole E.5 et les manifestes de campagne locaux. |
 | Parcours applicatif facial | Non livré en mode produit standard | Le mode QA E.5 est distinct; association automatique désactivée par défaut et magasin actuellement volatil. |
-| Coffre et purge | Non validés pour le produit | Pas de fournisseur cryptographique réel ni de purge biométrique intégrée démontrée. |
+| Coffre et purge | Non validés pour le produit | Un prototype Android AES-256-GCM/Keystore existe mais n'est pas raccordé ni vérifié sur appareil ; aucune purge biométrique n'est intégrée au parcours produit. |
 | Licences et distribution | Partiellement établies | Licences exactes YuNet/SFace et Qwen Q8_0 documentées; inventaire/notices de composants WASM et artefact release à compléter. |
 | AIPD et revue | Non achevées / non transmises | Des positions internes sont signées par le propriétaire, qui cumule plusieurs fonctions ; aucune décision globale ni revue indépendante n'est consignée. La saisine juridique reste un brouillon. |
 

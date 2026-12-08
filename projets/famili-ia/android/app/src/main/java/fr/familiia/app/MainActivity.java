@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleDriveAuthorizationPlugin.class);
         registerPlugin(LocalLlmPlugin.class);
+        registerPlugin(FaceVaultPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

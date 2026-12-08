@@ -48,8 +48,9 @@ La présente décision porte sur les conditions à réunir avant qu'une telle di
 - SFace est intégré dans le projet ;
 - une évaluation historique E.4 et une campagne E.5 sur données synthétiques ont
   été rapportées ; E.4 n'est pas qualifiée et E.5 dépasse certains budgets initiaux ;
-- un parcours QA intégré Android a été démontré dans le périmètre documenté ; cela
-  ne démontre ni une intégration dans le produit standard ni une validation Windows ;
+- cinq passages de reprise Android et cinq passages Windows Chrome 158.0.8127.108
+  ont été mesurés sur le parcours QA synthétique ; les budgets applicables aux
+  mesures réalisées sont respectés, sans clôturer E.5 ni qualifier une release ;
 - la reconnaissance faciale demeure dans un périmètre de qualification et d'expérimentation ;
 - aucune fonctionnalité faciale n'est actuellement distribuée dans une version de référence destinée aux utilisateurs finaux ;
 - aucun artefact release contenant la reconnaissance faciale n'a été identifié dans les éléments examinés.

@@ -387,8 +387,11 @@ d'une tolérance au risque approuvée.
    capacité utilisateur, donc E.5 reste ouverte.
 2. **Raccorder le worker ONNX/WASM existant comme worker Web local.** Réutilise les
    tests, évite un second moteur et garde les pixels hors du thread d'interface.
-   Coûts : bundle exploratoire volumineux, mémoire WASM et limites WebView ;
-   l'APK/WebView de Famili-IA n'est pas encore qualifié.
+   Coûts : bundle QA volumineux, mémoire WASM et limites WebView. Cinq passages
+   de reprise synthétiques ont depuis été mesurés sur l'APK QA/WebView de la
+   Tab A8 ; cinq autres l'ont été sur Windows Chrome. Les budgets mesurés sont
+   respectés, mais E.5 reste ouverte pour les écarts réseau, la coactivité et
+   les limites décrites dans le [protocole](../validation/face-e5-protocol.md).
 3. **Ajouter un moteur natif différent sur Android ou un service distant.** Le natif
    pourrait offrir d'autres budgets, mais introduirait runtime, dépendances,
    licences et divergences par plateforme ; le service distant contredirait le
@@ -493,30 +496,37 @@ validations à obtenir.
    faciliter la récupération ; mot de passe oublié, hameçonnage, copies d'export
    et charge UX/soutien augmentent le risque.
 
-**Recommandation provisoire :** garder l'enrôlement persistant désactivé jusqu'à
-validation E.6. Pour une cible Android ultérieure, étudier un coffre local avec
-chiffrement authentifié, une clé de données distincte par profil, enveloppée par
-une clé liée à l'appareil (Android Keystore) et format versionné. AES-256-GCM via
-une API maintenue est un candidat, non une décision. Ne pas écrire de clé en clair
-dans Web Storage ou les préférences. Pour le parcours Web/Windows, ne pas activer
-le coffre tant qu'une protection de clé équivalente et testée n'est pas choisie ;
-le keystore Android ne constitue pas une solution multiplateforme.
+**Direction retenue par le propriétaire le 7 décembre 2026 :**
 
-Pour la première version, recommander l'absence de récupération serveur ni de
-synchronisation ; informer que la perte de clé impose un nouvel enrôlement. Toute
-récupération par secret ou export serait un lot séparé. Versionner les clés et
-prévoir re-chiffrement/migration testés ; la révocation doit bloquer l'accès,
-supprimer le gabarit et les dérivés applicatifs, et vérifier les sauvegardes. Ne
-pas promettre l'effacement physique garanti sur mémoire flash. Conserver les
-originaux locaux/cloud de l'utilisateur.
+- **Android :** clé AES-256 non exportable dans Android Keystore, AES-256-GCM
+  avec nonce aléatoire et contexte authentifié par entrée, instantané chiffré
+  remplacé atomiquement dans `noBackupFilesDir`, sans récupération/export.
+- **iOS :** décision et fournisseur natif distincts à traiter si une cible iOS
+  est ajoutée ; aucune cible iOS n'existe actuellement dans le dépôt.
+- **Web navigateur :** le traitement peut rester local, mais la persistance des
+  gabarits est désactivée. Une clé WebCrypto stockée dans IndexedDB n'est pas
+  considérée comme équivalente à une clé protégée par Keystore/Keychain et ne
+  sera pas ajoutée sans nouvelle décision et revue du modèle de menace.
+- **Récupération :** aucun mécanisme de récupération ou d'export des gabarits.
+  La perte de clé ou la réinstallation peut imposer un nouvel enrôlement ; les
+  photos originales ne sont pas supprimées par cette politique.
+
+Le fournisseur Android prototype et son adaptateur sont présents, mais ne sont
+pas raccordés au parcours produit et n'ont pas été vérifiés sur appareil ni
+revus indépendamment. Le snapshot conserve en clair les identifiants de
+profil/référence comme métadonnées. La rotation/révocation de clé et la purge
+restent à valider. Android Keystore ne garantit pas une protection matérielle
+uniforme. Ne jamais placer une clé en clair dans Web Storage, les préférences ou
+les logs. Ne pas promettre l'effacement physique garanti sur mémoire flash.
+Conserver les originaux de l'utilisateur.
 
 **Impacts :** juridique, finalité, rétention, droits et responsabilités sur gabarits
 à valider ; sécurité, gestion des clés et résistance à la perte/compromission
 nécessitent une revue de menace indépendante ; UX, perte de l'appareil et absence
 de récupération doivent être comprises. L'algorithme final, le stockage photo de
-référence, la durée, la récupération et les règles de purge sont à décider ; les
-APIs disponibles sur chaque cible, le chiffrement au repos, la rotation et la
-suppression sélective sont à valider. Le [registre de cycle de vie](../compliance/E6/Rgpd/face-data-lifecycle.md)
+référence, la durée et les règles de purge sont à décider ; les APIs disponibles
+sur chaque cible, le chiffrement au repos, la rotation et la suppression sélective
+sont à valider. Le [registre de cycle de vie](../compliance/E6/Rgpd/face-data-lifecycle.md)
 reste le dossier détaillé de ces questions.
 
 ### E.6 — Distribution et chaîne de droits
@@ -571,8 +581,9 @@ qu'une AIPD est suffisante ni que toutes les obligations ont été satisfaites.
 
 1. **Décisions produit préalables :** fixer la population visée, le périmètre
    initial des sources, les seuils/critères E.4, l'accord par indexation, les
-   autorisations individuelles, le sort des photos mixtes, les durées et la
-   politique de récupération.
+   autorisations individuelles, le sort des photos mixtes et les durées. La
+   direction Android/iOS/Web et l'absence de récupération sont décidées ; les
+   détails techniques du coffre restent à valider.
 2. **Porte E.6 avant toute photo réelle :** avis juridique/DPO sur finalité, rôles,
    consentements, mineurs, tiers, accès aux sources et AIPD ; revue de menace et
    décision de conception du coffre. Si un point est refusé ou non résolu, maintenir
@@ -709,7 +720,7 @@ Pour les limites d'accès aux photos et l'absence d'originaux conservés, voir a
 1. **Décider le périmètre et lever les prérequis E.6 avant des photos réelles :**
    confirmer personnes visées, accord avant chaque indexation, autorisation
    individuelle, photos mixtes, mineurs/tiers, sources, rétention, retrait et
-   récupération. Faire examiner finalité, rôles, base juridique, consentements et
+   conséquences de l'absence de récupération. Faire examiner finalité, rôles, base juridique, consentements et
    préparation AIPD par conseil/DPO ; définir coffre et menaces. D'ici là, garder
    l'enrôlement persistant et le traitement réel désactivés.
 2. **Qualifier E.4 sur le candidat existant après autorisation :** établir un corpus

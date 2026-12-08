@@ -36,7 +36,11 @@ Elle ne constitue pas un feu vert de mise en production.
 - aucun gabarit facial n'est persisté ;
 - aucune base de gabarits biométriques n'est maintenue ;
 - aucun mécanisme de synchronisation de gabarits n'est implémenté ;
-- aucun fournisseur cryptographique n'est sélectionné ou validé pour un futur coffre biométrique ;
+- un fournisseur Android prototype (plugin natif et adaptateur JS) est implémenté, mais il n'est pas raccordé au parcours produit, n'a pas été vérifié sur appareil et n'est pas validé pour un traitement réel ;
+- les cibles envisagées pour le coffre sont Android, iOS et Web ; cette portée ne vaut pas validation d'un fournisseur pour ces plateformes ;
+- l'architecture Android retenue est une clé AES-256 non exportable dans Android Keystore, AES-256-GCM avec nonce aléatoire et contexte authentifié par entrée, et un instantané chiffré dans `noBackupFilesDir` ; le navigateur Web ne persiste pas de gabarits et aucune cible iOS n'existe dans le dépôt ;
+- les identifiants de profil/référence restent des métadonnées en clair dans l'instantané ; ils ne sont pas inclus dans le ciphertext de chaque gabarit ;
+- le propriétaire a retenu l'absence de récupération/export des gabarits ; les conséquences en cas de perte de clé ou de réinstallation doivent être documentées ;
 - l'association automatique est désactivée ;
 - le traitement facial demeure limité au périmètre expérimental documenté ;
 - les campagnes E.5 ont été réalisées sur des données synthétiques ;
@@ -61,7 +65,7 @@ Les principaux sujets restant à traiter concernent :
 - la révocation ;
 - la purge ;
 - la rétention ;
-- la récupération ;
+- la perte irréversible d'une clé, conséquence attendue de l'absence de récupération ;
 - l'association automatique.
 
 Ces mécanismes ne doivent pas être activés avant leur conception, leur implémentation et leur validation.
@@ -72,9 +76,13 @@ Ces mécanismes ne doivent pas être activés avant leur conception, leur implé
 
 ### S‑01 — Absence de persistance
 
-Aucun stockage persistant de gabarits faciaux n'est autorisé dans le produit.
+Aucun stockage persistant de gabarits faciaux n'est activé dans le parcours produit.
+Le fournisseur Android peut être vérifié uniquement avec des données synthétiques ;
+son implémentation ne lève pas les gates de revue, de qualification ou de décision
+de mise en service.
 
-Cette interdiction reste en vigueur tant qu'une architecture de sécurité complète n'est pas approuvée.
+Toute activation produit reste interdite jusqu'à la revue du fournisseur et aux
+validations prévues par les décisions et protocoles applicables.
 
 ---
 
@@ -88,29 +96,42 @@ Les traitements expérimentaux restent limités au contexte local prévu par le 
 
 ### S‑03 — Principe de coffre local
 
-Si un stockage biométrique devait être envisagé dans une version future :
+Le propriétaire retient le 7 décembre 2026, pour Android, la conception suivante :
 
-- le stockage devra être local ;
-- les gabarits devront être protégés ;
-- les clés devront être gérées par des mécanismes adaptés à chaque plateforme ;
-- la conception devra être documentée ;
-- une revue de sécurité devra être menée avant activation.
+- clé AES-256 générée et non exportable dans Android Keystore ;
+- scellement AES-256-GCM avec nonce aléatoire fourni par le système et contexte
+  authentifié lié à chaque entrée ;
+- instantané chiffré local dans `noBackupFilesDir`, remplacé atomiquement ;
+- aucune synchronisation, sauvegarde, récupération ou export du gabarit ;
+- aucune persistance biométrique dans le navigateur ; une cible iOS nécessitera
+  une décision et une implémentation séparées.
+
+Le code du fournisseur Android est présent, mais n'est ni vérifié sur appareil,
+ni intégré au parcours produit, ni validé pour des données réelles. Android
+Keystore ne garantit pas à lui seul une protection matérielle uniforme. Une
+revue sécurité et les gates applicables restent nécessaires avant activation.
 
 ---
 
 ### S‑04 — Gestion des clés
 
-Aucune gestion de clés n'est actuellement validée puisque aucun stockage biométrique n'est actif.
+La clé Android est créée à la première opération de scellement et n'est jamais
+exportée. Une clé absente ou indisponible fait échouer la lecture ; le fournisseur
+ne crée pas silencieusement une nouvelle clé pour déchiffrer d'anciennes entrées.
+La rotation et la révocation technique de la clé ne sont pas implémentées.
 
-Toute persistance future nécessitera :
+Les points suivants restent à valider avant une persistance produit :
 
-- une stratégie de génération ;
-- une stratégie de stockage ;
 - une stratégie de rotation ;
-- une stratégie de récupération ;
 - une stratégie de révocation.
 
-La décision finale sera prise lors de la conception du coffre biométrique.
+**Politique de récupération décidée le 7 décembre 2026 :** aucun mécanisme de
+récupération ou d'export des gabarits. La perte ou l'indisponibilité définitive
+de la clé rend les références inutilisables et impose un nouvel enrôlement à
+partir des originaux encore disponibles. Le répertoire choisi est exclu des
+sauvegardes Android ; les effets de suppression, désinstallation et réinitialisation
+de clé doivent encore être vérifiés. Cette décision n'autorise pas une persistance
+produit.
 
 ---
 
@@ -144,11 +165,12 @@ Tout projet impliquant des données réelles devra faire l'objet d'une réévalu
 
 Les éléments suivants demeurent ouverts :
 
-- architecture définitive du coffre ;
-- sélection du fournisseur cryptographique ;
-- stratégie de gestion des clés ;
-- stratégie de sauvegarde ;
-- stratégie de récupération ;
+- validation détaillée de l'architecture Android du coffre ;
+- vérification sur appareil et revue du fournisseur Android prototype ;
+- fournisseur natif iOS, si une cible iOS est ajoutée ;
+- stratégie de rotation et de révocation de la clé ;
+- comportement vérifié lors de suppression, désinstallation et invalidation de clé ;
+- opérationnalisation de l'absence de récupération et ses conséquences ;
 - stratégie de purge ;
 - politique de rétention ;
 - qualification E.4 ;
@@ -165,7 +187,7 @@ Les éléments suivants demeurent ouverts :
 - traitements YuNet / SFace ;
 - parcours QA E.5 ;
 - architecture cible documentée ;
-- stockage biométrique futur éventuel.
+- fournisseur Android prototype et stockage biométrique produit futur éventuel.
 
 ### Versions / artefacts examinés
 
@@ -174,10 +196,14 @@ Les éléments suivants demeurent ouverts :
   `6BFA63A9F6AF83BD5130B7FB3FD97C3520E320CF0049FE85B44ACF69DA95371C`
 - Artefacts E.4, E.5 et E.6 référencés dans le dossier de conformité.
 
+La présente mise à jour formalise le choix d'architecture Android ; le code du
+fournisseur n'a pas fait l'objet d'une revue indépendante ni d'une vérification
+sur appareil.
+
 ### Réserves et actions bloquantes
 
 - aucun coffre biométrique validé ;
-- aucune gestion de clés validée ;
+- gestion de clé Android non vérifiée ; rotation/révocation non implémentées ;
 - aucune persistance de gabarits validée ;
 - E.4 ouverte ;
 - E.5 ouverte ;
@@ -186,12 +212,13 @@ Les éléments suivants demeurent ouverts :
 
 ### Décision
 
-☒ GO sous conditions
+☒ GO sous conditions — poursuite du développement et vérifications synthétiques uniquement
 
 Conditions :
 
 - maintien de la reconnaissance faciale dans le périmètre expérimental ;
 - absence de persistance de gabarits ;
+- absence de raccordement du fournisseur au parcours produit ;
 - absence d'association automatique active ;
 - absence de traitement facial produit sur données réelles ;
 - réexamen obligatoire avant toute activation d'une fonctionnalité faciale en production.

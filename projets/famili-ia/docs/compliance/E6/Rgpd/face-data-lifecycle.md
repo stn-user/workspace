@@ -8,9 +8,11 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
 ## État vérifié et décisions connues
 
 - Aucun parcours de l'application ne réalise actuellement d'enrôlement, d'analyse
-  faciale ou de rapprochement ; aucun coffre réel n'est implémenté (seulement
-  l'interface `face-vault.js` avec adaptateurs fictifs de test, persistance
-  désactivée par défaut, FACE-020). Le module isolé
+  faciale ou de rapprochement ; le coffre reste désactivé par défaut et n'est pas
+  raccordé au produit. Un fournisseur Android AES-256-GCM/Android Keystore et son
+  adaptateur Capacitor sont implémentés comme prototype, sans vérification sur
+  appareil ni revue ; les tests JavaScript utilisent un fournisseur fictif. Les
+  identifiants de profil/référence sont des métadonnées en clair. Le module isolé
   `face-consent.js` stocke des reçus minimaux locaux, mais n'est pas encore
   raccordé à un parcours applicatif.
 - Décision produit du 4 décembre 2026 : l'utilisateur doit donner un accord
@@ -106,7 +108,7 @@ des décisions distinctes à cadrer.
 | Création | Référence fournie volontairement pour un profil ; accord individuel documenté avant calcul du gabarit. Calcul local, au moment d'une action explicite. | Identité/autorité du donneur d'accord, choix et provenance de la photo, nécessité de conserver la photo de référence, test de refus et absence d'écriture. |
 | Indexation | Accord utilisateur distinct avant chaque indexation faciale. Limiter le travail aux sources et éléments indiqués, l'arrêter sur refus ou annulation. | Définir la liste des données accessibles à chaque source, les portées fournisseur, la preuve minimale et le comportement si la source change. |
 | Visages non inscrits | Ne jamais leur attribuer de nom ni créer de profil. | **Question bloquante pour tout traitement réel :** un détecteur peut-il temporairement détecter, recadrer, extraire un vecteur ou comparer un visage non inscrit sans son accord préalable ? L'accord de l'utilisateur ne doit pas être réputé couvrir ces tiers. Avis juridique requis avant d'arrêter la règle. |
-| Stockage | Embeddings de référence seulement dans un coffre local chiffré ; embeddings des photos analysées en mémoire le temps nécessaire. Pas d'export ni de synchronisation biométrique. | Emplacement par plateforme, cloisonnement des profils, sauvegardes, accès local, stockage des photos de référence et durées à définir. Aucun coffre n'existe aujourd'hui. |
+| Stockage | Embeddings de référence prévus dans un coffre local chiffré ; embeddings des photos analysées temporaires. Pas d'export ni de synchronisation biométrique. | Prototype Android présent mais non raccordé ni vérifié sur appareil ; les métadonnées de profil/référence sont en clair. Contrôles d'accès, rotation, purge, stockage des photos et durées restent à valider. |
 | Utilisation | Seuls les profils avec autorisation active sont candidats ; non-match et ambiguïté restent sans attribution. Après qualification E.4, association automatique, sans confirmation photo par photo ; consultation, correction et suppression a posteriori. | Définir l'accès au coffre, les cas de profil partagé et l'effet du retrait d'autorisation sur les associations existantes. |
 | Retrait | Invalider l'autorisation, bloquer les utilisations futures et annuler les tâches concernées avant la purge. | Vérifier le retrait, le traitement des associations confirmées, les sauvegardes et la preuve minimale conservable. |
 | Suppression | Supprimer le gabarit, les recadrages/vecteurs temporaires, caches et dérivés de l'application concernés ; préserver les originaux de l'utilisateur et ne rien supprimer chez un fournisseur source. | Définir une purge idempotente et testable, les copies/sauvegardes couvertes, le délai et la réponse en cas d'échec. Ne pas promettre l'effacement physique garanti sur mémoire flash. |
@@ -119,38 +121,27 @@ accès et conservation nécessitent une décision distincte.
 
 ## Coffre local : registre de décisions cryptographiques
 
-**Aucun choix ci-dessous n'est une décision d'architecture ni une protection livrée.**
-Il faut arrêter et vérifier les choix sur chaque plateforme avant toute écriture
-de gabarit réel.
+L'architecture Android a été choisie par le propriétaire le 7 décembre 2026.
+Le prototype n'est ni validé sur appareil ni raccordé au produit ; aucune
+persistance réelle n'est activée. La cible iOS n'existe pas dans le dépôt et
+nécessitera une décision distincte.
 
 | Sujet | État actuel | Travail préalable |
 |---|---|---|
-| Algorithme et format | Non choisis ; aucun chiffrement facial implémenté. | Retenir une primitive authentifiée (AEAD) et une bibliothèque/API maintenue, puis définir format versionné, intégrité des métadonnées et gestion des nonces. Comparer les primitives disponibles sur Android, WebView et Windows ; ne pas inventer de chiffrement. |
-| Clés | Génération, stockage, séparation et contrôle d'accès non définis. | Évaluer les keystores fournis par chaque plateforme ; aucune clé en clair dans `localStorage`, préférences, logs ou base ordinaire. Définir cloisonnement par coffre/profil et comportement appareil verrouillé/compromis. |
-| Récupération | Aucun compte, serveur ou mécanisme de récupération du coffre n'est décidé. | Choisir explicitement entre absence de récupération (perte de clé = perte des gabarits et nouvel enrôlement) et une récupération contrôlée ; toute exportation/sauvegarde chiffrée exige une revue distincte. Ne pas promettre une récupération aujourd'hui. |
-| Rotation | Versionnement, déclencheurs et fréquence non définis. | Définir les déclencheurs (compromission, changement d'algorithme ou migration), ré-encryptage atomique, reprise après interruption et preuve qu'aucune ancienne clé inutile ne reste. |
-| Suppression cryptographique | Impossible à garantir avec l'architecture actuelle, qui n'existe pas. | Concevoir la suppression sélective par profil, y compris les clés enveloppées, copies, sauvegardes et migrations. La suppression logique seule ne prouve pas l'effacement physique ; toute affirmation de crypto-effacement doit être démontrée pour la plateforme et le format retenus. |
+| Algorithme et format | Android AES-256-GCM, nonce aléatoire et AAD par entrée ; enveloppe versionnée et snapshot versionné dans le prototype. Non vérifiés sur appareil. | Vérifier les propriétés cryptographiques et le format sur la plateforme cible ; documenter que les identifiants de profil/référence restent en métadonnées en clair. |
+| Clés | Une clé AES-256 non exportable est créée à la première opération de scellement dans Android Keystore. Une clé unique sert au coffre de l'application ; la protection matérielle n'est pas garantie. | Vérifier comportement d'invalidation/perte, rotation/révocation et suppression ; aucune clé en clair dans `localStorage`, préférences ou logs. |
+| Récupération | Aucune récupération/export décidée ; perte définitive de la clé = nouvel enrôlement à partir des originaux disponibles. | Vérifier et documenter les conséquences d'une invalidation, désinstallation et réinstallation ; toute autre politique exige une décision distincte. |
+| Rotation | Non implémentée ; versionnement du snapshot et de l'enveloppe ne constitue pas une rotation de clé. | Définir les déclencheurs, le ré-encryptage atomique, la reprise après interruption et la suppression de l'ancienne clé après migration vérifiée. |
+| Suppression cryptographique | Retrait logique d'une entrée par remplacement atomique du snapshot ; aucune suppression de clé ni garantie d'effacement physique. | Tester la purge par profil, les pannes et les copies/sauvegardes ; ne pas revendiquer d'effacement physique ou de crypto-effacement sans preuve plateforme. |
 
-### Hypothèse technique à soumettre à revue — non approuvée
+### Architecture Android décidée — vérifications encore requises
 
-Pour donner un point de départ à la revue, une option serait un chiffrement de
-contenu authentifié (AES-256-GCM via une API cryptographique maintenue), avec
-format versionné, nonce conforme aux exigences de la primitive et métadonnées
-authentifiées. Une clé de données aléatoire par profil pourrait être enveloppée par
-une clé liée à l'appareil, protégée par le keystore natif Android. Il n'existe pas
-encore de conception équivalente validée pour le parcours Web/Windows ; le code
-JavaScript ne doit pas conserver de clé en clair et la disponibilité d'un stockage
-de clés protégé doit être démontrée sur chaque plateforme.
-
-Dans cette option, il n'y aurait pas de récupération serveur : la perte de la clé
-liée à l'appareil rendrait les gabarits irrécupérables et nécessiterait un nouvel
-enrôlement. Toute récupération par secret utilisateur ou export chiffré demanderait
-une décision et une revue séparées. La rotation utiliserait un numéro de version,
-une migration vérifiée et une suppression de l'ancienne clé après succès. La
-révocation supprimerait la clé de données du profil et les dérivés couverts ; les
-copies de sauvegarde et l'absence de garantie d'effacement physique resteraient à
-traiter. Cette option ne doit être ni annoncée comme décidée ni implémentée avant
-revue sécurité, validation de la compatibilité des plateformes et arbitrage produit.
+La clé Android est dédiée au coffre de l'application, non à chaque profil. Le
+fournisseur lie chaque ciphertext au contexte de son entrée avec GCM-AAD ; le
+snapshot est enregistré dans `noBackupFilesDir` par remplacement atomique. Le
+prototype n'est pas raccordé à l'application, et la décision d'architecture ne
+vaut ni revue indépendante ni validation juridique. Aucune clé matériellement
+protégée n'est promise.
 
 ## Préparation de l'AIPD et critères d'ouverture
 
@@ -201,8 +192,9 @@ juridique/DPO.
 - **Isolation (lots 4–5) :** aucun envoi à Qwen/service externe, aucun embedding
   de requête renvoyé au thread applicatif, aucun profil non autorisé candidat.
 
-Les E2E existants du worker valident uniquement des mécanismes sur fixtures
-synthétiques ; ils ne prouvent ni chiffrement réel, ni purge sur plateforme, ni
-validité du consentement. Les tests applicatifs E.6 doivent être ajoutés au fur et
-à mesure des lots ; aucun test de comportement E.6 n'est déclaré réussi avant que
-le code correspondant existe et soit exécuté sur la plateforme visée.
+Les tests JavaScript du nouveau adaptateur utilisent un fournisseur natif simulé ;
+ils ne vérifient pas le chiffrement Android. Les E2E du worker valident uniquement
+des mécanismes sur fixtures synthétiques ; ils ne prouvent ni chiffrement réel,
+ni purge sur plateforme, ni validité du consentement. Les vérifications natives
+du coffre restent à exécuter sur données synthétiques ; aucun traitement réel
+n'est autorisé par cette étape.

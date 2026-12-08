@@ -213,9 +213,19 @@ ne placer aucune photo ni table nominative dans le dépôt.
 
 Les résultats mesurés sur la Galaxy Tab A8 4 Go conduisent le propriétaire à
 considérer les objectifs initiaux de latence comme inatteignables avec la
-configuration testée. Les seuils de remplacement ne sont pas encore fixés. Ils
-devront être motivés et arrêtés avant la prochaine campagne ; les résultats
-antérieurs restent inchangés et conservés comme référence.
+configuration testée. Ce constat porte sur la configuration et le protocole
+initiaux ; les résultats correspondants sont conservés sans modification. Les
+budgets de reprise sont ensuite approuvés dans la mise à jour ci-dessous.
+
+**Mise à jour du 7 décembre 2026 :** le propriétaire approuve pour les campagnes
+de reprise les budgets consignés dans le protocole E.5 : médiane du lot de 50
+≤60 s, aucun passage valide >75 s, préparation froide ≤8 s et fluidité
+p95 ≤50 ms, maximum ≤500 ms, aucun intervalle >1 000 ms. Les seuils initiaux et
+leur verdict historique ne sont pas recalculés. Cinq passages Android et cinq
+passages Windows Chrome 158.0.8127.108 ont été mesurés sur QA synthétique et
+respectent les budgets applicables aux critères mesurés. E.5 reste ouverte pour
+la revue réseau, la preuve système et les critères de coactivité restants ; ce
+résultat n'autorise ni données réelles ni mise en production.
 
 ### D‑08 — Fonctions cumulées et sorties de qualification
 

@@ -32,6 +32,7 @@ Elle ne constitue pas une analyse juridique ou réglementaire définitive.
 - les fixtures E.5 sont générées artificiellement et ne représentent pas des personnes réelles ;
 - la campagne E.5 s'est déroulée sur des données synthétiques uniquement ;
 - aucun traitement facial des campagnes E.5 n'a nécessité l'envoi de données biométriques vers un service externe ;
+- pendant les cinq passages Windows retenus, le navigateur a demandé deux scripts Google (Identity et API) et le contrôle local `127.0.0.1:11434/api/tags` ; le harnais les a interceptés et annulés avant l'accès réseau. Cette preuve navigateur ne vaut pas capture paquet/système et n'établit pas l'absence de ces tentatives dans un lancement normal ;
 - la règle produit FACE‑001 interdit explicitement l'envoi de données faciales vers Qwen ou un service externe ;
 - aucun gabarit facial n'est persistant dans le parcours produit actuellement actif ;
 - aucun coffre biométrique opérationnel n'est déployé ;
@@ -118,8 +119,8 @@ Les éléments suivants restent ouverts :
 - justificatifs d'autorisation du corpus historique ;
 - annotations initiales E.4 ;
 - adjudication finale E.4 ;
-- éventuelle architecture de coffre ;
-- éventuelle gestion des clés ;
+- revue et vérifications du prototype Android du coffre ;
+- gestion de la rotation et de la révocation des clés ;
 - éventuelle persistance de gabarits ;
 - éventuel traitement de données réelles dans une fonctionnalité produit.
 

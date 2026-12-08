@@ -16,7 +16,7 @@ const decoder = new TextDecoder();
  * Coffre local des gabarits de référence. Il ne connaît aucune clé :
  * - adapter : { load() -> instantané | null, save(instantané) } ; `save` remplace tout de façon atomique ;
  * - sealer : { seal(bytes, contexte) -> valeur sérialisable, open(valeur, contexte) -> bytes },
- *   fourni par le fournisseur de clé approuvé de la plateforme (non choisi, FACE-012).
+ *   fourni par le fournisseur natif approuvé de la plateforme (FACE-012).
  * Les entrées restent scellées en mémoire ; le contexte lie chaque entrée à son profil et à sa référence.
  */
 export function createFaceVault({ adapter, sealer, migrations = {} }) {
@@ -38,7 +38,8 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
     let stored;
     try {
       stored = await adapter.load();
-    } catch {
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
       throw new FaceVaultError("storage-failed", "Impossible de lire le coffre.");
     }
     const migration = migrateSnapshot(stored, migrations);
@@ -49,7 +50,8 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
   async function persist(next) {
     try {
       await adapter.save(next);
-    } catch {
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
       throw new FaceVaultError("storage-failed", "Impossible d'écrire le coffre ; aucune modification n'a été appliquée.");
     }
   }
@@ -82,7 +84,8 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         let sealed;
         try {
           sealed = await sealer.seal(encoder.encode(JSON.stringify(record)), key);
-        } catch {
+        } catch (error) {
+          if (error instanceof FaceVaultError) throw error;
           throw new FaceVaultError("seal-failed", "Impossible de protéger le gabarit ; rien n'a été enregistré.");
         }
         const entries = cloneEntries();
@@ -175,7 +178,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
 export function createDisabledFaceVault() {
   return {
     async putReference() {
-      throw new FaceVaultError("disabled", "Le coffre biométrique n'est pas disponible : aucun fournisseur de clé n'est approuvé.");
+      throw new FaceVaultError("disabled", "Le coffre biométrique n'est pas activé dans le parcours produit.");
     },
     async readCandidateTemplates() {
       return [];
