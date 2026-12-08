@@ -2,11 +2,15 @@
 
 **Date : 18 novembre 2026. Statut : A1, A2.1 et A4 local livrés ; A2.2 comparaisons de modèles différées.**
 
+**Décision produit du 8 décembre 2026 :** l'Assistant enrichi est requis au lancement
+et reste local uniquement sur Web, Android et iOS. L'option distante décrite plus
+bas est une piste historique, non retenue pour le lancement.
+
 Référence opérationnelle : phase 7 du [plan actif](../../DEVELOPPEMENT_PLAN.md). Ce document décrit l'architecture cible et les premières tranches ; il ne remplace pas le calendrier du plan.
 
 ## 1. Décisions et limites de cette étape
 
-- **Orientation choisie avec l'utilisateur : étudier une option hybride**, locale par défaut et distante facultative avec autorisation explicite. Ce choix autorise l'étude, pas un envoi de documents ni une activation de fournisseur.
+- **Orientation initiale du 18 novembre :** étudier une option hybride, locale par défaut et distante facultative avec autorisation explicite. La décision du 8 décembre limite le lancement à l'option locale ; aucune transmission distante n'est dans le périmètre actuel.
 - Recherche locale essentielle reste la porte d'exploration gratuite et utile. L'Assistant prépare une réponse, une comparaison ou une action à partir des mêmes sources, sans catalogue ni classement concurrent.
 - Tranche A1 livrée : préparer localement un contexte de réponse justifiable depuis l'index partagé. Aucun modèle, téléchargement de poids, serveur, paiement ou nouvelle permission dans cette tranche.
 - Première version enrichie documentaire ; pas de reconnaissance faciale, d'analyse visuelle, d'envoi de message ni de modification d'original. Les photos restent explorables par leurs métadonnées et annotations dans Recherche ; un texte OCR déjà extrait et vérifié reste lisible comme texte, sans nouvelle lecture des pixels.

@@ -25,7 +25,7 @@ puis geler les fonctionnalités et mener la campagne globale.
 |---|---|---|
 | Documents et sources | Import local, index et filtres de recherche ; parcours pour Google Drive, OneDrive et Dropbox. | Matrice complète des formats, validation des accès réels aux fournisseurs, limites de couverture, erreurs et cycle de vie des copies. Les sélecteurs et parcours implémentés ne prouvent pas qu'un compte réel a été validé. |
 | Lecture et OCR | Extraction PDF et OCR local des pages PDF scannées. | Cas réels représentatifs, écritures manuscrites, mises en page complexes, limites de performance et couverture mobile. |
-| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 ciblé sur Android, avec citations et repli local. | Finaliser les comportements Android et documenter les limites. La qualité globale des modèles n'est pas qualifiée. EmbeddingGemma n'est pas intégré à la recherche. |
+| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 ciblé sur Android, avec citations et repli local. Pas de moteur iOS intégré. | Finaliser les comportements Android, choisir et intégrer une solution compatible iOS, puis livrer l'Assistant enrichi. La qualité globale des modèles n'est pas qualifiée. EmbeddingGemma n'est pas intégré à la recherche. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
 | Photos | Métadonnées et annotations manuelles recherchables. | La recherche par contenu visuel n'est pas intégrée. |
 | Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications sur appareils réels. Aucune cible iOS n'existe dans le dépôt. |
@@ -56,25 +56,70 @@ puis geler les fonctionnalités et mener la campagne globale.
 
 ### Phase 0 — Fixer le périmètre de lancement
 
-**Priorité : préalable court, sans bloquer les travaux locaux déjà autorisés.**
+**Priorité : décisions utilisateur reçues le 8 décembre 2026 ; les phases
+suivantes en traduisent les conséquences fonctionnelles et techniques.**
 
-- Confirmer les plateformes annoncées au lancement. Android et Web existent ;
-  décider si iOS doit être inclus. Tant qu'aucune cible iOS n'est créée et validée,
-  ne pas annoncer iOS comme disponible.
-- Distinguer les fonctions nécessaires au premier lancement des options reportables
-  (vision photo, assistant enrichi, monétisation).
-- Maintenir les limites actuelles pour les permissions, les connecteurs, le partage
-  multi-appareils et les données faciales. Toute extension non couverte devient une
-  décision et une mission distinctes.
+- **Plateformes requises : Web, Android et iOS.** Web et Android existent ;
+  iOS reste à créer/configurer avec Capacitor, construire et valider avant de
+  l'annoncer comme disponible.
+- **Fonctions requises au lancement :** vision locale des photos, Assistant enrichi
+  et monétisation. Elles ne sont plus des options reportables ; leurs choix de
+  modèle, de traitement, d'offre et de paiement restent à définir dans les phases
+  correspondantes.
+- **Accès et connecteurs :** maintenir les portées et le mode de fonctionnement
+  actuels ; pas de scan en arrière-plan ni de jeton conservé.
+- **Partage :** rester sur les données locales et l'export manuel ; pas de
+  synchronisation multi-appareils.
+- **Vision photo :** couvrir toutes les photos dans les sources cloud actuellement
+  autorisées, en plus des photos locales choisies ; traitement sur l'appareil,
+  tâche explicitement lancée, sans accès ni analyse en arrière-plan.
+- **Assistant enrichi :** local uniquement ; aucun fournisseur distant au lancement.
+- **Reconnaissance faciale :** cible de production automatique après les gates
+  E.4/E.5/E.6 et les revues requises. Le profil de test FACE-031 reste synthétique,
+  manuel et distinct ; ce choix de cible n'autorise pas de données réelles.
 
-**Sortie :** matrice de lancement approuvée par fonctionnalité et plateforme ; aucun
-travail dépendant d'un choix sensible n'est présenté comme décidé.
+**Sortie :** matrice de lancement couvrant Web/Android/iOS et les trois fonctions
+requises ; limites restantes documentées comme conservées ou explicitement révisées.
+
+### Limites actuelles et solutions possibles
+
+| Domaine | Limite actuelle | Solutions possibles et conséquences |
+|---|---|---|
+| Accès aux fichiers locaux | Sélection explicite de fichiers ; choix de dossier sur les plateformes Web compatibles ; accès Android natif limité au répertoire Documents de l'application. Pas d'accès global ni de scan récurrent en arrière-plan. | **A — Maintenir :** sélection actuelle, permissions minimales, mais sélection répétée. **B — Dossier choisi :** mémoriser uniquement un ou plusieurs dossiers accordés par l'utilisateur lorsque l'API de la plateforme le permet ; rendre l'accès révocable, sans tâche en arrière-plan. **C — Scan automatique/arrière-plan :** demande des autorisations, de la persistance et d'un cycle de vie supplémentaires ; mission et revue dédiées nécessaires. |
+| Connecteurs cloud | Google Drive utilise le sélecteur et `drive.file` (fichiers choisis). OneDrive (`Files.Read`) et Dropbox (`files.metadata.read`/`files.content.read`) peuvent parcourir le compte autorisé via « Tout indexer ». Aucun jeton n'est conservé ; le scan s'arrête lorsque l'application passe en arrière-plan. Photos cloud : métadonnées seulement pour le moment. Les capacités dépendent aussi des identifiants présents au build. Voir le [guide des sources](./docs/guide/connexion-sources.md). | **A — Maintenir :** conserver les portées et scans actuels, sans jeton persistant. **B — Réduire le périmètre parcouru :** choisir des fichiers ou dossiers dans l'application lorsque l'API le permet ; vérifier que la portée OAuth du fournisseur ne reste pas plus large que ce parcours. **C — Scan récurrent/arrière-plan :** conserver un accès réutilisable et traiter après fermeture ; nécessite une décision explicite sur les jetons, permissions, révocation, erreurs et sécurité. |
+| Partage familial | Profils et rappels stockés sur l'appareil ; les champs `role`/`access` ne protègent pas les données. L'envoi manuel `.ics`/résumé ne partage qu'un rappel ponctuel et ne peut pas être révoqué ; pas de compte, synchronisation ou notification push. Voir l'[étude des alertes](./docs/architecture/alertes-partage.md). | **A — Maintenir :** données locales et export manuel, sans promesse de confidentialité entre personnes utilisant le même appareil. **B — Dossier cloud partagé :** s'appuyer sur un compte/dossier tiers ; conflits, accès et révocation restent dépendants du fournisseur. **C — Synchronisation Famili-IA :** comptes/invitations, backend, chiffrement, droits par membre, gestion des conflits, suppression/révocation et coûts ; chantier d'architecture et revue sécurité dédiés. |
+| Vision des photos | Recherche par métadonnées et annotations manuelles ; pas de description automatique des pixels. Les photos cloud ne sont pas analysées visuellement. | **A — Cible locale limitée :** modèle de vision local, sur photos explicitement choisies, accord par tâche, descriptions séparées des annotations humaines, progression/arrêt et purge. **B — Inclure des photos cloud choisies :** mêmes contrôles, plus validation des portées fournisseur et des transferts de fichiers vers l'appareil. Aucun envoi à un service d'IA externe sans décision distincte. |
+| Assistant enrichi | L'Assistant documentaire existant travaille localement avec Qwen et des extraits vérifiés. Comparaisons de modèles et fournisseur distant non intégrés ; aucun service distant n'est choisi. | **A — Local uniquement :** réponses, comparaisons et propositions d'action à partir de preuves, avec validation déterministe et confirmation utilisateur. **B — Local par défaut + distant facultatif :** aperçu précis des éléments transmis et consentement explicite à chaque requête ; ajouter contrat, coûts, conservation et passerelle sécurisée. Voir la [conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md). |
+| Reconnaissance faciale | `face-test` Android seulement, fixtures synthétiques, coffre non validé sur appareil et confirmation humaine avant persistance. Aucune donnée réelle ; E.4 est ouverte, sans qualification ni FAR ; E.6 reste un brouillon préparatoire. | **A — Garder test uniquement :** aucune capacité biométrique au lancement. **B — Étudier une intégration réelle après les gates :** E.4/E.5/E.6, revue sécurité et décisions applicables terminées d'abord ; traitement local, accord par tâche distinct de l'autorisation individuelle, contrôle des mineurs et purge. Le comportement d'association devra être arbitré : FACE-031 exige une confirmation dans le build de test, tandis que FACE-015 décrit une association automatique après qualification. |
+
+Ces options ne valent pas autorisation d'élargir les accès ou de traiter des données
+réelles. Un choix de solution sera traduit en portée, critères d'acceptation et
+mission avant l'implémentation correspondante.
+
+**Choix du responsable reçus le 8 décembre 2026 :**
+
+- Maintenir les accès actuels : Google Drive reste limité aux fichiers choisis ;
+  OneDrive/Dropbox restent accessibles à la demande dans leurs portées actuelles,
+  au premier plan, sans jeton persistant.
+- Garder les rappels locaux et l'export manuel ; ne pas engager le partage entre
+  appareils.
+- Inclure toutes les photos auxquelles les connecteurs donnent actuellement accès
+  dans la cible de vision locale : Google Drive seulement pour les fichiers choisis ;
+  OneDrive/Dropbox dans une tâche « Tout indexer » explicitement lancée. Un accord
+  explicite précède chaque tâche ; les photos ne sont pas analysées en arrière-plan
+  et les portées OAuth ne sont pas élargies.
+- Garder l'Assistant enrichi local ; l'option distante n'est pas retenue pour le
+  lancement.
+- Viser les associations faciales automatiques après fermeture des gates et revues
+  requises, conformément à FACE-015. Le build FACE-031 reste manuel et synthétique ;
+  E.4 reste ouverte, sans FAR, et aucune donnée réelle n'est autorisée par cette
+  décision de périmètre.
 
 ### Phase 1 — Terminer l'import et l'indexation des sources autorisées
 
 **Priorité : P1 — fonctionnalité centrale.**
 
-1. Établir la matrice réelle des formats, parseurs et points d'entrée Web/Android.
+1. Établir la matrice réelle des formats, parseurs et points d'entrée Web/Android/iOS.
    Distinguer sélection de fichiers, sélection de dossier et répertoire Documents
    de l'application.
 2. Terminer les parcours des sources retenues : accès explicite, état de connexion,
@@ -101,6 +146,9 @@ promesse d'exhaustivité ; erreurs et révocation d'accès explicites.
   reprise, erreurs natives et comportement quand le modèle n'est pas prêt. Mesurer
   les ressources pendant les essais ciblés ; conserver une réponse locale explicite
   si le moteur ne peut pas répondre.
+- Définir et implémenter une voie d'inférence compatible iOS pour l'Assistant
+  enrichi ; ne pas supposer que le moteur Android ou Ollama desktop est disponible
+  dans l'application iOS.
 - Préserver les preuves, citations littérales, provenance et abstention ; aucune
   action ne doit être déclenchée par le modèle seul.
 - Maintenir l'OCR PDF local et corriger les défauts de lecture rencontrés, avec
@@ -132,9 +180,18 @@ autorisées, reste explicable et ne dégrade pas la recherche existante.
 
 **Priorité : P2 — fonctionnalité à cadrer puis développer localement.**
 
+- **Périmètre décidé :** traiter toutes les photos accessibles dans les portées
+  cloud déjà approuvées, en plus des photos locales choisies. Télécharger les
+  octets nécessaires et exécuter le modèle localement, uniquement après lancement
+  explicite de la tâche ; Google Drive reste limité aux fichiers choisis et
+  OneDrive/Dropbox à l'indexation « Tout indexer » au premier plan. Ce périmètre
+  n'autorise ni tâche en arrière-plan ni élargissement OAuth.
 - Choisir et vérifier un modèle de vision local adapté aux plateformes retenues,
   après mesures de taille, mémoire, vitesse et qualité sur données synthétiques ou
   autorisées.
+- Couvrir Web, Android et iOS conformément au périmètre de lancement ; si un modèle
+  local n'est pas viable sur une plateforme, rendre cette limite visible et obtenir
+  une décision produit plutôt que basculer silencieusement vers un service distant.
 - Produire des descriptions et mots-clés clairement marqués comme générés par un
   modèle, distincts des annotations humaines ; les rendre recherchables avec leur
   provenance.
@@ -170,41 +227,47 @@ les plateformes incluses dans le lancement.
 
 - Valider et corriger les parcours natifs Android des fonctionnalités retenues,
   notamment import, OCR, Assistant, partage, données et navigation.
-- Si iOS est confirmé en phase 0, créer et configurer sa cible, implémenter ses
-  adaptations nécessaires et produire un build installable. Sinon, limiter
-  explicitement le lancement à Web/Android.
+- Créer et configurer la cible iOS Capacitor, implémenter ses adaptations
+  nécessaires et produire un build installable ; iOS fait partie du lancement.
 - Terminer l'intégration des gestes de navigation sur les appareils annoncés et
   conserver une navigation par commandes accessible.
 
 **Sortie :** aucune capacité mobile n'est annoncée pour une plateforme sans build et
 parcours correspondants.
 
-### Phase 7 — Fonctions conditionnelles et décisions produit
+### Phase 7 — Terminer l'Assistant enrichi et la monétisation ; cadrer le facial
 
-**Priorité : après les fonctions cœur ; seulement si incluses au lancement.**
+**Priorité : obligatoire avant la campagne globale, puisque ces fonctions sont
+requises au lancement.**
 
 #### Assistant enrichi
 
-Le socle local actuel est disponible, mais les comparaisons de modèles et les
-éventuelles capacités hybrides décrites dans
-[la conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md)
-ne sont pas automatiquement approuvées. Définir ce qui entre dans le premier
-lancement avant d'ajouter un fournisseur distant ou une transmission de contenu.
+Compléter le parcours cible décrit dans
+[la conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md) :
+réponses documentaires, comparaisons, inconnues et propositions d'action avec
+preuves vérifiables. La décision de phase 0 retient un traitement local uniquement.
+Choisir et évaluer le modèle d'inférence sur Web, Android et iOS ; aucun fournisseur
+distant ni transmission de contenu ne fait partie du lancement. Aucun modèle ne
+déclenche seul une action.
 
 #### Monétisation
 
-Décider d'abord si le lancement comporte une offre payante. Si oui : établir offres,
-prix, coûts, droits, annulation et règles des boutiques avant d'implémenter le
-paiement. Si non, reporter cette fonctionnalité sans bloquer les fonctions cœur.
+La monétisation est requise au lancement. Définir offres, prix et coûts, droits,
+annulation, remboursement, canaux et règles des boutiques, puis implémenter le
+parcours d'achat/restauration correspondant. Ne pas ajouter de paiement avant ces
+décisions, ne pas vendre de données et préserver export et suppression après
+expiration ou résiliation.
 
 #### Reconnaissance faciale
 
 Conserver le build Android `face-test` isolé et désactivé dans les builds standard.
-Ne pas utiliser de données réelles ni annoncer une capacité de production. Toute
-étape au-delà de FACE-031 exige la clôture indépendante des préalables E.4/E.5/E.6,
-des décisions applicables et des validations de sécurité et de cycle de vie.
-E.4 reste ouverte : aucune qualification biométrique et aucun FAR ne sont
-revendiqués ; FACE-030 reste inchangée. Voir le
+Le build de test reste synthétique et soumis à confirmation humaine. La cible
+produit retenue est l'association automatique après qualification, conformément à
+FACE-015 ; elle ne pourra être activée qu'après la clôture indépendante des
+préalables E.4/E.5/E.6, des décisions applicables et des validations de sécurité
+et de cycle de vie. E.4 reste ouverte : aucune qualification biométrique et aucun
+FAR ne sont revendiqués ; FACE-030 reste inchangée. Le choix de cible n'autorise
+pas l'usage de données réelles avant ces préalables. Voir le
 [registre des décisions](./docs/architecture/face-decision-register.md), les
 [protocoles E.4](./docs/validation/face-e4-protocol.md) et
 [E.5](./docs/validation/face-e5-protocol.md), et le
@@ -224,9 +287,10 @@ revendiqués ; FACE-030 reste inchangée. Voir le
    résultats réels, synthétiques et simulés.
 4. Vérifier accessibilité, confidentialité, permissions, absence de transfert
    inattendu, build standard, notices, export et purge.
-5. Pour le facial, vérifier seulement l'isolation du build standard et le périmètre
-   du build de test ; cette campagne globale ne remplace ni E.4, ni E.5, ni E.6 et
-   ne vaut pas qualification.
+5. Pour le facial, vérifier l'isolation du build standard et le périmètre du build
+   de test. N'inclure un parcours de production qu'après fermeture indépendante des
+   gates applicables ; cette campagne globale ne remplace ni E.4, ni E.5, ni E.6
+   et ne vaut pas qualification.
 6. Consigner les commandes, versions, appareils, résultats, échecs et limites ;
    corriger les défauts bloquants puis rejouer les parcours concernés avant le
    Go/No-Go.
