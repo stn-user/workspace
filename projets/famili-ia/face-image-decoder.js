@@ -31,13 +31,71 @@ function readDimensions(bytes) {
   return null;
 }
 
-/** Lit largeur et hauteur dans l'en-tête seulement, sans décoder l'image. */
-export async function readImageDimensions(blob) {
+function readExifOrientation(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return 1;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 2;
+  try {
+    while (offset + 2 <= bytes.length) {
+      if (bytes[offset] !== 0xff) throw new Error();
+      while (bytes[offset] === 0xff) offset += 1;
+      if (offset >= bytes.length) throw new Error();
+      const marker = bytes[offset];
+      offset += 1;
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || marker >= 0xd0 && marker <= 0xd7) continue;
+      if (offset + 2 > bytes.length) throw new Error();
+      const segmentLength = view.getUint16(offset);
+      const segmentEnd = offset + segmentLength;
+      if (segmentLength < 2 || segmentEnd > bytes.length) throw new Error();
+      const payload = offset + 2;
+      if (marker === 0xe1 && payload + 6 <= segmentEnd
+        && new TextDecoder("ascii").decode(bytes.subarray(payload, payload + 6)) === "Exif\u0000\u0000") {
+        const tiff = payload + 6;
+        const littleEndian = bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49;
+        const bigEndian = bytes[tiff] === 0x4d && bytes[tiff + 1] === 0x4d;
+        if (!littleEndian && !bigEndian) throw new Error();
+        const read16 = position => {
+          if (position < tiff || position + 2 > segmentEnd) throw new Error();
+          return view.getUint16(position, littleEndian);
+        };
+        const read32 = position => {
+          if (position < tiff || position + 4 > segmentEnd) throw new Error();
+          return view.getUint32(position, littleEndian);
+        };
+        if (read16(tiff + 2) !== 42) throw new Error();
+        const directory = tiff + read32(tiff + 4);
+        const entryCount = read16(directory);
+        for (let index = 0; index < entryCount; index += 1) {
+          const entry = directory + 2 + index * 12;
+          if (read16(entry) !== 0x0112) continue;
+          if (read16(entry + 2) !== 3 || read32(entry + 4) !== 1) throw new Error();
+          const orientation = read16(entry + 8);
+          if (orientation < 1 || orientation > 8) throw new Error();
+          return orientation;
+        }
+        return 1;
+      }
+      offset = segmentEnd;
+    }
+    return 1;
+  } catch {
+    throw new FaceImageError("unreadable-exif-orientation", "L'orientation EXIF est illisible.");
+  }
+}
+
+async function readImageHeader(blob) {
   const bytes = new Uint8Array(await blob.slice(0, HEADER_BYTES).arrayBuffer());
   const dimensions = readDimensions(bytes);
   if (!dimensions || !(dimensions.width > 0) || !(dimensions.height > 0)) {
     throw new FaceImageError("unreadable-dimensions", "Les dimensions de la photo sont illisibles.");
   }
+  return { bytes, dimensions };
+}
+
+/** Lit largeur et hauteur dans l'en-tête seulement, sans décoder l'image. */
+export async function readImageDimensions(blob) {
+  const { dimensions } = await readImageHeader(blob);
   return dimensions;
 }
 
@@ -48,10 +106,14 @@ export async function readImageDimensions(blob) {
 export function createBoundedImageDecoder({
   maxEdge = FACE_DECODE_MAX_EDGE,
   maxPixels = FACE_DECODE_MAX_PIXELS,
+  imageOrientation = "from-image",
   createBitmap = (blob, options) => createImageBitmap(blob, options),
   createCanvas = (width, height) => new OffscreenCanvas(width, height),
   onTiming
 } = {}) {
+  if (imageOrientation !== "from-image") {
+    throw new TypeError("Le décodeur applique l'orientation EXIF « from-image ».");
+  }
   if (onTiming !== undefined && typeof onTiming !== "function") {
     throw new TypeError("Le récepteur des durées de décodage doit être une fonction.");
   }
@@ -59,7 +121,11 @@ export function createBoundedImageDecoder({
     const startedAt = onTiming ? performance.now() : null;
     if (signal?.aborted) throw new DOMException("Décodage arrêté.", "AbortError");
     const headerStartedAt = onTiming ? performance.now() : null;
-    const { width, height } = await readImageDimensions(blob);
+    const { bytes, dimensions: rawDimensions } = await readImageHeader(blob);
+    const orientation = readExifOrientation(bytes);
+    const swapsDimensions = orientation >= 5 && orientation <= 8;
+    const width = swapsDimensions ? rawDimensions.height : rawDimensions.width;
+    const height = swapsDimensions ? rawDimensions.width : rawDimensions.height;
     const headerReadMs = headerStartedAt === null ? 0 : performance.now() - headerStartedAt;
     if (width * height > maxPixels) {
       throw new FaceImageError("too-large", "La photo dépasse la taille maximale décodable.");
@@ -68,9 +134,12 @@ export function createBoundedImageDecoder({
     let bitmap;
     const bitmapStartedAt = onTiming ? performance.now() : null;
     try {
-      bitmap = await createBitmap(blob, scale < 1
+      const options = scale < 1
         ? { resizeWidth: Math.max(1, Math.round(width * scale)), resizeHeight: Math.max(1, Math.round(height * scale)), resizeQuality: "high" }
-        : undefined);
+        : undefined;
+      bitmap = options
+        ? await createBitmap(blob, { ...options, imageOrientation })
+        : await createBitmap(blob);
     } catch {
       throw new FaceImageError("decode-failed", "La photo n'a pas pu être décodée.");
     }

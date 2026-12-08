@@ -8,6 +8,21 @@ protocole, les paramètres, la conservation et le traitement de la participation
 des personnes mineures ne sont pas encore arrêtés. Ce document n'est ni un avis
 juridique, ni une validation de conformité, ni une preuve de consentement.
 
+## Périmètre de la passe exploratoire actuelle
+
+La passe exploratoire E.4 actuelle est limitée aux personnes majeures. Le
+responsable du projet atteste, le 8 décembre 2026, avoir vérifié localement et
+hors dépôt, dans son archive chiffrée, que chaque personne incluse est majeure
+et dispose d'une fiche E.4 signée. L'agent n'a inspecté ni l'archive ni les
+pièces ; cette attestation n'est ni une vérification indépendante ni un avis
+juridique.
+
+Tout éventuel corpus futur comprenant des personnes mineures est hors du
+périmètre de cette passe. Les verrous FACE-009 et FACE-018 restent maintenus :
+aucune donnée réelle de mineur ne sera incluse ni traitée avant l'examen
+compétent et la documentation préalable du processus applicable. Ce brouillon
+n'autorise pas ce traitement.
+
 ## Données de la fiche à compléter pour chaque personne
 
 | Champ | Valeur |
@@ -138,15 +153,16 @@ autorisation documentée doivent être exclues de l'évaluation. La procédure
 permettant de repérer et exclure ces cas doit être définie sans analyser
 biométriquement cette personne.
 
-## 4. Participation d’une personne mineure
+## 4. Éventuel corpus futur : participation d’une personne mineure
 
-Le propriétaire indique que le futur corpus pourrait contenir des personnes
-mineures, ce qui correspond à la cible fonctionnelle envisagée. Cela ne signifie
-pas que l'usage est impossible, et je ne conclus pas qu'une autorisation
-supplémentaire est nécessaire. La question à faire examiner est plus précise :
-les accords envisagés de la personne et de son représentant légal, l'information
-fournie, la manière de recueillir la volonté de l'enfant et les règles de
-conservation suffisent-ils pour cette évaluation faciale précise ?
+Cette section concerne exclusivement un éventuel corpus futur ; elle ne décrit
+pas la passe exploratoire actuelle, qui est limitée aux adultes. Avant tout
+projet distinct comportant des personnes mineures, les verrous FACE-009 et
+FACE-018 imposent que le processus applicable soit examiné et documenté. Les
+questions à soumettre à un conseil compétent comprennent les accords de la
+personne et de son représentant légal, l'information fournie, la manière de
+recueillir la volonté de l'enfant et les règles de conservation. Ce document ne
+tranche pas ces questions.
 
 Dans ce document, « conseil compétent » signifie un avocat ou un professionnel
 qualifié en protection des données, biométrie et participation de personnes

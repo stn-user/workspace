@@ -1,6 +1,6 @@
 # Registre des décisions — reconnaissance faciale Famili-IA
 
-**Version : 2.3 — 7 décembre 2026**
+**Version : 2.4 — 8 décembre 2026**
 **Périmètre :** reconnaissance faciale Famili-IA uniquement. Ce registre est la
 référence des statuts et décisions ; les protocoles et explications détaillés
 restent dans les documents liés. Il ne vaut ni validation juridique, ni
@@ -50,6 +50,7 @@ qualification E.4, ni validation d'intégration E.5.
 | FACE-027 | Séparation stricte des provenances : les associations `face-match` sont des données dérivées et révocables, purgées lors d'un retrait d'autorisation, d'une suppression de membre ou d'un nettoyage ; leur suppression n'affecte jamais les annotations manuelles, qui restent la source de vérité. Les purges n'agissent que sur la provenance `face-match`. | Décidée — produit (arbitrage du 4 décembre 2026) | Les modules de purge n'ont aucun accès aux annotations ni aux fichiers ; tests de préservation. Résout FACE-014. |
 | FACE-028 | Ordre de retrait : (1) invalidation immédiate du profil, (2) annulation des tâches en cours et attente de leur fin, (3) purge des références du coffre et des associations `face-match`. Chaque étape est rejouable ; un échec laisse le profil invalidé et `cleanup()` reprend la purge. Aucune trace persistante du résultat n'est conservée. | Décidée — technique ; trace persistante à décider | Les résultats exposent des compteurs et codes d'erreur sans identifiant ni contenu. Contenu et rétention d'une trace d'audit (E.6) restent à décider ; l'effacement physique sur mémoire flash n'est pas garanti. |
 | FACE-029 | Pendant les travaux de qualification E.4/E.5, les sorties se limitent à des candidats et mesures agrégées : aucun nom ni identifiant de profil applicatif dans les résultats, aucune association `face-match` persistée. Un code d'étude non identifiant peut être utilisé localement si nécessaire aux métriques, avec toute table de correspondance conservée séparément hors dépôt. Cette orientation suspend toute activation de FACE-015 pendant cette phase ; le comportement produit après qualification exigera une décision distincte. | Orientation écrite du propriétaire, 7 décembre 2026 ; formalisation documentaire à signer | Conserver la barrière `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`. Fournir uniquement des résultats agrégés et vérifier l'absence d'écriture applicative. N'autorise pas en soi l'usage de photos réelles. |
+| FACE-030 | Pour cette seule passe exploratoire locale E.4 : `scoreThreshold=0.6` et `nmsThreshold=0.3`. Choix initial a priori du responsable de projet, sans reprendre les valeurs QA/benchmark et sans ajustement sur le corpus réel. | Décidée par le responsable, 8 décembre 2026 ; portée limitée à la passe E.4 exploratoire | Le runner E.4 doit rejeter toute autre paire avant lecture des entrées. Ce choix n'est ni un seuil global de production, ni une calibration, ni une qualification ou clôture E.4. |
 
 ## Travaux restants signalés (suite aux lots 2 à 4)
 
@@ -88,6 +89,7 @@ qualification E.4, ni validation d'intégration E.5.
 | 2.1 | 2026-12-07 | FACE-012 : persistance navigateur refusée; direction retenue Android/iOS via fournisseurs natifs, détails et validation sécurité à établir. |
 | 2.2 | 2026-12-07 | Mise à jour du suivi E.5 : campagnes QA synthétiques mesurées sur Tab A8 et Windows ; lot toujours ouvert, voir le protocole. |
 | 2.3 | 2026-12-07 | FACE-012 : décision Android AES-256-GCM/Keystore/`noBackupFilesDir` sans récupération ; fournisseur natif prototype présent, non validé et non raccordé au produit. |
+| 2.4 | 2026-12-08 | Ajout de FACE-030 : seuils YuNet/NMS gelés uniquement pour la passe exploratoire E.4 (`0.6`/`0.3`), choix a priori du responsable, sans portée production. |
 
 ## Références
 

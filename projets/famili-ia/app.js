@@ -4572,7 +4572,7 @@ async function loadSavedFamilyState() {
 }
 
 // Appeler au chargement
-loadSavedFamilyState();
+const familyStateReady = loadSavedFamilyState();
 
 // The house view must be initialized on page load
 // Note: These calls are now moved to the end of the file to avoid ReferenceErrors
@@ -5254,6 +5254,26 @@ initProfileHandlers();
 initImportView();
 void refreshLocalQwenAvailability();
 initAssistantView();
+
+if (import.meta.env.DEV && import.meta.env.MODE !== "face-e5"
+  && import.meta.env.VITE_FACE_EXPERIMENTAL_ENABLED === "true") {
+  void familyStateReady
+    .then(() => import("./face-experimental-view.js"))
+    .then(({ mountFaceExperimental }) => mountFaceExperimental({
+      root: document.querySelector("#face-experimental-root"),
+      members: getFamilyMembers()
+    }))
+    .catch(() => {
+      const root = document.querySelector("#face-experimental-root");
+      if (!root) return;
+      root.hidden = false;
+      const status = document.createElement("p");
+      status.className = "face-experimental__status";
+      status.setAttribute("role", "alert");
+      status.textContent = "Le mode facial expérimental n'a pas pu être initialisé.";
+      root.replaceChildren(status);
+    });
+}
 
 function renderInventorySourceStatus() {
   const statuses = getSourceStatuses();

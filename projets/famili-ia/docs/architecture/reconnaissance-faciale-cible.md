@@ -3,10 +3,18 @@
 ## Statut et périmètre
 
 Ce document décrit une cible d'architecture demandée pour une éventuelle fonction
-familiale locale. **Il ne décrit pas une fonction déjà livrée et n'autorise pas à
-lui seul son implémentation avec des données réelles ou sa mise en marché.**
-Le produit standard ne raccorde actuellement aucun détecteur facial ni modèle
-d'embeddings à son pipeline photo. Un parcours QA E.5 distinct intègre le worker
+familiale locale. **Il ne constitue ni une qualification, ni une autorisation de
+traitement réel, ni un avis juridique ou de mise en marché.**
+Le produit standard garde le traitement facial désactivé. Une tranche
+expérimentale, volatile et non qualifiée est raccordée uniquement en développement
+si `VITE_FACE_EXPERIMENTAL_ENABLED=true` ; le défaut reste `false`. Cette tranche
+exige un accord par tâche et une déclaration d'absence de mineurs, applique FACE-021
+sur une référence plein cadre à visage unique, et ne conserve gabarits, suggestions
+ou confirmations qu'en mémoire de session. Elle n'écrit aucune annotation ou
+association et doit rester réservée aux fixtures synthétiques tant que les portes
+E.4/E.6 ne sont pas levées. Le flag de développement n'est pas une autorisation ;
+aucun traitement de données réelles n'est exécuté dans le cadre de cette tranche.
+Un parcours QA E.5 distinct intègre le worker
 ONNX et les modèles YuNet/SFace sur des fixtures synthétiques ; il ne constitue
 pas un parcours produit et ne produit ni association nominative ni persistance. Le contrat
 (`face-engine-contract.js`), le rapprochement (`face-matching.js`), l'orchestrateur
@@ -27,8 +35,10 @@ profil, les deux détections du premier élément restent inconnues.
 L'E2E vérifie aussi que les buffers des modèles et de chaque image sont détachés
 avant de générer l'image suivante. Cela valide le transfert séquentiel, pas une
 mesure de mémoire maximale ni un test sur appareil.
-Le build standard exclut le client, le worker, les poids et ONNX Runtime. Le build
-QA E.5 les embarque explicitement pour la recette synthétique ; ses artefacts et
+Le build standard exclut le client, le worker, les poids et ONNX Runtime. Le mode
+de développement expérimental les charge depuis les fixtures locales vérifiées
+par SHA-256 ; il n'est pas activable dans les builds de production. Le build QA
+E.5 les embarque explicitement pour la recette synthétique ; ses artefacts et
 ses limites sont décrits dans le [protocole E.5](../validation/face-e5-protocol.md).
 Un worker distinct réservé au harnais E2E continue de tester le rapprochement synthétique.
 Un lot E2E de 50 images RGBA synthétiques a été traité séquentiellement dans
@@ -81,8 +91,10 @@ Preuves sur le même état du code :
 
 **Statut : prototype isolé du produit = validé dans le périmètre vérifié.** Aucun
 parcours utilisateur standard couvert par ces routes ne déclenche le prototype et
-celui-ci n'est pas distribué dans le build Web/ APK inspecté. Cela ne prétend pas
-empêcher une invocation depuis un environnement de développement, ne qualifie pas les
+celui-ci n'est pas distribué dans le build Web/ APK inspecté. Le nouveau parcours
+expérimental requiert le flag explicite dans Vite dev et utilise uniquement un
+stockage de session en mémoire ; il n'est pas inclus dans le bundle de production.
+Cela ne qualifie pas les
 modèles et ne ferme pas E.4, E.5 ou E.6.
 
 Ces essais ne valident ni la détection sur des visages réels, ni la qualité biométrique,
@@ -325,21 +337,33 @@ le plan d'implémentation concret est intégré dans
 - Traitement local par défaut ; aucune photo, aucun recadrage, embedding ou résultat
   facial n'est envoyé à Qwen ou à un autre service d'IA, ni synchronisé.
 - Accord explicite de l'utilisateur avant chaque indexation faciale, distinct de
-  l'autorisation faciale de chaque personne inscrite. Ce sont des orientations
-  produit, pas une validation du fondement légal ; le parcours n'est pas implémenté.
-- YuNet + SFace et ONNX Runtime Web/WASM restent le premier candidat expérimental,
+  l'autorisation individuelle déclarée pour chaque profil. Ce sont des orientations
+  produit, pas une validation du fondement légal.
+- `face-experimental-config.js` isole les paramètres provisoires du mode de
+  développement : détection 0,35, NMS 0,35, similarité minimale 0,75 et marge
+  minimale 0,1. Ils sont non calibrés, non qualifiés, indépendants de FACE-030
+  (0,6/0,3) et ne sont pas dérivés des résultats E.4.
+- Un profil n'est admissible que si sa date de naissance renseignée indique 18 ans
+  ou plus ; avant chaque tâche photo, l'utilisateur doit aussi déclarer qu'aucune
+  photo ne contient de mineur. Cette déclaration n'est pas une vérification d'âge
+  ou d'autorité, ni une validation juridique.
+- YuNet + SFace et ONNX Runtime Web/WASM restent le candidat expérimental non qualifié,
   pas un choix qualifié ou approuvé pour distribution.
 - Les profils inscrits dont l'autorisation est active peuvent être associés
   automatiquement aux photos si les critères E.4 sont satisfaits ; aucune
   validation photo par photo n'est requise. L'utilisateur peut consulter,
   corriger ou supprimer une association après coup. Non-correspondance et
   ambiguïté restent sans attribution. Cette orientation produit est décidée,
-  mais non implémentée ni qualifiée.
+  mais non implémentée ni qualifiée ; le mode expérimental actuel ne fait que
+  proposer puis confirmer en mémoire de session.
 - Distinguer les embeddings de requête des gabarits de référence : les premiers
   restent dans le worker ; les seconds ne persistent que dans le coffre et ne sont
   fournis qu'au chemin de rapprochement autorisé. Aucun des deux ne va dans l'état
   applicatif général, les journaux ou Qwen.
-- Le prototype reste isolé jusqu'à la levée des portes E.4/E.6. Aucun gabarit
+- Le prototype produit reste désactivé par défaut. La tranche développement
+  expérimentale n'utilise aucun coffre : références, reçus, suggestions et
+  confirmations sont volatils, purgés à la fermeture ou par action utilisateur.
+  Elle ne raccorde ni annotations ni associations persistantes. Aucun gabarit
   persistant n'est écrit avant validation du coffre et du cycle de vie.
 
 ### E.4 — Qualifier le candidat avant toute proposition nominative
@@ -698,9 +722,9 @@ estimateur d'âge.
 | Profils | Profil courant et proches : nom, initiales/avatar texte et données de fiche ; aucune photo faciale de référence n'est prévue dans le formulaire actuel. | Ajouter une ou plusieurs références par profil, un état d'autorisation séparé et un retrait explicite. La photo ne vaut pas consentement. |
 | Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, la lecture des octets est hors première tranche ; elle exige une revue distincte des portées et un accord explicite avant chaque indexation faciale, en plus de l'autorisation individuelle. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
-| Analyse | `face-onnx-engine.js` exécute YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM. Le produit standard n'importe pas le client/worker ni les poids. Le mode QA E.5 les intègre dans un parcours de recette utilisant des fixtures synthétiques, un consentement QA et un profil vide ; cela ne valide ni les photos réelles, ni un parcours produit, ni Windows. | Toute intégration produit reste à décider et à mesurer sur les plateformes retenues ; YuNet+SFace demeure non qualifié. |
-| Rapprochement | Le produit standard ne réalise pas de rapprochement facial. Le parcours QA fournit un profil vide ; aucune association nominative ni écriture de résultat n'est produite. Le rapprochement synthétique isolé ne qualifie pas les modèles sur des personnes. | Pendant E.4/E.5, seules des propositions non nominatives et des mesures agrégées sont permises (FACE-029). Tout comportement produit ultérieur exige une décision distincte ; FACE-015 n'est pas activée. |
-| Persistance et suppression | Aucun coffre biométrique n'existe. `deleteDocument` supprime la fiche ; l'original utilisateur n'est pas supprimé par l'application. | Coffre biométrique local chiffré pour les seuls embeddings de référence, hors exports/synchronisation ; design de clés, accès, rétention, migration et purge requis. Supprimer gabarits au retrait/changement de référence et associations à la demande, sans supprimer les originaux. |
+| Analyse | `face-onnx-engine.js` exécute YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM. Le produit standard n'importe pas le client/worker ni les poids ; le mode expérimental les charge uniquement en Vite dev depuis les fixtures locales dont les empreintes sont vérifiées. Le mode QA E.5 utilise également des fixtures synthétiques ; aucun de ces parcours ne qualifie les photos réelles ni les plateformes de distribution. | Toute activation produit reste bloquée jusqu'aux validations E.4/E.6 et à la revue de distribution ; YuNet+SFace demeure non qualifié. |
+| Rapprochement | Le produit standard ne réalise pas de rapprochement. Le flag de développement expérimental affiche des suggestions pour profils adultes autorisés ; chaque confirmation reste volatile, ne modifie pas les annotations et n'est jamais automatique. Les paramètres sont provisoires et non calibrés. | Pendant E.4/E.5, aucune association réelle ne doit être créée (FACE-029). La tranche ne qualifie pas le modèle et FACE-015 reste inactive. |
+| Persistance et suppression | Aucun coffre biométrique n'est raccordé. La tranche expérimentale garde références, confirmations et reçus uniquement en mémoire et propose une purge de session ; `deleteDocument` supprime la fiche, pas l'original utilisateur. | Le stockage biométrique persistant reste bloqué. Coffre, clés, accès, rétention, migration, purge vérifiée et effets de suppression doivent être examinés avant toute persistance. |
 | Recherche par âge | Recherche photo actuelle fondée sur métadonnées et annotations ; [Qwen](./assistant-evaluation.md) n'analyse pas les pixels. | Une requête comme « à deux ans » doit reposer sur dates de naissance et de prise de vue/annotations fiables, pas sur une estimation d'âge faciale. Qwen ne reçoit ni photo, ni recadrage, ni vecteur. |
 
 Les raccordements existants se trouvent notamment dans

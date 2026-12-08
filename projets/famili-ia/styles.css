@@ -5608,6 +5608,27 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
   .family-view .family-panels { grid-template-columns: minmax(0, 1fr); }
 }
 
+#face-experimental-root:not([hidden]) { margin-top: 1.25rem; }
+.face-experimental { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.face-experimental > :is(h2, p) { margin: 0; }
+.face-experimental__warning { color: var(--ui-muted); line-height: 1.6; }
+.face-experimental__group { display: grid; gap: 0.8rem; min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-card-radius); }
+.face-experimental__group legend { padding-inline: 0.35rem; color: var(--ui-ink); font-weight: 700; }
+.face-experimental__field { display: grid; gap: 0.45rem; min-width: 0; color: var(--ui-ink); }
+.face-experimental__field input,
+.face-experimental__field select { box-sizing: border-box; width: 100%; min-height: 48px; }
+.face-experimental__field input[type="file"] { padding: 0.5rem; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-page); }
+.face-experimental__check { display: flex; align-items: flex-start; gap: 0.65rem; min-height: 48px; color: var(--ui-ink); line-height: 1.5; }
+.face-experimental__check input { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 0.2rem; }
+.face-experimental .ui-button { min-height: 48px; white-space: normal; }
+.face-experimental__status { min-height: 1.5rem; margin: 0; color: var(--ui-ink); line-height: 1.6; }
+.face-experimental__results { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.face-experimental__photo,
+.face-experimental__suggestion { display: grid; gap: 0.5rem; min-width: 0; padding: 0.85rem; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-page); }
+.face-experimental__photo h3,
+.face-experimental__photo p { margin: 0; color: var(--ui-ink); line-height: 1.5; }
+.face-experimental__suggestion { background: var(--ui-surface); }
+
   .data-view .data-page-header .eyebrow, .data-management > .eyebrow { color: var(--ui-accent); font-weight: 800; letter-spacing: 0.08em; }
   .data-trust { max-width: 1120px; margin: 0 auto 1rem; padding: 1.25rem; border-radius: var(--ui-card-radius); background: linear-gradient(120deg, var(--ui-surface), var(--ui-tint)); }
   .data-trust h2 { margin: 0; color: var(--ui-ink); font-size: 1.1rem; }

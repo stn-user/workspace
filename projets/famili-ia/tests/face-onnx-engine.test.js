@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
-import { createYuNetSFaceEngine } from "../face-onnx-engine.js";
+import {
+  createYuNetSFaceEngine,
+  FACE_YUNET_MAX_DETECTIONS
+} from "../face-onnx-engine.js";
 import {
   createSyntheticFaceImage,
   duplicateSyntheticImageHorizontally
@@ -99,6 +102,26 @@ test("YuNet maps two synthetic detections on a padded image and SFace embeds bot
   }
 });
 
+test("YuNet applies an explicit cap without exceeding its anchor count", async () => {
+  assert.equal(FACE_YUNET_MAX_DETECTIONS, 8400);
+  const limitedEngine = await createYuNetSFaceEngine({
+    yunetModel,
+    sfaceModel,
+    detectorThreshold: 0.3,
+    nmsThreshold: 0.3,
+    maxDetections: 1
+  });
+  try {
+    const image = duplicateSyntheticImageHorizontally(createSyntheticFaceImage());
+    const faces = await limitedEngine.detectFaces(image, {
+      signal: new AbortController().signal
+    });
+    assert.equal(faces.length, 1);
+  } finally {
+    await limitedEngine.dispose();
+  }
+});
+
 test("SFace aligns a synthetic crop and returns a finite 128-value embedding", async () => {
   const image = createSyntheticImage(160, 160);
   const landmarks = [
@@ -136,4 +159,11 @@ test("the ONNX adapter rejects invalid pixel buffers and requires explicit thres
     sfaceModel: new Uint8Array([1]),
     nmsThreshold: 0.3
   }), /seuil YuNet/);
+  await assert.rejects(createYuNetSFaceEngine({
+    yunetModel: new Uint8Array([1]),
+    sfaceModel: new Uint8Array([1]),
+    detectorThreshold: 0.3,
+    nmsThreshold: 0.3,
+    maxDetections: 0
+  }), /limite YuNet/);
 });

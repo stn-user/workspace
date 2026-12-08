@@ -11,6 +11,7 @@ import {
   createConsentedController,
   createMemoryStorage,
   descriptors,
+  addJpegExifOrientation,
   jpegBytes,
   pngBytes
 } from "./helpers/face-indexing-fixtures.js";
@@ -266,6 +267,33 @@ test("les dimensions sont lues dans l'en-tête PNG et JPEG sans décodage", asyn
   assert.deepEqual(await readImageDimensions(new Blob([jpegBytes(1024, 768)])), { width: 1024, height: 768 });
   await assert.rejects(readImageDimensions(new Blob([new Uint8Array(40)])), error => error.code === "unreadable-dimensions");
   await assert.rejects(readImageDimensions(new Blob([jpegBytes(0, 10)])), FaceImageError);
+});
+
+test("le redimensionnement borné utilise les dimensions après orientation EXIF", async () => {
+  const calls = [];
+  const decoder = createBoundedImageDecoder({
+    maxEdge: 100,
+    createBitmap: async (_blob, options) => {
+      calls.push(options);
+      return {
+        width: options.resizeWidth,
+        height: options.resizeHeight,
+        close() {}
+      };
+    },
+    createCanvas: (width, height) => ({
+      getContext: () => ({
+        drawImage() {},
+        getImageData: () => ({ data: new Uint8ClampedArray(width * height * 4) })
+      })
+    })
+  });
+  const decoded = await decoder(new Blob([addJpegExifOrientation(jpegBytes(400, 200), 6)]));
+  assert.deepEqual([decoded.width, decoded.height], [50, 100]);
+  assert.equal(calls[0].imageOrientation, "from-image");
+  assert.equal(calls[0].resizeWidth, 50);
+  assert.equal(calls[0].resizeHeight, 100);
+  assert.throws(() => createBoundedImageDecoder({ imageOrientation: "none" }), TypeError);
 });
 
 test("le décodeur refuse une image trop grande avant tout décodage et réduit les grandes images", async () => {

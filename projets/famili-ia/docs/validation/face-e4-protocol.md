@@ -3,9 +3,11 @@
 **Statut : protocole de travail proposé, non figé et à faire approuver avant toute
 campagne réelle.** Le harnais initial est strictement synthétique. Ses tests
 valident le partitionnement et le calcul des métriques ; ils ne qualifient pas
-YuNet/SFace sur des personnes. L'évaluation réelle attend les autorisations E.6 et
-les décisions produit consignées dans le
-[registre](../architecture/face-decision-register.md).
+YuNet/SFace sur des personnes. Les campagnes de qualification restent soumises
+aux autorisations E.6 et aux décisions produit consignées dans le
+[registre](../architecture/face-decision-register.md). Une passe exploratoire
+locale est rapportée plus loin ; elle ne vaut pas qualification et ne lève pas
+ces prérequis.
 
 ## Annotations et ouverture du test
 
@@ -41,7 +43,7 @@ transmises ni examinées dans le présent dossier. Le statut documentaire reste
 donc « non vérifié » ; aucune photo ne doit être lue avant confirmation que les
 preuves couvrent chaque personne et l'activité précise de qualification.
 
-### Nouveau corpus E.4 déclaré — 8 décembre 2026
+### Nouveau corpus E.4 déclaré — 8 décembre 2026 (état initial avant la passe rapportée)
 
 Le propriétaire précise que le jeu courant comprend 27 photos : 20 avec visage
 (34 occurrences) et 7 sans visage. Trois photos ont été ajoutées au jeu actif
@@ -54,21 +56,22 @@ personne inconnue ; la répartition des rôles par photo reste à vérifier avec
 registre d'autorisations. Le dossier local doit être aligné sur ces 27 photos
 ou toute exclusion documentée avant extraction EXIF. Les formulaires signés
 seraient des documents V1.0 distincts des brouillons du dépôt, et les fichiers
-de correspondance seraient conservés dans une archive chiffrée. Aucun fichier
-de photo, d'annotation ou d'autorisation n'a été ouvert.
+de correspondance seraient conservés dans une archive chiffrée. À cette étape
+initiale, avant la passe exploratoire rapportée plus bas, aucun fichier de photo,
+d'annotation ou d'autorisation n'avait été ouvert.
 
 | Élément | Niveau de preuve | État au 8 décembre |
 |---|---|---|
 | Comptage du corpus | Rapporté, cohérent arithmétiquement | Le propriétaire explique l'écart par 3 ajouts au jeu actif précédent : 2 Face et 1 NoFace. Jeu courant déclaré : 27 photos (20 Face, 34 occurrences de visages, 7 NoFace). L'ancien décompte de 25 bruts incluait 1 photo exclue et ne décrit plus le jeu courant. Aucun fichier inspecté. |
 | Photos du nouveau corpus | Rapporté, périmètre à aligner | Le dossier de travail doit correspondre aux 27 photos annotées, ou chaque exclusion doit être explicitement consignée. Aucun nom de fichier ni photo n'a été examiné. |
-| Formulaires signés et archive | Rapporté | Les formulaires seraient des documents V1.0 distincts des brouillons v0.3/P01–P05 du dépôt. Le propriétaire confirme que l'accord V1.0 couvre la détection sur la photo de la personne non enrôlée ; cette portée reste rapportée, les pièces et leur chiffrement effectif n'ont pas été examinés. Le propriétaire déclare qu'aucun mineur n'est inclus. |
+| Formulaires signés et archive | Attestation du responsable, 8 décembre 2026 | Le responsable atteste avoir vérifié localement, hors dépôt et dans son archive chiffrée, que toutes les personnes incluses dans cette passe exploratoire sont majeures et disposent chacune d'une fiche E.4 signée. Les pièces ne sont pas inspectées par l'agent ; aucune identité, signature ni copie de l'archive n'est versée au dépôt. Cette attestation n'est ni une vérification indépendante ni un avis juridique. Aucun mineur n'est inclus dans cette passe ; FACE-009 et FACE-018 restent maintenus pour tout corpus futur. |
 | Table des personnes et autorisations | Rapporté | Le propriétaire déclare les tables complétées. Leur contenu et leur correspondance avec chaque photo ne sont pas vérifiés ; ne pas transmettre les identités ou les documents signés. |
 | Annotations et catégories | Rapporté, schéma décrit | L'annotation géométrique utilise `label_name` (`Face`/`NoFace`), des boîtes en pixels (origine en haut à gauche, x/y/largeur/hauteur), une ligne par visage et des boîtes vides pour `NoFace`. Le propriétaire indique que la nouvelle annotation contient `person_id` sur chacune des 34 lignes Face, associé à la boîte de cette instance, sans valeur manquante. Cette version remplace le schéma antérieur décrit comme une jointure au seul niveau image. Le contenu n'a pas été inspecté ; l'alignement des personnes et rôles avec le registre d'autorisations reste à vérifier localement. Conserver cette annotation pseudonymisée hors dépôt. |
 | Revue des annotations | Rapporté | Un annotateur unique a réalisé l'annotation et un contrôle de cohérence par croisement avec le registre d'autorisations ; cela ne constitue pas une revue indépendante. Les groupes de prises de vue restent estimés à partir des noms/résolutions/configurations. Le propriétaire autorise une extraction EXIF locale limitée à date/heure et modèle d'appareil, sans GPS ; elle n'a pas été effectuée et attend l'alignement du dossier sur les 27 photos. |
 | Portée visée | Décision rapportée | Le propriétaire choisit une campagne formelle limitée à la détection et aux personnes connues ; l'évaluation du FAR/open-set et la clôture E.4 complète restent ouvertes. |
-| Critères limités | Proposition acceptée, non figée | Le propriétaire accepte comme candidats le rappel détection ≥90 %, zéro faux positif sur les images `NoFace` du test final (la proposition initiale portait sur 6), ≥90 % de sondes connues correctement rapprochées et zéro identité erronée. Les dénominateurs et critères seront figés après réconciliation et découpage ; aucune campagne n'a eu lieu. |
+| Critères limités | Proposition acceptée, non figée | Le propriétaire accepte comme candidats le rappel détection ≥90 %, zéro faux positif sur les images `NoFace` du test final (la proposition initiale portait sur 6), ≥90 % de sondes connues correctement rapprochées et zéro identité erronée. Les dénominateurs et critères seront figés après réconciliation et découpage ; aucune campagne formelle de qualification n'a eu lieu. |
 | Copies de travail dans le dépôt | Absence vérifiée aux anciens chemins | `Annotation.csv` et `02-photos-autorisations.csv` ne sont plus présents aux chemins précédemment signalés dans l'arbre de travail ; le propriétaire déclare les avoir sortis du dépôt. Leur nouvel emplacement et leur chiffrement n'ont pas été inspectés. |
-| Campagne réelle | Non exécutée | Aucune photo n'a été lue, hachée ou analysée pour cette campagne ; aucune qualification n'en résulte. |
+| Passe exploratoire locale | Rapport agrégé rapporté par le propriétaire, 8 décembre 2026 | Une exécution locale unique est rapportée sur 26 images avec FACE-030 (`0.6`/`0.3`). Le résumé fourni est consigné ci-dessous ; l'exécution et ses entrées n'ont pas été vérifiées indépendamment. `qualification: false` ; cette passe ne clôt pas E.4. |
 
 Le brouillon de fiche d'information version 0.3 et les fiches P01–P05 préparés
 dans le dépôt indiquent expressément « non prêts à signer ». Le propriétaire
@@ -96,9 +99,10 @@ l'autorisation des personnes représentées, et ne constitue pas un avis juridiq
 Une [fiche d'information et de recueil du consentement](../compliance/E6/Rgpd/fiche-information-consentement-e4.md)
 est disponible comme brouillon vierge version 0.3 ; elle n'est pas prête à
 signer. Le propriétaire rapporte maintenant des formulaires signés pour un
-nouveau corpus, mais leur version et leur portée n'ont pas été vérifiées. Le
-protocole, les seuils, les paramètres, la rétention et le traitement des
-personnes mineures restent à valider.
+nouveau corpus, mais leur version et leur portée n'ont pas été vérifiées par
+l'agent. Le protocole, les seuils, les paramètres et la rétention restent à
+valider. Tout éventuel corpus futur comprenant des personnes mineures reste
+hors périmètre et soumis aux verrous FACE-009/FACE-018.
 
 Avant toute lecture ou analyse des JPG, il faut vérifier localement que les
 preuves annoncées existent, couvrent les personnes et l'activité prévues,
@@ -192,11 +196,17 @@ identification et de tolérer davantage d'abstentions.
    confirmation ne remplace pas les autorisations individuelles ni les validations
    encore requises.
 
-Le harnais actuel ne prend que `--synthetic` et ne lit pas de corpus réel. Il
-faudra d'abord implémenter et vérifier un chemin de campagne locale, sans noms,
-photos ou identifiants dans les logs, puis le valider sur données synthétiques.
-La campagne réelle n'est donc pas lançable avec le script actuel, même après
-fourniture des informations ci-dessus.
+`scripts/face-e4-evaluation.js` reste limité à `--synthetic`. Le chemin distinct
+`scripts/face-e4-local-runner.js` permet une passe exploratoire locale et a été
+validé sur données synthétiques ; il ne réalise ni adjudication réelle ni
+qualification formelle. Une exécution exploratoire locale unique est maintenant
+rapportée ci-dessous ; elle ne remplace pas une campagne de qualification.
+Avant toute campagne formelle, les CSV doivent inclure les dimensions
+`image_width`/`image_height`, les autorisations et groupes doivent passer le
+précontrôle, les seuils E.4 gelés par FACE-030 (`scoreThreshold=0.6`,
+`nmsThreshold=0.3`) doivent être appliqués, et les préalables applicables E.6
+doivent être satisfaits. Le runner bloque l'inférence si les dimensions ne
+concordent pas.
 
 Conserver sans écrasement les copies, empreintes, rapports et pièces historiques
 déjà retrouvés. Toute nouvelle recette doit avoir un manifeste horodaté, les
@@ -208,10 +218,10 @@ persistée (FACE-029). Cette mise à jour documentaire n'a traité aucune photo.
 
 ## Séparation des jeux et harnais initial
 
-- `scripts/face-e4-evaluation.js` n'accepte pour l'instant que le mode
-  `--synthetic` et fabrique ses propres données déterministes. Il ne lit aucun
-  chemin de corpus ; les modes de corpus réel et d'adjudication réelle ne sont pas
-  implémentés.
+- `scripts/face-e4-evaluation.js` n'accepte que le mode `--synthetic` et fabrique
+  ses propres données déterministes ; il ne lit aucun corpus. Le runner
+  exploratoire distinct qui lit le schéma local est décrit ci-dessous ; il ne fait
+  ni adjudication réelle ni qualification formelle.
 - Le partitionnement déterministe relie les personnes et leurs groupes
   d'acquisition, puis garde chaque composante entière dans calibration ou test.
   Les deux partitions doivent contenir des personnes enrôlées et inconnues.
@@ -237,6 +247,118 @@ persistée (FACE-029). Cette mise à jour documentaire n'a traité aucune photo.
   quasi-doublons et l'adjudication des dérivations restent une étape humaine à
   définir et prouver avant tout corpus réel ; le harnais synthétique ne les
   automatise pas.
+
+### Runner exploratoire sur le schéma E.4
+
+`scripts/face-e4-local-runner.js` est séparé du partitionneur/calibrateur
+`scripts/face-e4-evaluation.js`. Il accepte un dossier externe au dépôt, une
+annotation, un registre d'autorisations et `03-groupes-acquisition.csv`. Avant
+tout décodage, il contrôle le périmètre réduit de 26 images (19 images Face,
+32 boîtes, 7 NoFace), les quatre personnes de référence, l'absence de sonde
+inconnue, les jointures incluses et la séparation des groupes de référence et
+de sondes connues. Chaque ligne d'annotation doit fournir `image_width` et
+`image_height`, constants pour toutes les annotations d'une même photo. Le runner
+décode chaque image avec Chromium en mode `from-image`, qui applique l'orientation
+EXIF observée. Le contrôle exige que les dimensions CSV correspondent exactement
+aux dimensions de la bitmap Chromium non redimensionnée ; un écart bloque avant
+le chargement du worker. Un tag EXIF non neutre ne bloque pas à lui seul. Le
+décodeur borné tient compte de l'orientation EXIF pour calculer les dimensions
+de redimensionnement. Le mode et le contrôle sont couverts par un JPEG synthétique
+orienté. Le runner vérifie aussi les doublons binaires
+SHA-256, pas les quasi-doublons visuels, qui reposent sur `Id_groupe_acquisition`.
+Les lignes `A_verifier`, `Exclu` et `Exclue` ne sont pas incluses ; les valeurs
+inconnues ou contradictions de statut font échouer le précontrôle.
+
+Pour une référence E.4 située dans une image multi-visages, le runner n'autorise
+l'enrôlement que si `person_id` désigne exactement une boîte annotée. Il extrait
+les pixels de cette boîte dans l'image décodée, rejette les boîtes invalides,
+chevauchantes, absentes ou ambiguës, puis exige exactement une détection dans le
+recadrage avant de calculer l'embedding. Le recadrage est réservé à l'enrôlement
+exploratoire ; les métriques de détection continuent d'utiliser l'image entière.
+La séparation des `Id_groupe_acquisition` entre référence et sondes connues reste
+stricte. Cette règle E.4 ne modifie pas FACE-021 ni le parcours d'enrôlement
+produit, qui exige toujours exactement un visage détecté dans la photo entière.
+
+Pour cette seule passe exploratoire E.4, le responsable a fixé a priori
+`scoreThreshold=0.6` et `nmsThreshold=0.3` (FACE-030), sans reprendre les
+valeurs de `face-e5-qa.js` ou `bench.js` et sans ajustement sur le corpus réel.
+Le runner rejette toute autre paire d'arguments avant de lire les CSV ou les
+photos. Ces valeurs ne définissent aucun seuil global de production.
+
+Le décodage JPEG/PNG borné s'exécute dans Chromium local, via un serveur
+éphémère limité à `127.0.0.1`; le worker Node charge YuNet/SFace dont les
+empreintes sont contrôlées par `face-model-manifest.js`. Le rapport consigne les
+paramètres effectivement utilisés par le worker : `scoreThreshold`,
+`nmsThreshold` et `maxDetections`. La limite est fixée à 8 400, le nombre maximal
+d'ancres YuNet (80² + 40² + 20²), et n'est donc pas ajustée au corpus. Les deux
+seuils de détection sont obligatoires en ligne de commande ; aucun seuil de
+rapprochement n'est calibré. Le runner exige
+`--annotation-coordinates chromium-exif-oriented-pixels` : les boîtes sont mises
+à l'échelle depuis les dimensions vérifiées dans le repère orienté par Chromium.
+
+La sortie JSON ne contient que des compteurs et mesures agrégés : détection,
+contrôles NoFace, Top-1 fermé pour les sondes connues et résumé min/médiane/max
+des scores Top-1. Aucune sonde inconnue n'est incluse ; aucun FAR, seuil
+d'acceptation, score par photo, nom, identifiant, chemin, vecteur ou association
+n'est produit. Le rapport est marqué exploratoire et ne vaut ni qualification
+E.4, ni validation juridique. Une tentative exploratoire antérieure sur le
+corpus réel s'est arrêtée avant la publication d'un rapport ; elle ne constitue
+ni une campagne ni une qualification. Une exécution exploratoire ultérieure est
+rapportée ci-dessous ; elle ne clôt pas E.4.
+
+### Résumé agrégé de la passe exploratoire locale — 8 décembre 2026
+
+Résumé communiqué par le propriétaire pour une exécution locale unique :
+
+| Champ | Valeur |
+|---|---:|
+| Images traitées | 26 |
+| FACE-030 `scoreThreshold` / `nmsThreshold` | 0.6 / 0.3 |
+| `knownProbeIdentification.detectedFaces` | 28 |
+| `knownProbeIdentification.top1Evaluated` | 25 |
+| Similarité Top-1 minimale / médiane / maximale | 0.270 / 0.640 / 0.814 |
+| `qualification` | `false` |
+
+Ce résumé est rapporté, non vérifié indépendamment. Le champ `detectedFaces`
+compte les sondes connues associées à une détection par correspondance de boîte.
+Le champ `top1Evaluated` ne compte que celles qui passent ensuite la vérification
+de disponibilité des profils de référence et produisent un classement non vide.
+Le code ne publie pas l'attribution individuelle des trois cas d'écart ; aucune
+cause plus précise n'est inférée ici.
+
+Le minimum Top-1 de 0.270, avec une médiane de 0.640 et un maximum de 0.814,
+est un point de vigilance. Ces valeurs ne justifient pas de calibrer ou modifier
+un seuil sur ce lot. Cette passe exploratoire ne constitue ni une qualification,
+ni une campagne formelle, et ne clôt pas E.4.
+
+En cas d'échec, le runner écrit sur stderr un unique objet JSON de la forme
+`{"error":{"step":"…","subcode":"…","message":"…"}}`. Les étapes sont
+`preflight`, `worker-init`, `enroll`, `probe` et `report`. Le message technique
+est limité et filtré avant affichage pour exclure les chemins, noms de fichiers,
+identifiants de personnes/photos et valeurs numériques individuelles. Aucun
+rapport partiel ni aide CLI n'est émis avec l'erreur. Le worker transmet son
+code et son message au runner ; les erreurs de recadrage de référence sont
+classées `enroll`. Cette forme de diagnostic est testée uniquement avec des
+fixtures synthétiques et ne révèle pas la cause d'une tentative antérieure.
+
+Validation synthétique du runner et du contrat ONNX :
+
+```powershell
+node --test tests\face-e4-exploratory.test.js tests\face-onnx-engine.test.js tests\face-indexing-controller.test.js tests\face-matching.test.js
+```
+
+Un test Chromium distinct crée un JPEG synthétique portant l'orientation EXIF 6 ;
+il vérifie que les dimensions retournées par Chromium sont orientées et que le
+redimensionnement borné conserve ce repère. Aucun fichier réel n'est utilisé par
+ce test. Le test d'intégration crée 26 PNG noirs temporaires sans personne réelle, avec
+le schéma 19/32/7, quatre profils enrôlés et aucune sonde inconnue, puis lance le vrai décodage
+local et le worker YuNet/SFace. Il vérifie également qu'un désaccord synthétique
+de dimensions bloque avant le chargement du worker, puis contrôle les paramètres
+agrégés publiés. Un échec synthétique d'initialisation du worker vérifie le
+format structuré et le filtrage des chemins et identifiants ; les tests dédiés
+vérifient séparément les rôles multi-visages,
+les sondes connues, le contrôle NoFace et le rejet d'une collision de groupes.
+Cela ne valide pas les annotations ni la qualité sur le corpus réel.
 
 Lancer uniquement le scénario mécanique synthétique :
 
@@ -271,9 +393,10 @@ seuils de calibration synthétique et limites.
   partitions reproductibles sans fuite de personne/acquisition, le rejet des
   doublons et annotations non adjugées, l'isolation calibration/test et les
   métriques/intervalles sur données synthétiques.
-- Un futur harnais réel devra lire exclusivement un corpus autorisé depuis un
-  emplacement externe au dépôt et ne produire que des résultats agrégés ; jamais
-  de photo, embedding, profil, identifiant de personne ou chemin source dans Git,
-  les logs CI ou un rapport public.
+- Le runner local reste manuel et ne doit être lancé sur le corpus réel qu'après
+  confirmation du repère de coordonnées, gel des seuils YuNet/NMS et franchissement
+  des décisions préalables E.6. Enregistrer toute sortie agrégée hors du dépôt ;
+  jamais de photo, embedding, profil, identifiant de personne ou chemin source dans
+  Git, les logs CI ou un rapport public.
 - Le rapport final doit identifier l'évaluateur, la version du protocole et la
   décision produit, sans être présenté comme validation légale.

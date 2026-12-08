@@ -39,19 +39,16 @@ export function validateFaceMatchThresholds(thresholds) {
   }
 }
 
-export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
-  validateFaceMatchThresholds(thresholds);
+export function rankFaceProfiles(queryEmbedding, profiles) {
   if (!Array.isArray(profiles)) {
     throw new TypeError("Les profils enrôlés doivent être une liste.");
   }
 
   const query = normalizeEmbedding(queryEmbedding, "Le vecteur analysé");
-  if (profiles.length === 0) {
-    return { status: "unknown", reason: "no-enrolled-profiles", score: null };
-  }
+  if (profiles.length === 0) return [];
 
   const seenProfileIds = new Set();
-  const rankedProfiles = profiles.map((profile, profileIndex) => {
+  return profiles.map((profile, profileIndex) => {
     if (!profile || typeof profile !== "object" || typeof profile.id !== "string" || !profile.id.trim()) {
       throw new TypeError(`Le profil enrôlé ${profileIndex + 1} doit avoir un identifiant.`);
     }
@@ -68,6 +65,14 @@ export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
     -Infinity);
     return { profileId: profile.id, similarity };
   }).sort((left, right) => right.similarity - left.similarity || left.profileId.localeCompare(right.profileId));
+}
+
+export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
+  validateFaceMatchThresholds(thresholds);
+  const rankedProfiles = rankFaceProfiles(queryEmbedding, profiles);
+  if (rankedProfiles.length === 0) {
+    return { status: "unknown", reason: "no-enrolled-profiles", score: null };
+  }
 
   const best = rankedProfiles[0];
   if (best.similarity < thresholds.minimumSimilarity) {

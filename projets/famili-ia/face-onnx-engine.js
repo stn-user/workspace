@@ -5,6 +5,10 @@ const YUNET_SIZE = 640;
 const SFACE_SIZE = 112;
 const SFACE_EMBEDDING_SIZE = 128;
 const STRIDES = [8, 16, 32];
+export const FACE_YUNET_MAX_DETECTIONS = STRIDES.reduce(
+  (total, stride) => total + (YUNET_SIZE / stride) ** 2,
+  0
+);
 const SFACE_LANDMARKS = [
   [38.2946, 51.6963],
   [73.5318, 51.5014],
@@ -22,6 +26,12 @@ function throwIfAborted(signal) {
 function validateThreshold(value, name) {
   if (!Number.isFinite(value) || value < 0 || value > 1) {
     throw new TypeError(`${name} doit être compris entre 0 et 1.`);
+  }
+}
+
+function validateDetectionLimit(value) {
+  if (!Number.isInteger(value) || value <= 0 || value > FACE_YUNET_MAX_DETECTIONS) {
+    throw new TypeError(`La limite YuNet doit être comprise entre 1 et ${FACE_YUNET_MAX_DETECTIONS}.`);
   }
 }
 
@@ -117,7 +127,7 @@ function intersectionOverUnion(left, right) {
   return union > 0 ? intersection / union : 0;
 }
 
-function decodeYuNet(outputs, image, mapping, scoreThreshold, nmsThreshold) {
+function decodeYuNet(outputs, image, mapping, scoreThreshold, nmsThreshold, maxDetections) {
   const candidates = [];
   let originalOrder = 0;
   for (let level = 0; level < STRIDES.length; level += 1) {
@@ -187,7 +197,7 @@ function decodeYuNet(outputs, image, mapping, scoreThreshold, nmsThreshold) {
     selected.push(candidate);
   }
 
-  return selected.map((candidate, index) => ({
+  return selected.slice(0, maxDetections).map((candidate, index) => ({
     faceId: `face-${index + 1}`,
     box: candidate.box,
     landmarks: candidate.landmarks
@@ -273,10 +283,12 @@ export async function createYuNetSFaceEngine({
   sfaceModel,
   detectorThreshold,
   nmsThreshold,
+  maxDetections = FACE_YUNET_MAX_DETECTIONS,
   onInitializationTiming
 } = {}) {
   validateThreshold(detectorThreshold, "Le seuil YuNet");
   validateThreshold(nmsThreshold, "Le seuil NMS");
+  validateDetectionLimit(maxDetections);
   if (onInitializationTiming !== undefined && typeof onInitializationTiming !== "function") {
     throw new TypeError("Le récepteur des durées d'initialisation doit être une fonction.");
   }
@@ -349,7 +361,7 @@ export async function createYuNetSFaceEngine({
         )
       });
       throwIfAborted(signal);
-      return decodeYuNet(outputs, image, mapping, detectorThreshold, nmsThreshold);
+      return decodeYuNet(outputs, image, mapping, detectorThreshold, nmsThreshold, maxDetections);
     },
     async createEmbedding(image, face, { signal }) {
       validatePixelImage(image);
