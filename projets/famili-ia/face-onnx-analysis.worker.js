@@ -22,15 +22,12 @@ function post(message, transfer) {
 }
 
 function serializeMatch(match) {
-  if (match.status === "candidate") {
-    return {
-      status: match.status,
-      profileId: match.profileId
-    };
-  }
   return {
     status: match.status,
     reason: match.reason,
+    ...(match.profileId ? { profileId: match.profileId } : {}),
+    ...(Number.isFinite(match.score) ? { score: match.score } : {}),
+    ...(Array.isArray(match.candidates) ? { candidates: match.candidates } : {}),
     ...(match.candidateProfileIds
       ? { candidateProfileIds: match.candidateProfileIds }
       : {})

@@ -5255,15 +5255,15 @@ initImportView();
 void refreshLocalQwenAvailability();
 initAssistantView();
 
-if (import.meta.env.DEV && import.meta.env.MODE !== "face-e5"
-  && import.meta.env.VITE_FACE_EXPERIMENTAL_ENABLED === "true") {
+if (import.meta.env.MODE === "face-test") {
   void familyStateReady
     .then(() => import("./face-experimental-view.js"))
     .then(({ mountFaceExperimental }) => mountFaceExperimental({
       root: document.querySelector("#face-experimental-root"),
       members: getFamilyMembers()
     }))
-    .catch(() => {
+    .catch(error => {
+      console.error("Impossible d'initialiser le parcours facial du build de test.", error);
       const root = document.querySelector("#face-experimental-root");
       if (!root) return;
       root.hidden = false;

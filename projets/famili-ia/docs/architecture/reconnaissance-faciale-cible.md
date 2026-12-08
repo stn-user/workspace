@@ -5,15 +5,17 @@
 Ce document décrit une cible d'architecture demandée pour une éventuelle fonction
 familiale locale. **Il ne constitue ni une qualification, ni une autorisation de
 traitement réel, ni un avis juridique ou de mise en marché.**
-Le produit standard garde le traitement facial désactivé. Une tranche
-expérimentale, volatile et non qualifiée est raccordée uniquement en développement
-si `VITE_FACE_EXPERIMENTAL_ENABLED=true` ; le défaut reste `false`. Cette tranche
-exige un accord par tâche et une déclaration d'absence de mineurs, applique FACE-021
-sur une référence plein cadre à visage unique, et ne conserve gabarits, suggestions
-ou confirmations qu'en mémoire de session. Elle n'écrit aucune annotation ou
-association et doit rester réservée aux fixtures synthétiques tant que les portes
-E.4/E.6 ne sont pas levées. Le flag de développement n'est pas une autorisation ;
-aucun traitement de données réelles n'est exécuté dans le cadre de cette tranche.
+Le produit standard garde le traitement facial désactivé. Le build dédié
+`npm run build:face-test` raccorde le worker et le coffre Android, persiste les
+gabarits de référence et les associations confirmées par l'utilisateur, et permet
+leur purge ; il n'est pas activé dans le build standard ou de production. Il reste
+expérimental et non qualifié, réservé aux fixtures synthétiques, avec accord par
+tâche, exclusion des mineurs et FACE-021 (référence plein cadre à visage unique).
+Les suggestions montrent les trois meilleurs scores bruts au plus, mais aucune
+association n'est écrite sans confirmation humaine. E.4 reste ouverte : aucune
+qualification ni FAR n'est revendiqué, et FACE-030 n'est pas modifiée. Le build de
+test ne valide ni le fournisseur Android ni les portes E.4/E.5/E.6, et n'autorise
+pas de données réelles.
 Un parcours QA E.5 distinct intègre le worker
 ONNX et les modèles YuNet/SFace sur des fixtures synthétiques ; il ne constitue
 pas un parcours produit et ne produit ni association nominative ni persistance. Le contrat
@@ -35,10 +37,11 @@ profil, les deux détections du premier élément restent inconnues.
 L'E2E vérifie aussi que les buffers des modèles et de chaque image sont détachés
 avant de générer l'image suivante. Cela valide le transfert séquentiel, pas une
 mesure de mémoire maximale ni un test sur appareil.
-Le build standard exclut le client, le worker, les poids et ONNX Runtime. Le mode
-de développement expérimental les charge depuis les fixtures locales vérifiées
-par SHA-256 ; il n'est pas activable dans les builds de production. Le build QA
-E.5 les embarque explicitement pour la recette synthétique ; ses artefacts et
+Le build standard exclut le client, le worker, les poids et ONNX Runtime. Le build
+`face-test` et le build QA E.5 les embarquent explicitement depuis les fixtures
+locales vérifiées par SHA-256 ; `face-test` est un profil Android dédié, non activé
+en production, et le parcours QA E.5 reste sans coffre ni association. Leurs
+artefacts et
 ses limites sont décrits dans le [protocole E.5](../validation/face-e5-protocol.md).
 Un worker distinct réservé au harnais E2E continue de tester le rapprochement synthétique.
 Un lot E2E de 50 images RGBA synthétiques a été traité séquentiellement dans
@@ -89,13 +92,12 @@ Preuves sur le même état du code :
   et aucun de ses JavaScript embarqués ne contient les marqueurs du prototype, des
   modèles ou d'ONNX Runtime.
 
-**Statut : prototype isolé du produit = validé dans le périmètre vérifié.** Aucun
-parcours utilisateur standard couvert par ces routes ne déclenche le prototype et
-celui-ci n'est pas distribué dans le build Web/ APK inspecté. Le nouveau parcours
-expérimental requiert le flag explicite dans Vite dev et utilise uniquement un
-stockage de session en mémoire ; il n'est pas inclus dans le bundle de production.
-Cela ne qualifie pas les
-modèles et ne ferme pas E.4, E.5 ou E.6.
+**Statut : build standard sans prototype ; profil `face-test` dédié.** Aucun
+parcours utilisateur standard ne déclenche le prototype ni ne l'inclut dans le
+build standard Web/Android. Le profil de test explicite raccorde le parcours au
+coffre Android et persiste uniquement les gabarits et associations confirmées ;
+il reste désactivé en production. Cela ne qualifie pas les modèles et ne ferme
+pas E.4, E.5 ou E.6.
 
 Ces essais ne valident ni la détection sur des visages réels, ni la qualité biométrique,
 ni les performances sur un appareil cible.
@@ -205,8 +207,8 @@ Ces sujets restent à valider séparément, comme indiqué dans le [plan E.4–E
 
 **Décision utilisateur du 2 décembre 2026 :** YuNet 2023mar + SFace 2021dec est
 retenu comme candidat ; EdgeFace est écarté de ce candidat. Cette décision ne clôt
-pas E.4, E.5 ou E.6 et n'autorise ni données réelles ni intégration produit. Le POC
-actuel reste isolé et synthétique.
+pas E.4, E.5 ou E.6 et n'autorise pas de données réelles. FACE-031 autorise
+uniquement un build de test dédié sur données synthétiques.
 
 ## Runtime choisi et limites du prototype
 
@@ -354,17 +356,19 @@ le plan d'implémentation concret est intégré dans
   validation photo par photo n'est requise. L'utilisateur peut consulter,
   corriger ou supprimer une association après coup. Non-correspondance et
   ambiguïté restent sans attribution. Cette orientation produit est décidée,
-  mais non implémentée ni qualifiée ; le mode expérimental actuel ne fait que
-  proposer puis confirmer en mémoire de session.
+  mais non implémentée ni qualifiée. Le build de test FACE-031 affiche des
+  candidats non calibrés et n'écrit qu'après confirmation humaine ; il ne réalise
+  pas l'association automatique de FACE-015.
 - Distinguer les embeddings de requête des gabarits de référence : les premiers
   restent dans le worker ; les seconds ne persistent que dans le coffre et ne sont
   fournis qu'au chemin de rapprochement autorisé. Aucun des deux ne va dans l'état
   applicatif général, les journaux ou Qwen.
-- Le prototype produit reste désactivé par défaut. La tranche développement
-  expérimentale n'utilise aucun coffre : références, reçus, suggestions et
-  confirmations sont volatils, purgés à la fermeture ou par action utilisateur.
-  Elle ne raccorde ni annotations ni associations persistantes. Aucun gabarit
-  persistant n'est écrit avant validation du coffre et du cycle de vie.
+- Le prototype produit reste désactivé par défaut. Seul le build Android de test
+  FACE-031 raccorde le coffre ; il persiste les références et les associations
+  après confirmation explicite, et permet leur purge. Les reçus et autorisations
+  restent en mémoire de session ; aucune annotation ni index n'est modifié. Ce
+  build ne valide ni le fournisseur ni le cycle de vie et n'autorise pas de
+  données réelles.
 
 ### E.4 — Qualifier le candidat avant toute proposition nominative
 
@@ -535,9 +539,9 @@ validations à obtenir.
   La perte de clé ou la réinstallation peut imposer un nouvel enrôlement ; les
   photos originales ne sont pas supprimées par cette politique.
 
-Le fournisseur Android prototype et son adaptateur sont présents, mais ne sont
-pas raccordés au parcours produit et n'ont pas été vérifiés sur appareil ni
-revus indépendamment. Le snapshot conserve en clair les identifiants de
+Le fournisseur Android prototype et son adaptateur sont raccordés uniquement au
+build de test FACE-031, mais n'ont pas été vérifiés sur appareil ni revus
+indépendamment. Le snapshot conserve en clair les identifiants de
 profil/référence comme métadonnées. La rotation/révocation de clé et la purge
 restent à valider. Android Keystore ne garantit pas une protection matérielle
 uniforme. Ne jamais placer une clé en clair dans Web Storage, les préférences ou
@@ -722,9 +726,9 @@ estimateur d'âge.
 | Profils | Profil courant et proches : nom, initiales/avatar texte et données de fiche ; aucune photo faciale de référence n'est prévue dans le formulaire actuel. | Ajouter une ou plusieurs références par profil, un état d'autorisation séparé et un retrait explicite. La photo ne vaut pas consentement. |
 | Sélection et sources | Web : choix explicite de fichiers. Android : Photo Picker, actuellement limité à cinq JPEG/PNG par appel. OneDrive/Dropbox peuvent parcourir un compte autorisé, mais leurs photos sont actuellement en métadonnées seules ; Google Drive conserve son sélecteur explicite. | Aucun plafond applicatif de cinq photos par tâche Android : accepter un ensemble plus large, en ajoutant des sélections successives à la même tâche si le sélecteur ou la plateforme limite un appel. Traiter progressivement avec mémoire bornée, progression, annulation et erreurs explicites ; mesurer sur Android physique 4 Go. Pour OneDrive/Dropbox, la lecture des octets est hors première tranche ; elle exige une revue distincte des portées et un accord explicite avant chaque indexation faciale, en plus de l'autorisation individuelle. |
 | Accès aux pixels | L'import conserve des métadonnées et une vignette, pas le fichier original ; les vignettes ne conviennent pas au calcul d'identité. | Charger les octets originaux sélectionnés/téléchargés dans un traitement borné et temporaire ; jamais analyser une vignette ni conserver une copie cloud par défaut. |
-| Analyse | `face-onnx-engine.js` exécute YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM. Le produit standard n'importe pas le client/worker ni les poids ; le mode expérimental les charge uniquement en Vite dev depuis les fixtures locales dont les empreintes sont vérifiées. Le mode QA E.5 utilise également des fixtures synthétiques ; aucun de ces parcours ne qualifie les photos réelles ni les plateformes de distribution. | Toute activation produit reste bloquée jusqu'aux validations E.4/E.6 et à la revue de distribution ; YuNet+SFace demeure non qualifié. |
-| Rapprochement | Le produit standard ne réalise pas de rapprochement. Le flag de développement expérimental affiche des suggestions pour profils adultes autorisés ; chaque confirmation reste volatile, ne modifie pas les annotations et n'est jamais automatique. Les paramètres sont provisoires et non calibrés. | Pendant E.4/E.5, aucune association réelle ne doit être créée (FACE-029). La tranche ne qualifie pas le modèle et FACE-015 reste inactive. |
-| Persistance et suppression | Aucun coffre biométrique n'est raccordé. La tranche expérimentale garde références, confirmations et reçus uniquement en mémoire et propose une purge de session ; `deleteDocument` supprime la fiche, pas l'original utilisateur. | Le stockage biométrique persistant reste bloqué. Coffre, clés, accès, rétention, migration, purge vérifiée et effets de suppression doivent être examinés avant toute persistance. |
+| Analyse | `face-onnx-engine.js` exécute YuNet 2023mar et SFace 2021dec avec ONNX Runtime Web 1.31.1 en WASM. Le build standard n'importe pas le client/worker ni les poids ; `face-test` et le mode QA E.5 utilisent les fixtures locales dont les empreintes sont vérifiées. Aucun de ces parcours ne qualifie les photos réelles ni les plateformes de distribution. | Toute activation produit reste bloquée jusqu'aux validations E.4/E.6 et à la revue de distribution ; YuNet+SFace demeure non qualifié. |
+| Rapprochement | Le produit standard ne réalise pas de rapprochement. Le build `face-test` affiche jusqu'à trois candidats autorisés avec score brut non calibré ; chaque association nécessite une confirmation manuelle et n'est jamais automatique. | Les sorties des évaluations E.4/E.5 restent dans leur périmètre candidats/mesures (FACE-029). `face-test` ne qualifie pas le modèle ; aucune qualification ni FAR n'est revendiqué et FACE-030 reste inchangée. |
+| Persistance et suppression | Le build Android `face-test` raccorde le coffre pour les gabarits et associations confirmées, puis purge les deux ; les octets photos et scores ne sont pas enregistrés. Le build standard garde le coffre désactivé. | Cette autorisation de build test (FACE-031) n'est ni une validation du fournisseur, ni une activation de production, ni une permission d'utiliser des données réelles. |
 | Recherche par âge | Recherche photo actuelle fondée sur métadonnées et annotations ; [Qwen](./assistant-evaluation.md) n'analyse pas les pixels. | Une requête comme « à deux ans » doit reposer sur dates de naissance et de prise de vue/annotations fiables, pas sur une estimation d'âge faciale. Qwen ne reçoit ni photo, ni recadrage, ni vecteur. |
 
 Les raccordements existants se trouvent notamment dans

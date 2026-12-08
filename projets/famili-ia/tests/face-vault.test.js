@@ -55,6 +55,58 @@ test("le stockage ne contient ni gabarit ni clé en clair", async () => {
   assert.equal(JSON.stringify(vault).includes(TEST_KEY), false);
 });
 
+test("les associations confirmées sont scellées, filtrées par autorisation et purgées avec le profil", async () => {
+  const { adapter, vault } = setup();
+  const documentId = "a".repeat(64);
+  const association = {
+    documentId,
+    faceNumber: 1,
+    profileId: "u-a",
+    createdAt: "2026-12-08T12:00:00.000Z"
+  };
+  await vault.putAssociation(association);
+  await vault.putReference("u-a", "r1", template(1));
+
+  const stored = JSON.stringify(adapter.raw());
+  assert.equal(stored.includes(association.createdAt), false);
+  assert.equal(stored.includes("face-match"), false);
+  assert.equal(stored.includes(String(MARKER)), false);
+  assert.equal(adapter.raw().schemaVersion, FACE_VAULT_SCHEMA_VERSION);
+  assert.deepEqual(await vault.readAssociations({
+    profileIds: ["u-a"],
+    isAuthorized: () => true
+  }), [{
+    schemaVersion: 1,
+    ...association,
+    origin: "face-match"
+  }]);
+  assert.deepEqual(await vault.readAssociations({
+    profileIds: ["u-a"],
+    isAuthorized: () => false
+  }), []);
+
+  assert.equal(await vault.removeProfile("u-a"), 1);
+  assert.deepEqual(await vault.readAssociations({
+    profileIds: ["u-a"],
+    isAuthorized: () => true
+  }), []);
+});
+
+test("une purge complète efface réellement les références et associations", async () => {
+  const { adapter, vault } = setup();
+  await vault.putReference("u-a", "r1", template());
+  await vault.putAssociation({
+    documentId: "b".repeat(64),
+    faceNumber: 1,
+    profileId: "u-a",
+    createdAt: "2026-12-08T12:00:00.000Z"
+  });
+  assert.deepEqual(await vault.clear(), { removedTemplates: 1, removedAssociations: 1 });
+  assert.deepEqual(adapter.raw().entries, {});
+  assert.deepEqual(adapter.raw().associations, {});
+  assert.deepEqual(await vault.clear(), { removedTemplates: 0, removedAssociations: 0 });
+});
+
 test("une entrée altérée ou déplacée vers un autre profil échoue fermée", async () => {
   const { adapter, vault } = setup();
   await vault.putReference("u-a", "r1", template(1));
@@ -133,7 +185,15 @@ test("une migration interrompue laisse l'original intact puis reprend", async ()
   assert.deepEqual(adapter.raw(), legacy);
 
   assert.equal(await failing.countReferences("u-a"), 0);
-  assert.equal(adapter.raw().schemaVersion, 1);
+  assert.equal(adapter.raw().schemaVersion, FACE_VAULT_SCHEMA_VERSION);
+});
+
+test("le coffre version 1 migre ses références existantes sans les perdre", async () => {
+  const adapter = createMemoryVaultAdapter({ schemaVersion: 1, entries: {} });
+  const vault = createFaceVault({ adapter, sealer: createInsecureTestSealer() });
+  assert.equal(await vault.countReferences("u-a"), 0);
+  assert.equal(adapter.raw().schemaVersion, FACE_VAULT_SCHEMA_VERSION);
+  assert.deepEqual(adapter.raw().associations, {});
 });
 
 test("version inconnue, migration absente ou coffre illisible sont refusés", async () => {

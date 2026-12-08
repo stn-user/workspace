@@ -2,7 +2,7 @@
 
 **Date : 18 novembre 2026. Statut : A1, A2.1 et A4 local livrés ; A2.2 comparaisons de modèles différées.**
 
-Référence opérationnelle : [chantier du plan actif](../../DEVELOPPEMENT_PLAN.md#chantier-à-concevoir--assistant-enrichi). Ce document décrit l'architecture cible et les premières tranches ; il ne remplace pas le calendrier du plan.
+Référence opérationnelle : phase 7 du [plan actif](../../DEVELOPPEMENT_PLAN.md). Ce document décrit l'architecture cible et les premières tranches ; il ne remplace pas le calendrier du plan.
 
 ## 1. Décisions et limites de cette étape
 

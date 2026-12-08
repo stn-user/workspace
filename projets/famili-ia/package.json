@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:oauth": "vite --host localhost --port 5179 --strictPort",
     "build": "vite build",
+    "build:face-test": "vite build --mode face-test",
     "build:e5": "vite build --mode face-e5",
     "fixtures:e5:generate": "node scripts/generate-face-e5-fixtures.mjs",
     "fixtures:e5:verify": "node scripts/generate-face-e5-fixtures.mjs --verify",

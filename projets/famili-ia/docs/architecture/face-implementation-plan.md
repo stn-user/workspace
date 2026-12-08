@@ -1,9 +1,10 @@
 # Plan d'implémentation facial
 
-La source de vérité du plan détaillé est maintenant intégrée au
-[DEVELOPPEMENT_PLAN.md](../../DEVELOPPEMENT_PLAN.md), sous « Plan d'implémentation
-concret — v1.0 ». Ce fichier est conservé comme renvoi afin d'éviter une deuxième
-copie des lots, critères et dépendances.
+Les lots détaillés E.3–E.6 et leur historique sont conservés dans
+[l'archive du plan du 8 décembre 2026](../../DEVELOPPEMENT_PLAN_old_2026-12-08.md).
+Le [plan actif](../../DEVELOPPEMENT_PLAN.md) présente maintenant les priorités
+fonctionnelles jusqu'au lancement ; il ne remplace ni les décisions ni les
+protocoles E.4/E.5/E.6.
 
 Documents associés :
 

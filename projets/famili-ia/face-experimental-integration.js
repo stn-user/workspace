@@ -24,7 +24,14 @@ export class FaceExperimentalError extends Error {
   }
 }
 
-export function isDeclaredAdult(member, today = new Date()) {
+export function isDeclaredAdult(member) {
+  return member?.ageStatus === "adult"
+    || member?.adultStatus === "adult"
+    || member?.adultConfirmedByHolder === true;
+}
+
+function isDeclaredMinor(member, today = new Date()) {
+  if (member?.ageStatus === "minor" || member?.adultStatus === "minor") return true;
   const birthDate = member?.birthDate;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate || "")) return false;
   const birth = new Date(`${birthDate}T00:00:00.000Z`);
@@ -36,7 +43,7 @@ export function isDeclaredAdult(member, today = new Date()) {
     || current.getUTCMonth() === birth.getUTCMonth() && current.getUTCDate() < birth.getUTCDate()) {
     age -= 1;
   }
-  return age >= 18;
+  return age < 18;
 }
 
 function createMemoryStorage() {
@@ -48,79 +55,9 @@ function createMemoryStorage() {
   };
 }
 
-export function createVolatileFaceTemplateStore() {
-  const templates = new Map();
-
-  function wipeTemplate(template) {
-    template.values.fill(0);
-    templates.delete(`${template.profileId}\u0000${template.referenceId}`);
-  }
-
-  return {
-    async putReference(profileId, referenceId, template) {
-      const sourceValues = Array.isArray(template?.values) ? template.values : null;
-      if (!profileId || !referenceId || typeof template?.engine !== "string"
-        || !sourceValues || sourceValues.length === 0
-        || !sourceValues.every(Number.isFinite)) {
-        sourceValues?.fill(0);
-        throw new FaceExperimentalError("invalid-template", "Le gabarit calculé est invalide.");
-      }
-      const key = `${profileId}\u0000${referenceId}`;
-      const previous = templates.get(key);
-      if (previous) wipeTemplate(previous);
-      templates.set(key, {
-        profileId,
-        referenceId,
-        engine: template.engine,
-        values: [...sourceValues]
-      });
-      sourceValues.fill(0);
-    },
-    async readCandidateTemplates({ profileIds, isAuthorized }) {
-      if (!Array.isArray(profileIds) || typeof isAuthorized !== "function") {
-        throw new TypeError("Le filtre des profils autorisés est requis.");
-      }
-      const allowed = new Set(profileIds.filter(isAuthorized));
-      return [...templates.values()]
-        .filter(template => allowed.has(template.profileId))
-        .map(template => ({ ...template, values: [...template.values] }));
-    },
-    async listProfileIds() {
-      return [...new Set([...templates.values()].map(template => template.profileId))];
-    },
-    hasProfile(profileId) {
-      return [...templates.values()].some(template => template.profileId === profileId);
-    },
-    async removeReference(profileId, referenceId) {
-      const template = templates.get(`${profileId}\u0000${referenceId}`);
-      if (!template) return false;
-      wipeTemplate(template);
-      return true;
-    },
-    async removeProfile(profileId) {
-      let removed = 0;
-      for (const template of [...templates.values()]) {
-        if (template.profileId === profileId) {
-          wipeTemplate(template);
-          removed += 1;
-        }
-      }
-      return removed;
-    },
-    async clear() {
-      const removed = templates.size;
-      for (const template of [...templates.values()]) wipeTemplate(template);
-      return removed;
-    },
-    get size() {
-      return templates.size;
-    }
-  };
-}
-
 function localModelLoader(signal) {
-  if (import.meta.env?.DEV !== true) {
-    throw new FaceExperimentalError("development-only", "Le parcours expérimental est disponible uniquement en développement.");
+  if (import.meta.env?.MODE !== "face-test") {
+    throw new FaceExperimentalError("test-build-only", "Le parcours expérimental exige le build de test dédié.");
   }
   return loadVerifiedFaceModels({
     fetchModel: async fileName => {
@@ -145,6 +82,7 @@ async function localAnalyzerFactory(models, config) {
 
 export function createFaceExperimentalSession({
   members = [],
+  vault,
   ask,
   config = FACE_EXPERIMENTAL_CONFIG,
   now = () => Date.now(),
@@ -161,13 +99,21 @@ export function createFaceExperimentalSession({
     || typeof createAnalyzer !== "function" || typeof decodeImage !== "function") {
     throw new TypeError("Les interfaces locales de la session expérimentale sont incomplètes.");
   }
+  if (!["putReference", "readCandidateTemplates", "countReferences", "removeReference",
+    "removeProfile", "putAssociation", "readAssociations", "clear"]
+    .every(method => typeof vault?.[method] === "function")) {
+    throw new TypeError("Le coffre facial persistant est requis pour le build de test.");
+  }
 
   const profileMap = new Map(members
     .filter(member => member && typeof member.id === "string")
     .map(member => [member.id, { ...member }]));
-  const store = createVolatileFaceTemplateStore();
+  const confirmedAdultProfileIds = new Set(
+    [...profileMap.values()].filter(isDeclaredAdult).map(member => member.id)
+  );
   const consent = createFaceConsentService({ storage: createMemoryStorage(), now });
   const suggestions = [];
+  const documentIdByPhotoId = new Map();
   let analyzer = null;
   let activeMatchingProfiles = [];
   let activeController = null;
@@ -205,7 +151,7 @@ export function createFaceExperimentalSession({
 
   const enrollment = createFaceEnrollment({
     profiles,
-    vault: store,
+    vault,
     createReferenceId,
     now,
     extractTemplate: async (bytes, options) => {
@@ -224,15 +170,31 @@ export function createFaceExperimentalSession({
 
   function eligibleMembers() {
     const today = new Date(now());
-    return [...profileMap.values()].filter(member => isDeclaredAdult(member, today));
+    return [...profileMap.values()].filter(member => !isDeclaredMinor(member, today));
   }
 
   function requireAdultMember(profileId) {
     const member = profileMap.get(profileId);
-    if (!member || !isDeclaredAdult(member, new Date(now()))) {
-      throw new FaceExperimentalError("adult-profile-required", "Seuls les profils dont la date de naissance indique un adulte sont admissibles.");
+    if (!member || isDeclaredMinor(member, new Date(now()))) {
+      throw new FaceExperimentalError("adult-profile-required", "Les profils déclarés mineurs ne sont pas admissibles.");
+    }
+    if (!isDeclaredAdult(member) && !confirmedAdultProfileIds.has(profileId)) {
+      throw new FaceExperimentalError("adult-confirmation-required", "Le titulaire doit confirmer explicitement être majeur.");
     }
     return member;
+  }
+
+  async function stopActiveTask() {
+    const task = activeTask;
+    if (activeController) activeController.cancel();
+    if (activeEnrollmentAbort) activeEnrollmentAbort.abort();
+    if (!task) return;
+    try {
+      await task;
+    } catch (error) {
+      if (!["cancelled", "refused", "consent-refused"].includes(error?.code)
+        && error?.name !== "AbortError") throw error;
+    }
   }
 
   async function withTaskConsent(scopeLabel, task) {
@@ -278,17 +240,31 @@ export function createFaceExperimentalSession({
         .map(({ id, name }) => ({ id, name: name || "Profil adulte" }));
     },
     getReferenceProfiles() {
-      return eligibleMembers()
-        .filter(member => isFaceAuthorizationActive(member) && store.hasProfile(member.id))
-        .map(({ id, name }) => ({ id, name: name || "Profil adulte" }));
+      return Promise.all(eligibleMembers().map(async member => ({
+        member,
+        count: await vault.countReferences(member.id)
+      }))).then(entries => entries
+        .filter(({ member, count }) => count > 0 && isFaceAuthorizationActive(member))
+        .map(({ member: { id, name } }) => ({ id, name: name || "Profil adulte" })));
     },
-    authorizeProfile(profileId, { individuallyAuthorized } = {}) {
+    async authorizeProfile(profileId, { individuallyAuthorized, adultConfirmedByHolder } = {}) {
       if (activeTask) throw new FaceExperimentalError("task-active", "Une tâche faciale est déjà en cours.");
-      requireAdultMember(profileId);
+      const member = profileMap.get(profileId);
+      if (!member || isDeclaredMinor(member)) {
+        throw new FaceExperimentalError("adult-profile-required", "Les profils déclarés mineurs ne sont pas admissibles.");
+      }
+      if (!isDeclaredAdult(member) && adultConfirmedByHolder !== true) {
+        throw new FaceExperimentalError("adult-confirmation-required", "Le titulaire doit confirmer explicitement être majeur.");
+      }
       if (individuallyAuthorized !== true) {
         throw new FaceExperimentalError("individual-authorization-required", "L'autorisation individuelle doit être confirmée séparément.");
       }
-      return enrollment.authorize(profileId);
+      const authorization = await enrollment.authorize(profileId);
+      confirmedAdultProfileIds.add(profileId);
+      return authorization;
+    },
+    requiresAdultConfirmation(profileId) {
+      return Boolean(profileId) && !isDeclaredAdult(profileMap.get(profileId));
     },
     async enrollReference({ profileId, file, noMinorsConfirmed } = {}) {
       requireAdultMember(profileId);
@@ -311,12 +287,15 @@ export function createFaceExperimentalSession({
       if (activeTask) throw new FaceExperimentalError("task-active", "Une tâche faciale est déjà en cours.");
       const list = Array.from(files || []);
       if (list.length === 0) throw new FaceExperimentalError("empty-selection", "Sélectionnez au moins une photo.");
-      const authorized = eligibleMembers()
-        .filter(member => isFaceAuthorizationActive(member) && store.hasProfile(member.id));
-      if (authorized.length === 0) {
-        throw new FaceExperimentalError("reference-required", "Aucune référence adulte autorisée n'est disponible en mémoire.");
+      const authorized = eligibleMembers().filter(isFaceAuthorizationActive);
+      const withReferences = [];
+      for (const member of authorized) {
+        if (await vault.countReferences(member.id)) withReferences.push(member);
       }
-      const authorizedIds = new Set(authorized.map(member => member.id));
+      if (withReferences.length === 0) {
+        throw new FaceExperimentalError("reference-required", "Aucune référence adulte autorisée n'est disponible dans le coffre.");
+      }
+      const authorizedIds = new Set(withReferences.map(member => member.id));
       const controller = createFaceIndexingController({
         consent,
         ask,
@@ -329,8 +308,8 @@ export function createFaceExperimentalSession({
         decodeImage,
         prepare: prepareAnalyzer,
         async loadProfiles() {
-          const templates = await store.readCandidateTemplates({
-            profileIds: authorized.map(member => member.id),
+          const templates = await vault.readCandidateTemplates({
+            profileIds: withReferences.map(member => member.id),
             isAuthorized: profileId => authorizedIds.has(profileId)
           });
           try {
@@ -346,19 +325,42 @@ export function createFaceExperimentalSession({
           suggestions.push({
             photoId: itemId,
             faces: faces.map((face, index) => {
-              const profileId = face?.match?.profileId;
-              const isCandidate = face?.match?.status === "candidate" && authorizedIds.has(profileId);
+              const candidates = Array.isArray(face?.match?.candidates)
+                ? face.match.candidates
+                  .filter(candidate => authorizedIds.has(candidate?.profileId) && Number.isFinite(candidate?.score))
+                  .slice(0, 3)
+                  .map(candidate => ({ profileId: candidate.profileId, score: candidate.score }))
+                : face?.match?.status === "candidate" && authorizedIds.has(face.match.profileId)
+                  ? [{ profileId: face.match.profileId, score: face.match.score }]
+                  : [];
               return {
                 faceNumber: index + 1,
-                status: isCandidate ? "suggestion" : "unknown",
-                profileId: isCandidate ? profileId : null,
-                confirmed: false
+                status: candidates.length ? "suggestion" : "unknown",
+                candidates,
+                confirmedProfileId: null
               };
             })
           });
         }
       });
-      const added = controller.addSelection(describeFiles(list, (_file, index) => `photo-${index + 1}`));
+      documentIdByPhotoId.clear();
+      const descriptors = describeFiles(list, (_file, index) => `photo-${index + 1}`)
+        .map(descriptor => ({
+          ...descriptor,
+          async read() {
+            const file = await descriptor.read();
+            const bytes = await file.arrayBuffer();
+            try {
+              const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+              documentIdByPhotoId.set(descriptor.id, [...new Uint8Array(digest)]
+                .map(byte => byte.toString(16).padStart(2, "0")).join(""));
+            } finally {
+              new Uint8Array(bytes).fill(0);
+            }
+            return file;
+          }
+        }));
+      const added = controller.addSelection(descriptors);
       if (added.added !== list.length) {
         throw new FaceExperimentalError("invalid-selection", "Une ou plusieurs photos ne sont pas au format ou à la taille acceptés.");
       }
@@ -381,39 +383,55 @@ export function createFaceExperimentalSession({
     getSuggestions() {
       return suggestions.map(photo => ({
         photoId: photo.photoId,
-        faces: photo.faces.map(face => ({ ...face }))
+        faces: photo.faces.map(face => ({
+          ...face,
+          candidates: face.candidates.map(candidate => ({ ...candidate }))
+        }))
       }));
     },
-    confirmSuggestion(photoId, faceNumber) {
+    async confirmSuggestion(photoId, faceNumber, profileId) {
       const photo = suggestions.find(item => item.photoId === photoId);
       const face = photo?.faces.find(item => item.faceNumber === faceNumber);
-      if (!face || face.status !== "suggestion" || face.confirmed
-        || !isFaceAuthorizationActive(profileMap.get(face.profileId))) {
+      if (!face || face.status !== "suggestion" || face.confirmedProfileId
+        || !face.candidates.some(candidate => candidate.profileId === profileId)
+        || !isFaceAuthorizationActive(profileMap.get(profileId))) {
         throw new FaceExperimentalError("suggestion-unavailable", "Cette suggestion ne peut pas être confirmée.");
       }
-      face.confirmed = true;
-      return { photoId, faceNumber, profileId: face.profileId, confirmed: true };
+      const documentId = documentIdByPhotoId.get(photoId);
+      if (!documentId) {
+        throw new FaceExperimentalError("photo-identity-unavailable", "L'identifiant local de la photo n'est pas disponible.");
+      }
+      await vault.putAssociation({
+        documentId,
+        faceNumber,
+        profileId,
+        createdAt: new Date(now()).toISOString()
+      });
+      face.confirmedProfileId = profileId;
+      return { photoId, faceNumber, profileId, confirmed: true };
     },
     async purge() {
-      const task = activeTask;
-      if (activeController) activeController.cancel();
-      if (activeEnrollmentAbort) activeEnrollmentAbort.abort();
       let taskError = null;
-      if (task) {
-        try {
-          await task;
-        } catch (error) {
-          if (!["cancelled", "refused", "consent-refused"].includes(error?.code)) taskError = error;
-        }
+      try {
+        await stopActiveTask();
+      } catch (error) {
+        taskError = error;
       }
-      const removedTemplates = await store.clear();
+      const { removedTemplates, removedAssociations } = await vault.clear();
       const removedSuggestions = suggestions.length;
       suggestions.length = 0;
+      documentIdByPhotoId.clear();
+      confirmedAdultProfileIds.clear();
       for (const member of profileMap.values()) {
         if (isFaceAuthorizationActive(member)) member.faceAuthorization = null;
       }
       if (taskError) throw taskError;
-      return { removedTemplates, removedSuggestions };
+      return { removedTemplates, removedAssociations, removedSuggestions };
+    },
+    async close() {
+      await stopActiveTask();
+      suggestions.length = 0;
+      documentIdByPhotoId.clear();
     }
   };
 }

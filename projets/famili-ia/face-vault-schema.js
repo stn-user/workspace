@@ -1,4 +1,6 @@
-export const FACE_VAULT_SCHEMA_VERSION = 1;
+export const FACE_VAULT_SCHEMA_VERSION = 2;
+export const FACE_VAULT_TEMPLATE_RECORD_VERSION = 1;
+export const FACE_VAULT_ASSOCIATION_ORIGIN = "face-match";
 export const FACE_VAULT_MAX_TEMPLATE_VALUES = 4096;
 
 export class FaceVaultError extends Error {
@@ -40,13 +42,13 @@ export function validateTemplate(template) {
 export function createRecord(profileId, referenceId, template) {
   const { engine, values } = validateTemplate(template);
   entryKey(profileId, referenceId);
-  return { schemaVersion: FACE_VAULT_SCHEMA_VERSION, profileId, referenceId, engine, values };
+  return { schemaVersion: FACE_VAULT_TEMPLATE_RECORD_VERSION, profileId, referenceId, engine, values };
 }
 
 export function validateRecord(record, expectedProfileId, expectedReferenceId) {
   const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
   if (keys !== "engine,profileId,referenceId,schemaVersion,values"
-    || record.schemaVersion !== FACE_VAULT_SCHEMA_VERSION
+    || record.schemaVersion !== FACE_VAULT_TEMPLATE_RECORD_VERSION
     || record.profileId !== expectedProfileId
     || record.referenceId !== expectedReferenceId) {
     throw new FaceVaultError("corrupted", "Une entrée du coffre est invalide ou ne correspond pas à son emplacement.");
@@ -59,8 +61,50 @@ export function validateRecord(record, expectedProfileId, expectedReferenceId) {
   return record;
 }
 
+export function associationKey(documentId, faceNumber) {
+  assertVaultId(documentId, "Identifiant de photo");
+  if (!Number.isSafeInteger(faceNumber) || faceNumber < 1) {
+    throw new FaceVaultError("invalid-id", "Numéro de visage invalide.");
+  }
+  return `${documentId}/${faceNumber}`;
+}
+
+export function createAssociationRecord({ documentId, faceNumber, profileId, createdAt }) {
+  associationKey(documentId, faceNumber);
+  assertVaultId(profileId, "Identifiant de profil");
+  if (typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
+    throw new FaceVaultError("invalid-association", "L'horodatage de l'association est invalide.");
+  }
+  return {
+    schemaVersion: 1,
+    documentId,
+    faceNumber,
+    profileId,
+    origin: FACE_VAULT_ASSOCIATION_ORIGIN,
+    createdAt
+  };
+}
+
+export function validateAssociationRecord(record, documentId, faceNumber, profileId) {
+  const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
+  if (keys !== "createdAt,documentId,faceNumber,origin,profileId,schemaVersion"
+    || record.schemaVersion !== 1
+    || record.documentId !== documentId
+    || record.faceNumber !== faceNumber
+    || record.profileId !== profileId
+    || record.origin !== FACE_VAULT_ASSOCIATION_ORIGIN) {
+    throw new FaceVaultError("corrupted", "Une association du coffre est invalide ou ne correspond pas à son emplacement.");
+  }
+  try {
+    createAssociationRecord(record);
+  } catch {
+    throw new FaceVaultError("corrupted", "Une association du coffre est invalide ou ne correspond pas à son emplacement.");
+  }
+  return record;
+}
+
 export function createEmptySnapshot() {
-  return { schemaVersion: FACE_VAULT_SCHEMA_VERSION, entries: {} };
+  return { schemaVersion: FACE_VAULT_SCHEMA_VERSION, entries: {}, associations: {} };
 }
 
 /**
@@ -90,7 +134,8 @@ export function migrateSnapshot(snapshot, migrations = {}) {
     current = next;
     migrated = true;
   }
-  if (!current.entries || typeof current.entries !== "object" || Array.isArray(current.entries)) {
+  if (!current.entries || typeof current.entries !== "object" || Array.isArray(current.entries)
+    || !current.associations || typeof current.associations !== "object" || Array.isArray(current.associations)) {
     throw new FaceVaultError("corrupted", "Le coffre est illisible.");
   }
   return { snapshot: current, migrated };

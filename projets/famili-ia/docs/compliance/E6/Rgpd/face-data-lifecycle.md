@@ -7,12 +7,12 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
 
 ## État vérifié et décisions connues
 
-- Aucun parcours de l'application ne réalise actuellement d'enrôlement, d'analyse
-  faciale ou de rapprochement ; le coffre reste désactivé par défaut et n'est pas
-  raccordé au produit. Un fournisseur Android AES-256-GCM/Android Keystore et son
-  adaptateur Capacitor sont implémentés comme prototype, sans vérification sur
-  appareil ni revue ; les tests JavaScript utilisent un fournisseur fictif. Les
-  identifiants de profil/référence sont des métadonnées en clair. Le module isolé
+- Le build standard et la production restent sans parcours facial. Le profil de
+  build dédié `face-test` raccorde le fournisseur Android AES-256-GCM/Android
+  Keystore et son adaptateur Capacitor pour persister les gabarits et associations
+  confirmées, avec purge du coffre. Ce raccordement n'est pas vérifié sur appareil
+  ni revu ; les tests JavaScript utilisent un fournisseur fictif. Les identifiants
+  de profil/référence et l'empreinte photo sont des métadonnées en clair. Le module isolé
   `face-consent.js` stocke des reçus minimaux locaux, mais n'est pas encore
   raccordé à un parcours applicatif.
 - Décision produit du 4 décembre 2026 : l'utilisateur doit donner un accord
@@ -22,10 +22,12 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
   autorisés peuvent être associés automatiquement après qualification ; aucune
   validation par photo n'est requise. L'utilisateur pourra consulter, corriger ou
   supprimer les associations après coup. Non-correspondance et ambiguïté restent
-  sans attribution. Cette règle n'est ni implémentée ni qualifiée. FACE-029
-  limite toutefois la phase de qualification actuelle à des candidats et mesures
-  agrégées, sans nom ni association persistée ; FACE-015 ne vaut pas autorisation
-  d'activer une fonction nominative.
+  sans attribution. Cette règle automatique reste non qualifiée. FACE-029 maintient
+  les sorties E.4/E.5 aux candidats et mesures agrégées. Décision distincte du
+  responsable, 8 décembre 2026 (FACE-031) : le build `face-test` peut afficher les
+  1 à 3 meilleurs scores bruts et enregistrer une association uniquement après
+  confirmation humaine ; cette exception ne vaut ni qualification E.4 ni activation
+  en production.
 - Le 7 décembre 2026, le propriétaire a autorisé la préparation d'une recette
   locale sur les 27 JPG retrouvés si les preuves historiques manquent. Cette
   autorisation interne ne prouve pas l'autorisation des personnes représentées.
@@ -33,9 +35,11 @@ une preuve de conformité ou d'implémentation. Aucune donnée faciale réelle n
   les prérequis applicables doivent être vérifiés avant l'exécution.
 - Le traitement envisagé reste local. Aucun octet photo, recadrage, embedding ou
   résultat facial ne doit être transmis à un service d'IA ni synchronisé.
-- Le stockage cible est un coffre local chiffré réservé aux gabarits de référence.
-  Les embeddings des photos analysées sont temporaires. Aucun algorithme, format,
-  gestionnaire de clés, durée, mécanisme de récupération ou purge n'est arrêté.
+- Le stockage du build de test utilise le coffre Android local pour les gabarits
+  et associations confirmées ; les vecteurs des photos analysées restent
+  temporaires. Aucune persistance biométrique Web n'est activée. La validation du
+  fournisseur, les durées, la rotation des clés et la purge sur appareil restent
+  à vérifier.
 
 Une permission système (caméra, photos ou accès à une source) et un consentement
 dans l'application sont des notions distinctes. La sélection d'une photo, la
@@ -108,8 +112,8 @@ des décisions distinctes à cadrer.
 | Création | Référence fournie volontairement pour un profil ; accord individuel documenté avant calcul du gabarit. Calcul local, au moment d'une action explicite. | Identité/autorité du donneur d'accord, choix et provenance de la photo, nécessité de conserver la photo de référence, test de refus et absence d'écriture. |
 | Indexation | Accord utilisateur distinct avant chaque indexation faciale. Limiter le travail aux sources et éléments indiqués, l'arrêter sur refus ou annulation. | Définir la liste des données accessibles à chaque source, les portées fournisseur, la preuve minimale et le comportement si la source change. |
 | Visages non inscrits | Ne jamais leur attribuer de nom ni créer de profil. | **Question bloquante pour tout traitement réel :** un détecteur peut-il temporairement détecter, recadrer, extraire un vecteur ou comparer un visage non inscrit sans son accord préalable ? L'accord de l'utilisateur ne doit pas être réputé couvrir ces tiers. Avis juridique requis avant d'arrêter la règle. |
-| Stockage | Embeddings de référence prévus dans un coffre local chiffré ; embeddings des photos analysées temporaires. Pas d'export ni de synchronisation biométrique. | Prototype Android présent mais non raccordé ni vérifié sur appareil ; les métadonnées de profil/référence sont en clair. Contrôles d'accès, rotation, purge, stockage des photos et durées restent à valider. |
-| Utilisation | Seuls les profils avec autorisation active sont candidats ; non-match et ambiguïté restent sans attribution. Après qualification E.4, association automatique, sans confirmation photo par photo ; consultation, correction et suppression a posteriori. | Définir l'accès au coffre, les cas de profil partagé et l'effet du retrait d'autorisation sur les associations existantes. |
+| Stockage | Le build de test scelle les gabarits et associations dans le coffre Android ; les vecteurs analysés restent temporaires. Pas d'export ni de synchronisation biométrique. | Tests synthétiques du schéma, lecture, migration et purge ; fournisseur non vérifié sur appareil. Identifiant de profil et empreinte de photo restent des métadonnées ; accès, rotation, durées et sauvegardes restent à valider. |
+| Utilisation | Les profils avec autorisation active sont candidats ; le build de test affiche au plus trois scores bruts et n'écrit qu'après confirmation humaine. Non-match et ambiguïté restent sans attribution. L'association automatique FACE-015 reste post-qualification et inactive. | Définir l'accès au coffre, les cas de profil partagé et l'effet du retrait d'autorisation sur les associations existantes ; aucune qualification ni FAR n'est établi. |
 | Retrait | Invalider l'autorisation, bloquer les utilisations futures et annuler les tâches concernées avant la purge. | Vérifier le retrait, le traitement des associations confirmées, les sauvegardes et la preuve minimale conservable. |
 | Suppression | Supprimer le gabarit, les recadrages/vecteurs temporaires, caches et dérivés de l'application concernés ; préserver les originaux de l'utilisateur et ne rien supprimer chez un fournisseur source. | Définir une purge idempotente et testable, les copies/sauvegardes couvertes, le délai et la réponse en cas d'échec. Ne pas promettre l'effacement physique garanti sur mémoire flash. |
 | Audit | Produire une preuve locale minimale de l'action, de son résultat et de la portée de la purge, sans contenu biométrique. | Définir les événements, accès, rétention et contrôles ; prouver par inventaire/test qu'aucun gabarit, cache ou export ne subsiste. Aucun journal d'audit facial n'existe. |
@@ -122,8 +126,8 @@ accès et conservation nécessitent une décision distincte.
 ## Coffre local : registre de décisions cryptographiques
 
 L'architecture Android a été choisie par le propriétaire le 7 décembre 2026.
-Le prototype n'est ni validé sur appareil ni raccordé au produit ; aucune
-persistance réelle n'est activée. La cible iOS n'existe pas dans le dépôt et
+Depuis FACE-031, le fournisseur est raccordé au seul build de test dédié ; il
+n'est ni validé sur appareil ni activé dans le build standard/production. La cible iOS n'existe pas dans le dépôt et
 nécessitera une décision distincte.
 
 | Sujet | État actuel | Travail préalable |

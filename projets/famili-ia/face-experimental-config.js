@@ -1,7 +1,5 @@
 export const FACE_EXPERIMENTAL_DEFAULT_ENABLED = false;
-export const FACE_EXPERIMENTAL_ENABLED = import.meta.env?.MODE !== "face-e5"
-  && import.meta.env?.DEV === true
-  && import.meta.env?.VITE_FACE_EXPERIMENTAL_ENABLED === "true";
+export const FACE_EXPERIMENTAL_ENABLED = import.meta.env?.MODE === "face-test";
 
 export const FACE_EXPERIMENTAL_ENGINE_ID =
   "yunet-sface-onnxruntime-web@yunet-2023mar+sface-2021dec-ort-web-1.31.1";

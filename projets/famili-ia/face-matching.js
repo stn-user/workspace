@@ -70,13 +70,17 @@ export function rankFaceProfiles(queryEmbedding, profiles) {
 export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
   validateFaceMatchThresholds(thresholds);
   const rankedProfiles = rankFaceProfiles(queryEmbedding, profiles);
+  const candidates = rankedProfiles.slice(0, 3).map(({ profileId, similarity }) => ({
+    profileId,
+    score: similarity
+  }));
   if (rankedProfiles.length === 0) {
-    return { status: "unknown", reason: "no-enrolled-profiles", score: null };
+    return { status: "unknown", reason: "no-enrolled-profiles", score: null, candidates };
   }
 
   const best = rankedProfiles[0];
   if (best.similarity < thresholds.minimumSimilarity) {
-    return { status: "unknown", reason: "below-threshold", score: best.similarity };
+    return { status: "unknown", reason: "below-threshold", score: best.similarity, candidates };
   }
 
   const runnerUp = rankedProfiles[1];
@@ -86,6 +90,7 @@ export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
       status: "unknown",
       reason: "ambiguous",
       score: best.similarity,
+      candidates,
       candidateProfileIds: rankedProfiles
         .filter(profile => profile.similarity >= thresholds.minimumSimilarity
           && (best.similarity - profile.similarity < thresholds.minimumMargin
@@ -97,6 +102,7 @@ export function suggestProfileMatch(queryEmbedding, profiles, thresholds) {
   return {
     status: "candidate",
     profileId: best.profileId,
-    score: best.similarity
+    score: best.similarity,
+    candidates
   };
 }

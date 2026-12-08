@@ -1,9 +1,12 @@
 import {
   assertVaultId,
+  associationKey,
+  createAssociationRecord,
   createRecord,
   entryKey,
   FaceVaultError,
   migrateSnapshot,
+  validateAssociationRecord,
   validateRecord
 } from "./face-vault-schema.js";
 
@@ -11,6 +14,9 @@ export { FaceVaultError } from "./face-vault-schema.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const DEFAULT_MIGRATIONS = {
+  1: snapshot => ({ ...snapshot, schemaVersion: 2, associations: {} })
+};
 
 /**
  * Coffre local des gabarits de référence. Il ne connaît aucune clé :
@@ -42,7 +48,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
       if (error instanceof FaceVaultError) throw error;
       throw new FaceVaultError("storage-failed", "Impossible de lire le coffre.");
     }
-    const migration = migrateSnapshot(stored, migrations);
+    const migration = migrateSnapshot(stored, { ...DEFAULT_MIGRATIONS, ...migrations });
     if (migration.migrated) await persist(migration.snapshot);
     snapshot = migration.snapshot;
   }
@@ -65,6 +71,10 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
     return { ...snapshot.entries };
   }
 
+  function cloneAssociations() {
+    return { ...snapshot.associations };
+  }
+
   async function unseal(key, entry) {
     try {
       const bytes = await sealer.open(entry.sealed, key);
@@ -72,6 +82,22 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
     } catch (error) {
       if (error instanceof FaceVaultError) throw error;
       throw new FaceVaultError("corrupted", "Une entrée du coffre est altérée ou illisible.");
+    }
+  }
+
+  async function unsealAssociation(key, entry) {
+    try {
+      const context = `association:${key}`;
+      const bytes = await sealer.open(entry.sealed, context);
+      return validateAssociationRecord(
+        JSON.parse(decoder.decode(bytes)),
+        entry.documentId,
+        entry.faceNumber,
+        entry.profileId
+      );
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
+      throw new FaceVaultError("corrupted", "Une association du coffre est altérée ou illisible.");
     }
   }
 
@@ -90,8 +116,66 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         }
         const entries = cloneEntries();
         entries[key] = { profileId, referenceId, sealed };
-        await commit({ schemaVersion: snapshot.schemaVersion, entries });
+        await commit({ ...snapshot, entries });
         return { profileId, referenceId };
+      });
+    },
+
+    putAssociation({ documentId, faceNumber, profileId, createdAt }) {
+      return serialize(async () => {
+        const key = associationKey(documentId, faceNumber);
+        const record = createAssociationRecord({ documentId, faceNumber, profileId, createdAt });
+        await ensureLoaded();
+        let sealed;
+        try {
+          sealed = await sealer.seal(encoder.encode(JSON.stringify(record)), `association:${key}`);
+        } catch (error) {
+          if (error instanceof FaceVaultError) throw error;
+          throw new FaceVaultError("seal-failed", "Impossible de protéger l'association ; rien n'a été enregistré.");
+        }
+        const associations = cloneAssociations();
+        associations[key] = { documentId, faceNumber, profileId, sealed };
+        await commit({ ...snapshot, associations });
+        return { documentId, faceNumber, profileId };
+      });
+    },
+
+    readAssociations({ profileIds, isAuthorized }) {
+      return serialize(async () => {
+        if (!Array.isArray(profileIds) || typeof isAuthorized !== "function") {
+          throw new TypeError("Les profils et le contrôle d'autorisation sont requis.");
+        }
+        await ensureLoaded();
+        const allowed = new Set();
+        for (const profileId of profileIds) {
+          assertVaultId(profileId, "Identifiant de profil");
+          if (isAuthorized(profileId) === true) allowed.add(profileId);
+        }
+        const records = [];
+        for (const [key, entry] of Object.entries(snapshot.associations)) {
+          if (!entry || typeof entry !== "object"
+            || associationKey(entry.documentId, entry.faceNumber) !== key
+            || typeof entry.profileId !== "string") {
+            throw new FaceVaultError("corrupted", "Une association du coffre a des métadonnées invalides.");
+          }
+          assertVaultId(entry.profileId, "Identifiant de profil");
+          if (!allowed.has(entry.profileId)) continue;
+          const record = await unsealAssociation(key, entry);
+          records.push({ ...record });
+        }
+        return records;
+      });
+    },
+
+    removeAssociation(documentId, faceNumber) {
+      return serialize(async () => {
+        const key = associationKey(documentId, faceNumber);
+        await ensureLoaded();
+        if (!(key in snapshot.associations)) return false;
+        const associations = cloneAssociations();
+        delete associations[key];
+        await commit({ ...snapshot, associations });
+        return true;
       });
     },
 
@@ -157,15 +241,37 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         assertVaultId(profileId, "Identifiant de profil");
         await ensureLoaded();
         const entries = cloneEntries();
+        const associations = cloneAssociations();
         let removed = 0;
+        let removedAssociations = 0;
         for (const [key, entry] of Object.entries(entries)) {
           if (entry.profileId === profileId) {
             delete entries[key];
             removed += 1;
           }
         }
-        if (removed) await commit({ schemaVersion: snapshot.schemaVersion, entries });
+        for (const [key, association] of Object.entries(associations)) {
+          if (association.profileId === profileId) {
+            delete associations[key];
+            removedAssociations += 1;
+          }
+        }
+        if (removed || removedAssociations) {
+          await commit({ ...snapshot, entries, associations });
+        }
         return removed;
+      });
+    },
+
+    clear() {
+      return serialize(async () => {
+        await ensureLoaded();
+        const removedTemplates = Object.keys(snapshot.entries).length;
+        const removedAssociations = Object.keys(snapshot.associations).length;
+        if (removedTemplates || removedAssociations) {
+          await commit({ schemaVersion: snapshot.schemaVersion, entries: {}, associations: {} });
+        }
+        return { removedTemplates, removedAssociations };
       });
     }
   };
@@ -180,7 +286,13 @@ export function createDisabledFaceVault() {
     async putReference() {
       throw new FaceVaultError("disabled", "Le coffre biométrique n'est pas activé dans le parcours produit.");
     },
+    async putAssociation() {
+      throw new FaceVaultError("disabled", "Le coffre biométrique n'est pas activé dans le parcours produit.");
+    },
     async readCandidateTemplates() {
+      return [];
+    },
+    async readAssociations() {
       return [];
     },
     async countReferences() {
@@ -192,8 +304,14 @@ export function createDisabledFaceVault() {
     async removeReference() {
       return false;
     },
+    async removeAssociation() {
+      return false;
+    },
     async removeProfile() {
       return 0;
+    },
+    async clear() {
+      return { removedTemplates: 0, removedAssociations: 0 };
     }
   };
 }

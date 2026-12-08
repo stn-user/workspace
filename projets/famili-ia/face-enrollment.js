@@ -67,16 +67,16 @@ export function createFaceEnrollment({
       } finally {
         bytes = null;
       }
-      // L'autorisation ou l'annulation peuvent changer pendant le calcul.
-      if (signal?.aborted) {
-        template = null;
-        throw cancelledError();
+      try {
+        // L'autorisation ou l'annulation peuvent changer pendant le calcul.
+        if (signal?.aborted) throw cancelledError();
+        requireActive(profileId);
+        const referenceId = createReferenceId();
+        await vault.putReference(profileId, referenceId, template);
+        return { profileId, referenceId };
+      } finally {
+        if (Array.isArray(template?.values)) template.values.fill(0);
       }
-      requireActive(profileId);
-      const referenceId = createReferenceId();
-      await vault.putReference(profileId, referenceId, template);
-      template = null;
-      return { profileId, referenceId };
     },
 
     removeReference(profileId, referenceId) {

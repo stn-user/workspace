@@ -32,6 +32,20 @@ export default defineConfig(({ mode }) => {
     });
   }
 
+  if (mode === "face-test") {
+    plugins.push({
+      name: "copy-face-test-models",
+      apply: "build",
+      closeBundle() {
+        cpSync(
+          resolve(projectRoot, "tests/fixtures/face-models"),
+          resolve(projectRoot, "dist/tests/fixtures/face-models"),
+          { recursive: true }
+        );
+      },
+    });
+  }
+
   return {
     build: {
       rollupOptions: {
