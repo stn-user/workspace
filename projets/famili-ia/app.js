@@ -29,6 +29,7 @@ import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
 import { isPhotoDocument, normalizePhotoAnnotations } from "./photo-annotations.js";
 import { MAX_PHOTO_FILE_SIZE } from "./photo-exif.js";
+import { getLocalImportSizeLimit, isSupportedLocalImport } from "./local-import-policy.js";
 import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
 import { prepareCoverPhoto, validateCoverPhoto } from "./cover-photo.js";
 import { initSearchDictation } from "./search-dictation.js";
@@ -89,6 +90,7 @@ if (import.meta.env.MODE === "face-e5") {
 }
 
 const activeScanWorkers = new Map();
+let localImportStopRequested = false;
 let suspendPhotoThumbnailRendering = () => {};
 let resumePhotoThumbnailRendering = () => {};
 let renderUnifiedPhotoResults = () => {};
@@ -236,11 +238,6 @@ setTimeout(dismissAppSplash, 10000);
     // Rendre la fonction de progression accessible aux callbacks
     window.updateScanProgressUI = updateScanProgressUI;
 
-    // Lancement du scan auto si activé dans les préférences
-    const user = getCurrentUser();
-    if (user && user.preferences && user.preferences.enableAutoScan) {
-      startBackgroundScan(user.preferences.scanDirectories || []);
-    }
     console.log('[DEBUG] Async init - COMPLETE');
     dismissAppSplash();
   } catch (error) {
@@ -1202,7 +1199,6 @@ experimentalIndexQuery.addEventListener("input", () => {
 });
 searchQwenCancelButton?.addEventListener("click", abortSearchQwenRequest);
 const maxDriveFiles = 50;
-const maxTextFileSize = 1024 * 1024;
 const maxPdfFileSize = 10 * 1024 * 1024;
 const maxPdfPages = 20;
 const results = document.querySelector("#results");
@@ -1527,6 +1523,39 @@ function setImportFeedback(message, state, title, step = state === 'success' ? 2
   document.querySelector('#import-progress').hidden = true;
 }
 
+function clearImportOutcomes() {
+  const details = document.querySelector("#import-file-outcomes");
+  const list = document.querySelector("#import-file-outcomes-list");
+  if (!details || !list) return;
+  details.hidden = true;
+  details.querySelector("summary").textContent = "Bilan par fichier";
+  list.replaceChildren();
+}
+
+function renderImportOutcomes(outcomes = []) {
+  const details = document.querySelector("#import-file-outcomes");
+  const list = document.querySelector("#import-file-outcomes-list");
+  if (!details || !list) return;
+  list.replaceChildren();
+  const labels = {
+    indexed: "Indexé",
+    ignored: "Ignoré",
+    failed: "Échec",
+    interrupted: "Non traité"
+  };
+  const counts = { indexed: 0, ignored: 0, failed: 0, interrupted: 0 };
+  for (const outcome of outcomes) {
+    if (Object.hasOwn(counts, outcome.status)) counts[outcome.status] += 1;
+    const item = document.createElement("li");
+    item.dataset.state = outcome.status;
+    item.textContent = `${labels[outcome.status] || "Résultat"} — ${outcome.name || "Fichier sans nom"}${outcome.reason ? ` : ${outcome.reason}` : ""}`;
+    list.append(item);
+  }
+  details.querySelector("summary").textContent =
+    `Bilan par fichier : ${counts.indexed} indexé(s), ${counts.ignored} ignoré(s), ${counts.failed} échec(s), ${counts.interrupted} non traité(s).`;
+  details.hidden = outcomes.length === 0;
+}
+
 function setFileStatus(message, state, importIssue = false) {
   if (importIssue) setImportFeedback(message, 'error', 'Votre sélection est à vérifier');
   if (fileStatus) {
@@ -1556,32 +1585,39 @@ function updateScanProgressUI(progressInfo) {
   const container = document.querySelector("#scan-progress-container");
   const fill = document.querySelector("#scan-progress-fill");
   const text = document.querySelector("#scan-progress-text");
+  const stopButton = document.querySelector("#stop-local-import");
 
   if (!container || !fill || !text) return;
 
   if (!progressInfo || progressInfo.status === 'idle') {
     container.hidden = true;
+    if (stopButton) stopButton.hidden = true;
     return;
   }
 
   container.hidden = false;
   clearTimeout(scanProgressTimeout);
+  if (stopButton) {
+    const running = progressInfo.status === "indexing";
+    stopButton.hidden = !running;
+    stopButton.disabled = running && localImportStopRequested;
+    stopButton.textContent = localImportStopRequested ? "Arrêt en cours…" : "Arrêter l’import";
+  }
 
-  if (progressInfo.status === 'scanning') {
-    fill.style.width = "0%";
-    text.textContent = `Exploration de ${progressInfo.directory || 'dossiers'}...`;
-  } else if (progressInfo.status === 'indexing') {
+  if (progressInfo.status === 'indexing') {
     fill.style.width = `${progressInfo.progress || 0}%`;
     const imported = progressInfo.imported ?? progressInfo.processed;
+    const ignored = progressInfo.ignored ? ` · ${progressInfo.ignored} ignoré${progressInfo.ignored === 1 ? "" : "s"}` : "";
     const failures = progressInfo.failed ? ` · ${progressInfo.failed} échec${progressInfo.failed === 1 ? "" : "s"}` : "";
-    text.textContent = `Indexation : ${progressInfo.processed}/${progressInfo.total} traités · ${imported} indexés${failures}`;
+    text.textContent = `Import : ${progressInfo.processed}/${progressInfo.total} traités · ${imported} indexés${ignored}${failures}`;
   } else if (progressInfo.status === 'completed') {
     fill.style.width = "100%";
+    const ignored = progressInfo.ignored ? ` · ${progressInfo.ignored} ignoré${progressInfo.ignored === 1 ? "" : "s"}` : "";
     const failures = progressInfo.failed ? ` · ${progressInfo.failed} échec${progressInfo.failed === 1 ? "" : "s"}` : "";
     const thumbnailWarnings = progressInfo.thumbnailWarnings
       ? ` · ${progressInfo.thumbnailWarnings} vignette${progressInfo.thumbnailWarnings === 1 ? "" : "s"} indisponible${progressInfo.thumbnailWarnings === 1 ? "" : "s"}`
       : "";
-    text.textContent = `Indexation terminée : ${progressInfo.imported ?? progressInfo.processed}/${progressInfo.total} fichiers indexés${failures}${thumbnailWarnings}`;
+    text.textContent = `Import terminé : ${progressInfo.imported ?? progressInfo.processed} fichier(s) indexé(s) sur ${progressInfo.total}${ignored}${failures}${thumbnailWarnings}`;
     scanProgressTimeout = setTimeout(() => {
       container.hidden = true;
       if (activeView === 'vos-donnees') renderDataInventory(parseHash().params);
@@ -1589,26 +1625,23 @@ function updateScanProgressUI(progressInfo) {
     }, 5000);
   } else if (progressInfo.status === 'stopped') {
     fill.style.width = `${progressInfo.progress || 0}%`;
-    text.textContent = `Indexation interrompue : ${progressInfo.processed}/${progressInfo.total} fichiers traités · ${progressInfo.imported ?? progressInfo.processed} indexés${progressInfo.failed ? ` · ${progressInfo.failed} échec(s)` : ""}.`;
+    text.textContent = `Import interrompu : ${progressInfo.processed}/${progressInfo.total} traités · ${progressInfo.imported ?? 0} indexés · ${progressInfo.ignored ?? 0} ignorés · ${progressInfo.failed ?? 0} échec(s).`;
     scanProgressTimeout = setTimeout(() => { container.hidden = true; }, 5000);
   } else if (progressInfo.status === 'error') {
     text.textContent = `L'indexation a échoué : ${progressInfo.message}`;
     scanProgressTimeout = setTimeout(() => { container.hidden = true; }, 7000);
   }
 
-  if (['scanning', 'indexing', 'completed', 'stopped', 'error'].includes(progressInfo.status)) {
-    const running = progressInfo.status === 'scanning' || progressInfo.status === 'indexing';
+  if (['indexing', 'completed', 'stopped', 'error'].includes(progressInfo.status)) {
+    const running = progressInfo.status === 'indexing';
     const state = progressInfo.status === 'error' ? 'error'
       : progressInfo.status === 'stopped' || progressInfo.failed > 0 ||
-        progressInfo.metadataWarnings > 0 || progressInfo.thumbnailWarnings > 0 ? 'warning'
+        progressInfo.ignored > 0 || progressInfo.metadataWarnings > 0 || progressInfo.thumbnailWarnings > 0 ? 'warning'
         : running ? 'running' : 'success';
     const step = running ? 1 : (progressInfo.imported ?? progressInfo.processed - (progressInfo.failed || 0)) > 0 ? 2 : 0;
     setImportFeedback(text.textContent, state, running ? 'Votre ajout local est en cours' : 'Le bilan de votre ajout local', step);
     const progress = document.querySelector('#import-progress');
-    if (progressInfo.status === 'scanning') {
-      progress.removeAttribute('value');
-      progress.hidden = false;
-    } else if (progressInfo.status !== 'error' && Number.isInteger(progressInfo.processed) &&
+    if (progressInfo.status !== 'error' && Number.isInteger(progressInfo.processed) &&
         Number.isInteger(progressInfo.total) && progressInfo.total > 0) {
       progress.max = progressInfo.total;
       progress.value = progressInfo.processed;
@@ -1618,10 +1651,17 @@ function updateScanProgressUI(progressInfo) {
     if (progressInfo.metadataWarnings) warnings.push(`${progressInfo.metadataWarnings} avertissement${progressInfo.metadataWarnings === 1 ? "" : "s"} sur les métadonnées photo`);
     if (progressInfo.thumbnailWarnings && progressInfo.status !== 'completed') warnings.push(`${progressInfo.thumbnailWarnings} vignette${progressInfo.thumbnailWarnings === 1 ? "" : "s"} indisponible${progressInfo.thumbnailWarnings === 1 ? "" : "s"}`);
     document.querySelector('#import-feedback-warnings').textContent = warnings.join(' · ');
+    renderImportOutcomes(progressInfo.outcomes);
   }
 }
 
 let scanProgressTimeout;
+
+document.querySelector("#stop-local-import")?.addEventListener("click", () => {
+  if (localImportStopRequested || activeScanWorkers.size === 0) return;
+  localImportStopRequested = true;
+  for (const worker of activeScanWorkers.keys()) worker.stop();
+});
 
 function trackBackgroundWorker(worker, scopeKind) {
   localImportFailed = false;
@@ -1648,7 +1688,7 @@ function trackBackgroundWorker(worker, scopeKind) {
       const state = result?.status === "stopped" ? "interrupted"
         : result?.status === "error" ? "error"
           : failedCount ? "partial"
-            : result?.status === "completed" && discoveredCount !== null && processedCount === discoveredCount
+            : result?.status === "completed" && discoveredCount !== null && result.processed === discoveredCount
               ? "complete" : "partial";
       await persistSourceRun({
         sourceId: "local",
@@ -1680,25 +1720,12 @@ function trackBackgroundWorker(worker, scopeKind) {
   return scan;
 }
 
-function startBackgroundScan(directories) {
-  if (removingSessionFiles) {
-    setFileStatus("La suppression est en cours ; réessayez ensuite.", "error");
-    return null;
-  }
-  const worker = new BackgroundSyncWorker(directories, updateScanProgressUI, {
-    onDocument: (document, extractedSegments) => {
-      experimentalIndex.trustExtractedContent(document, extractedSegments);
-      uploadedDocuments.push(document);
-      refreshExperimentalIndex();
-    }
-  });
-  trackBackgroundWorker(worker, "selected-directories");
-  return worker;
-}
-
-function startBackgroundImport(files) {
-  const worker = new BackgroundSyncWorker([], updateScanProgressUI, {
-    files,
+function startBackgroundImport(files, initialOutcomes = [], fileIndexes = []) {
+  clearImportOutcomes();
+  localImportStopRequested = false;
+  const worker = new BackgroundSyncWorker(files, updateScanProgressUI, {
+    initialOutcomes,
+    fileIndexes,
     onDocument: (document, extractedSegments) => {
       experimentalIndex.trustExtractedContent(document, extractedSegments);
       uploadedDocuments.push(document);
@@ -1721,6 +1748,9 @@ function startBackgroundImport(files) {
     const failedNotice = result.failed
       ? ` ${result.failed} fichier${result.failed === 1 ? "" : "s"} n'ont pas pu être indexés.`
       : "";
+    const ignoredNotice = result.ignored
+      ? ` ${result.ignored} fichier${result.ignored === 1 ? " a été" : "s ont été"} ignoré${result.ignored === 1 ? "" : "s"} ; consultez le bilan par fichier.`
+      : "";
     const stoppedNotice = result.status === "stopped" ? " L'indexation a été interrompue avant la fin." : "";
     const metadataNotice = result.metadataWarnings
       ? ` ${result.metadataWarnings} avertissement${result.metadataWarnings === 1 ? "" : "s"} sur les métadonnées photo.`
@@ -1729,8 +1759,8 @@ function startBackgroundImport(files) {
       ? ` ${result.thumbnailWarnings} vignette${result.thumbnailWarnings === 1 ? "" : "s"} photo non générée${result.thumbnailWarnings === 1 ? "" : "s"}.`
       : "";
     setFileStatus(
-      `${result.imported} fichier${result.imported === 1 ? "" : "s"} indexé${result.imported === 1 ? "" : "s"} en local. ${count} fichier${count === 1 ? "" : "s"} disponible${count === 1 ? "" : "s"} dans cette session.${failedNotice}${metadataNotice}${thumbnailNotice}${stoppedNotice}`,
-      result.failed || result.metadataWarnings || result.thumbnailWarnings || result.status === "stopped" ? "warning" : "success"
+      `${result.imported} fichier${result.imported === 1 ? "" : "s"} indexé${result.imported === 1 ? "" : "s"} en local. ${count} fichier${count === 1 ? "" : "s"} disponible${count === 1 ? "" : "s"} dans cette session.${ignoredNotice}${failedNotice}${metadataNotice}${thumbnailNotice}${stoppedNotice}`,
+      result.ignored || result.failed || result.metadataWarnings || result.thumbnailWarnings || result.status === "stopped" ? "warning" : "success"
     );
   }).catch((error) => {
     const reason = error instanceof Error ? error.message : "Erreur d'indexation non détaillée.";
@@ -1798,30 +1828,44 @@ async function loadLocalFiles(files, sourceInput = localFilesInput) {
   const selectedFiles = [...files];
   if (selectedFiles.length === 0) return;
 
-  const invalidFile = selectedFiles.find((file) => !/\.(txt|md|pdf|jpg|jpeg|png|docx|doc|xlsx|xls)$/i.test(file.name));
-  if (invalidFile) {
-    setFileStatus(`« ${invalidFile.name} » n'est pas dans un format pris en charge. Aucun fichier de cette sélection n'a été ajouté.`, "error", true);
-    if (sourceInput) sourceInput.value = "";
-    return;
-  }
-
-  const oversizedFile = selectedFiles.find((file) => {
-    const lowerName = file.name.toLocaleLowerCase("fr");
-    const maxFileSize = lowerName.endsWith(".pdf")
-      ? maxPdfFileSize
-      : /\.(jpg|jpeg|png)$/i.test(lowerName) ? MAX_PHOTO_FILE_SIZE : maxTextFileSize;
-    return file.size > maxFileSize;
+  const importableFiles = [];
+  const fileIndexes = [];
+  const initialOutcomes = [];
+  selectedFiles.forEach((file, index) => {
+    if (!isSupportedLocalImport(file.name)) {
+      initialOutcomes.push({
+        order: index,
+        name: file.name || "Fichier sans nom",
+        status: "ignored",
+        reason: "Format non pris en charge."
+      });
+      return;
+    }
+    const maxSize = getLocalImportSizeLimit(file.name);
+    if (maxSize !== null && file.size > maxSize) {
+      const limit = maxSize === MAX_PHOTO_FILE_SIZE ? "20 Mio"
+        : maxSize === maxPdfFileSize ? "10 Mio" : "1 Mio";
+      initialOutcomes.push({
+        order: index,
+        name: file.name,
+        status: "ignored",
+        reason: `Taille supérieure à la limite de ${limit}.`
+      });
+      return;
+    }
+    importableFiles.push(file);
+    fileIndexes.push(index);
   });
-  if (oversizedFile) {
-    const lowerName = oversizedFile.name.toLocaleLowerCase("fr");
-    const hasLargeFileLimit = lowerName.endsWith(".pdf") || /\.(jpg|jpeg|png)$/i.test(lowerName);
-    const limit = hasLargeFileLimit ? "10 Mo" : "1 Mo";
-    setFileStatus(`« ${oversizedFile.name} » dépasse la limite de ${limit}. Aucun fichier de cette sélection n'a été ajouté.`, "error", true);
-    if (sourceInput) sourceInput.value = "";
-    return;
-  }
 
-  startBackgroundImport(selectedFiles);
+  if (importableFiles.length) {
+    startBackgroundImport(importableFiles, initialOutcomes, fileIndexes);
+  } else {
+    clearImportOutcomes();
+    const message = "Aucun fichier n’a été indexé : tous les fichiers sélectionnés sont ignorés.";
+    setImportFeedback(message, "warning", "Votre sélection n’a pas été indexée", 0);
+    renderImportOutcomes(initialOutcomes);
+    setFileStatus(message, "warning");
+  }
   if (sourceInput) sourceInput.value = "";
 }
 

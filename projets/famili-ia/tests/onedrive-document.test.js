@@ -20,6 +20,8 @@ test("texte OneDrive recherché et provenance restaurée, isolé par compte", as
     return new Response("facture rare");
   } });
   assert.equal(calls[0].init.headers.Authorization, "Bearer synthetic-token");
+  assert.equal(new URL(calls[0].url).searchParams.get("select"), "id,@microsoft.graph.downloadUrl");
+  assert.equal(new URL(calls[0].url).searchParams.get("$select"), null);
   assert.equal(calls[1].init.headers, undefined);
   assert.equal(result.coverage, "partial");
   assert.equal(result.document.contentProvenance.method, "onedrive-text");
@@ -44,6 +46,23 @@ test("texte OneDrive recherché et provenance restaurée, isolé par compte", as
   assert.equal(session.search("rare")[0].sourceId, "onedrive");
   restored.content += " altéré";
   assert.equal(await session.restoreDocumentContent(restored), "invalid");
+});
+
+test("télécharge une copie OneDrive Personal depuis le domaine Microsoft de contenu personnel", async () => {
+  const calls = [];
+  const result = await readOneDriveDocument({ ...options, fetchImpl: async url => {
+    calls.push(url);
+    if (calls.length === 1) {
+      return Response.json({
+        id: item.id,
+        "@microsoft.graph.downloadUrl": "https://my.microsoftpersonalcontent.com/personal/synthetic"
+      });
+    }
+    return new Response("contenu synthétique OneDrive");
+  } });
+
+  assert.equal(new URL(calls[1]).hostname, "my.microsoftpersonalcontent.com");
+  assert.equal(result.document.content, "contenu synthétique OneDrive");
 });
 
 test("vérifie l'identifiant fournisseur et le compte avant de résoudre l'URL courante", async () => {
@@ -221,6 +240,12 @@ test("GPS OneDrive : coordonnées invalides ignorées et erreurs de lecture sign
 test("refuse lien malveillant et erreur Graph sans divulguer l'URL de téléchargement", async () => {
   await assert.rejects(readOneDriveDocument({ ...options, fetchImpl: async () =>
     Response.json({ id: item.id, "@microsoft.graph.downloadUrl": "https://evil.invalid/secret" })
+  }), /non autorisé/);
+  await assert.rejects(readOneDriveDocument({ ...options, fetchImpl: async () =>
+    Response.json({
+      id: item.id,
+      "@microsoft.graph.downloadUrl": "https://my.microsoftpersonalcontent.com.evil.invalid/secret"
+    })
   }), /non autorisé/);
   await assert.rejects(readOneDriveDocument({ ...options, fetchImpl: async () => new Response("", { status: 429 }) }), /HTTP 429/);
   let calls = 0;

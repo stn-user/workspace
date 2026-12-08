@@ -138,7 +138,8 @@ function downloadUrl(value) {
   try { url = new URL(value); } catch { throw new Error("Lien de téléchargement OneDrive invalide."); }
   const host = url.hostname.toLowerCase();
   if (url.protocol !== "https:" || url.username || url.password ||
-      !["1drv.com", "onedrive.com", "sharepoint.com"].some(domain => host === domain || host.endsWith(`.${domain}`))) {
+      !["1drv.com", "onedrive.com", "sharepoint.com", "my.microsoftpersonalcontent.com"]
+        .some(domain => host === domain || host.endsWith(`.${domain}`))) {
     throw new Error("Lien de téléchargement OneDrive non autorisé.");
   }
   return url.href;
@@ -202,7 +203,7 @@ export async function readOneDriveDocument({
     return { document, coverage: "metadata", reason: "taille dépassée" };
   }
   const url = new URL(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(item.id)}`);
-  url.searchParams.set("$select", "id,@microsoft.graph.downloadUrl");
+  url.searchParams.set("select", "id,@microsoft.graph.downloadUrl");
   const token = await getToken();
   const metadata = await fetchImpl(url.href, { headers: { Authorization: `Bearer ${token}` }, signal });
   if (!metadata.ok) throw new Error(`Lecture des métadonnées OneDrive impossible (HTTP ${metadata.status}).`);

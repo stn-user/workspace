@@ -28,7 +28,7 @@ puis geler les fonctionnalités et mener la campagne globale.
 | Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 ciblé sur Android, avec citations et repli local. Pas de moteur iOS intégré. | Finaliser les comportements Android, choisir et intégrer une solution compatible iOS, puis livrer l'Assistant enrichi. La qualité globale des modèles n'est pas qualifiée. EmbeddingGemma n'est pas intégré à la recherche. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
 | Photos | Métadonnées et annotations manuelles recherchables. | La recherche par contenu visuel n'est pas intégrée. |
-| Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications sur appareils réels. Aucune cible iOS n'existe dans le dépôt. |
+| Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications réelles Web/Android restantes. iOS est reporté à la Phase 6. |
 | Reconnaissance faciale | Profil Android `face-test` dédié : coffre local, gabarits et associations uniquement après confirmation humaine ; standard/production désactivés. | Vérification technique sur appareil et gates distinctes. E.4 reste ouverte ; aucune qualification ni FAR n'est revendiqué et aucune donnée réelle n'est autorisée par FACE-031. |
 | Offre et lancement | Aucun achat ou système de facturation n'est implémenté. | Décider si le lancement est payant ; préparer la distribution et sa validation seulement après décision. |
 
@@ -56,12 +56,15 @@ puis geler les fonctionnalités et mener la campagne globale.
 
 ### Phase 0 — Fixer le périmètre de lancement
 
+- [x] Phase atteinte — plateformes, fonctions obligatoires et limites actuelles
+  actées le 8 décembre 2026 dans ce plan.
+
 **Priorité : décisions utilisateur reçues le 8 décembre 2026 ; les phases
 suivantes en traduisent les conséquences fonctionnelles et techniques.**
 
-- **Plateformes requises : Web, Android et iOS.** Web et Android existent ;
-  iOS reste à créer/configurer avec Capacitor, construire et valider avant de
-  l'annoncer comme disponible.
+- **Plateformes du lancement initial : Web et Android.** iOS reste en cible,
+  mais son implémentation et sa validation sont reportées à la Phase 6 ; aucun
+  critère des Phases 1 à 5 n'en dépend.
 - **Fonctions requises au lancement :** vision locale des photos, Assistant enrichi
   et monétisation. Elles ne sont plus des options reportables ; leurs choix de
   modèle, de traitement, d'offre et de paiement restent à définir dans les phases
@@ -78,8 +81,8 @@ suivantes en traduisent les conséquences fonctionnelles et techniques.**
   E.4/E.5/E.6 et les revues requises. Le profil de test FACE-031 reste synthétique,
   manuel et distinct ; ce choix de cible n'autorise pas de données réelles.
 
-**Sortie :** matrice de lancement couvrant Web/Android/iOS et les trois fonctions
-requises ; limites restantes documentées comme conservées ou explicitement révisées.
+**Sortie :** périmètre Web/Android et les trois fonctions requises actés ;
+limites restantes documentées comme conservées ou explicitement révisées.
 
 ### Limites actuelles et solutions possibles
 
@@ -101,6 +104,12 @@ mission avant l'implémentation correspondante.
 - Maintenir les accès actuels : Google Drive reste limité aux fichiers choisis ;
   OneDrive/Dropbox restent accessibles à la demande dans leurs portées actuelles,
   au premier plan, sans jeton persistant.
+- Pour la Phase 1, limiter les plateformes à Web et Android ; reporter iOS à la
+  Phase 6. L'import local reste déclenché uniquement par une sélection explicite :
+  aucun accès persistant à un dossier et aucun scan automatique.
+- Pour OneDrive, une nouvelle tentative recommence à la racine ; aucun checkpoint
+  n'est attendu en Phase 1. Le risque XLS/XLSX est suivi séparément et ne bloque
+  pas cette phase.
 - Garder les rappels locaux et l'export manuel ; ne pas engager le partage entre
   appareils.
 - Inclure toutes les photos auxquelles les connecteurs donnent actuellement accès
@@ -117,26 +126,66 @@ mission avant l'implémentation correspondante.
 
 ### Phase 1 — Terminer l'import et l'indexation des sources autorisées
 
+- [ ] Phase atteinte
+
 **Priorité : P1 — fonctionnalité centrale.**
 
-1. Établir la matrice réelle des formats, parseurs et points d'entrée Web/Android/iOS.
-   Distinguer sélection de fichiers, sélection de dossier et répertoire Documents
-   de l'application.
-2. Terminer les parcours des sources retenues : accès explicite, état de connexion,
-   sélection/portée, progression, arrêt, reprise et erreurs. Vérifier séparément
-   chaque connecteur avec un compte réel autorisé avant de le déclarer validé.
-3. Rendre visibles les fichiers indexés, ignorés et en échec, ainsi que la source,
-   la couverture et les limites. Les formats non lus ne doivent pas apparaître
-   comme indexés.
-4. Finaliser déduplication, actualisation et suppression des copies applicatives
-   sans toucher aux originaux. Documenter les écarts entre sources locales et cloud.
-5. Décider si un sélecteur de dossier persistant est requis sur chaque plateforme ;
-   l'implémenter uniquement dans les limites de permissions approuvées.
+**Décisions de périmètre obligatoires :**
 
-**Sortie :** parcours complet et borné par source ; aucune fausse progression ou
-promesse d'exhaustivité ; erreurs et révocation d'accès explicites.
+- Web et Android uniquement ; iOS est reporté à la Phase 6 et n'est pas un critère
+  de sortie ici.
+- L'import local ne démarre qu'après une sélection explicite de fichiers ou de
+  photos. Aucun dossier n'est mémorisé et aucun scan ne démarre au lancement ;
+  les anciens réglages de scan automatique sont supprimés au prochain chargement.
+- OneDrive recommence depuis la racine après arrêt ou échec ; aucun checkpoint
+  n'est requis. XLS/XLSX reste accepté selon les limites actuelles ; son risque
+  d'extraction est un sujet séparé, non bloquant.
+
+**Critères de sortie**
+
+- [x] Formats et limites importés depuis une politique commune et validés après
+  sélection : TXT/Markdown/Word/Excel 1 Mio, PDF 10 Mio, JPEG/PNG 20 Mio.
+- [x] Sélection locale explicite uniquement ; aucune préférence de dossier ou
+  activation d'auto-scan ne peut relancer une indexation au démarrage.
+- [x] Le bilan par fichier distingue les copies indexées, les fichiers ignorés
+  (format/taille non pris en charge ou doublon exact), les échecs avec motif et
+  les éléments non traités après arrêt.
+- [x] Les imports locaux inscrivent une empreinte SHA-256 ; une copie locale
+  identique déjà indexée ou répétée dans la sélection n'est pas réenregistrée.
+- [x] Les tests automatisés ciblés couvrent les résultats par fichier, les
+  doublons, la migration des anciennes préférences et le parcours Web :
+  24 tests Node et 1 test Playwright réussis ; `npm run build` et
+  `npm run android:debug` produisent les builds Web et Android.
+- [ ] L'APK s'installe et les parcours d'import local/photo fonctionnent sur un
+  appareil Android réel, avec un fichier valide, un format rejeté, une taille
+  excessive, un doublon et une interruption.
+- [ ] Validation réelle des connecteurs sur Web et Android, avec un compte de test
+  dédié par fournisseur (Google Drive, OneDrive personnel, Dropbox) :
+  autorisation, sélection/parcours, résultat indexé ou ignoré, arrêt/reconnexion,
+  et suppression de la copie Famili-IA sans modification de l'original.
+- [ ] OneDrive : après arrêt ou échec, relancer « Tout indexer » et vérifier que
+  la nouvelle tentative repart de la racine, sans afficher de reprise/checkpoint.
+- [ ] Mettre à jour la matrice des sources et l'intégration locale avec les
+  comportements réellement validés et conserver la Phase 1 décochée jusque-là.
+
+**Validation terrain exacte :** utiliser uniquement un compte de test par
+fournisseur, contenant quelques fichiers fictifs TXT/PDF et un format non pris en
+charge. Exécuter les parcours Web puis Android séparément. Pour Google Drive,
+cocher un seul fichier et vérifier qu'aucun voisin non coché n'est importé ; pour
+OneDrive/Dropbox, lancer explicitement « Tout indexer », arrêter puis relancer.
+Dans chaque cas, contrôler le bilan par fichier et supprimer la copie depuis
+Famili-IA ; le fichier source doit rester inchangé. Pour le test Android local,
+répéter avec un fichier valide, un fichier rejeté, une photo choisie, un doublon,
+puis un arrêt ; chaque état doit apparaître dans le bilan. Les tests simulés ne
+remplacent pas ces vérifications réelles.
+
+**Risque XLS/XLSX hors blocage Phase 1 :** les formats restent proposés et bornés
+à 1 Mio, mais la qualité d'extraction complexe n'est pas un critère de sortie de
+cette phase ; suivre ce risque dans une mission distincte.
 
 ### Phase 2 — Finaliser les parcours documentaires et l'Assistant existant
+
+- [ ] Phase atteinte
 
 **Priorité : P1 — stabilisation fonctionnelle, sans campagne de qualification globale.**
 
@@ -146,19 +195,19 @@ promesse d'exhaustivité ; erreurs et révocation d'accès explicites.
   reprise, erreurs natives et comportement quand le modèle n'est pas prêt. Mesurer
   les ressources pendant les essais ciblés ; conserver une réponse locale explicite
   si le moteur ne peut pas répondre.
-- Définir et implémenter une voie d'inférence compatible iOS pour l'Assistant
-  enrichi ; ne pas supposer que le moteur Android ou Ollama desktop est disponible
-  dans l'application iOS.
+- Reporter la voie d'inférence iOS à la Phase 6 ; cette phase vérifie uniquement
+  les moteurs et parcours Web/Android.
 - Préserver les preuves, citations littérales, provenance et abstention ; aucune
   action ne doit être déclenchée par le modèle seul.
 - Maintenir l'OCR PDF local et corriger les défauts de lecture rencontrés, avec
   couverture explicite des pages sans texte, des erreurs et des documents volumineux.
 
-**Sortie :** les parcours documentaires principaux ont des états véridiques et
-compréhensibles sur chaque plateforme retenue. Aucune qualification globale de Qwen
-n'est revendiquée.
+**Sortie :** les parcours documentaires Web/Android ont des états véridiques et
+compréhensibles. Aucune qualification globale de Qwen n'est revendiquée.
 
 ### Phase 3 — Intégrer la recherche sémantique de documents
+
+- [ ] Phase atteinte
 
 **Priorité : P2 — fonctionnalité prévue, non encore intégrée à un écran.**
 
@@ -178,6 +227,8 @@ autorisées, reste explicable et ne dégrade pas la recherche existante.
 
 ### Phase 4 — Ajouter la recherche visuelle des photos
 
+- [ ] Phase atteinte
+
 **Priorité : P2 — fonctionnalité à cadrer puis développer localement.**
 
 - **Périmètre décidé :** traiter toutes les photos accessibles dans les portées
@@ -186,12 +237,12 @@ autorisées, reste explicable et ne dégrade pas la recherche existante.
   explicite de la tâche ; Google Drive reste limité aux fichiers choisis et
   OneDrive/Dropbox à l'indexation « Tout indexer » au premier plan. Ce périmètre
   n'autorise ni tâche en arrière-plan ni élargissement OAuth.
-- Choisir et vérifier un modèle de vision local adapté aux plateformes retenues,
-  après mesures de taille, mémoire, vitesse et qualité sur données synthétiques ou
-  autorisées.
-- Couvrir Web, Android et iOS conformément au périmètre de lancement ; si un modèle
-  local n'est pas viable sur une plateforme, rendre cette limite visible et obtenir
-  une décision produit plutôt que basculer silencieusement vers un service distant.
+- Choisir et vérifier un modèle de vision local adapté à Web et Android, après
+  mesures de taille, mémoire, vitesse et qualité sur données synthétiques ou
+  autorisées. L'adaptation iOS relève de la Phase 6.
+- Si un modèle local n'est pas viable sur une plateforme, rendre cette limite
+  visible et obtenir une décision produit plutôt que basculer silencieusement vers
+  un service distant.
 - Produire des descriptions et mots-clés clairement marqués comme générés par un
   modèle, distincts des annotations humaines ; les rendre recherchables avec leur
   provenance.
@@ -205,6 +256,8 @@ autorisées, reste explicable et ne dégrade pas la recherche existante.
 descriptions de modèle ; aucune photo non analysée n'est présentée comme couverte.
 
 ### Phase 5 — Achever les fonctions du foyer et des rappels
+
+- [ ] Phase atteinte
 
 **Priorité : P2 — terminer le périmètre local déjà décidé.**
 
@@ -223,6 +276,8 @@ les plateformes incluses dans le lancement.
 
 ### Phase 6 — Compléter les parcours et capacités mobiles retenus
 
+- [ ] Phase atteinte
+
 **Priorité : P3 — développement plateforme, avant la campagne finale.**
 
 - Valider et corriger les parcours natifs Android des fonctionnalités retenues,
@@ -237,6 +292,8 @@ parcours correspondants.
 
 ### Phase 7 — Terminer l'Assistant enrichi et la monétisation ; cadrer le facial
 
+- [ ] Phase atteinte
+
 **Priorité : obligatoire avant la campagne globale, puisque ces fonctions sont
 requises au lancement.**
 
@@ -246,7 +303,8 @@ Compléter le parcours cible décrit dans
 [la conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md) :
 réponses documentaires, comparaisons, inconnues et propositions d'action avec
 preuves vérifiables. La décision de phase 0 retient un traitement local uniquement.
-Choisir et évaluer le modèle d'inférence sur Web, Android et iOS ; aucun fournisseur
+Choisir et évaluer le modèle d'inférence sur les plateformes retenues — Web et
+Android d'abord, puis iOS après son intégration en Phase 6. Aucun fournisseur
 distant ni transmission de contenu ne fait partie du lancement. Aucun modèle ne
 déclenche seul une action.
 
@@ -274,6 +332,8 @@ pas l'usage de données réelles avant ces préalables. Voir le
 [cycle de vie E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
 
 ### Phase 8 — Geler les fonctionnalités et réaliser la campagne globale
+
+- [ ] Phase atteinte
 
 **Dernière phase avant lancement — ne pas démarrer avant la fin des phases retenues.**
 
@@ -306,6 +366,11 @@ Un lot n'est terminé que lorsque le parcours utilisateur est complet, ses tests
 ciblés passent, les erreurs et limites sont visibles, la documentation est à jour
 et l'état Git initial a été préservé. Ne pas cocher une phase sur la seule base
 d'une maquette, d'un test simulé ou d'un compte rendu non vérifié.
+
+Cocher « Phase atteinte » uniquement lorsque la sortie de la phase est satisfaite
+et que les preuves correspondantes sont consignées. La phase 0 est cochée car ses
+décisions ont été confirmées et inscrites dans le plan ; les phases 1 à 8 restent
+à accomplir.
 
 Pour chaque lot, noter : périmètre, fichiers modifiés, décisions, tests ciblés et
 résultats, validations reportées, limites connues et dépendances. La campagne

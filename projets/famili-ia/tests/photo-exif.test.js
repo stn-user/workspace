@@ -190,7 +190,7 @@ test("reports invalid EXIF values and rejects invalid image files", async () => 
   assert.match(invalidFile.metadata.contentHash, /^sha256:[a-f0-9]{64}$/);
 });
 
-test("accepts a photo at the 10 MiB boundary and rejects larger files", async () => {
+test("accepts a photo at the 20 MiB boundary and rejects larger files", async () => {
   const fixture = createJpegExifFixture(demoJpeg, { dateTimeOriginal: "2024:05:06 12:30:45" });
   const exactLimit = Buffer.concat([fixture, Buffer.alloc(MAX_PHOTO_FILE_SIZE - fixture.length)]);
   const atLimit = await extractPhotoMetadata(new Blob([exactLimit]), "fixture-at-limit");
@@ -201,7 +201,7 @@ test("accepts a photo at the 10 MiB boundary and rejects larger files", async ()
   assert.equal(atLimit.metadata.captureDate.localDateTime, "2024-05-06T12:30:45");
   await assert.rejects(
     extractPhotoMetadata(overLimit, "fixture-over-limit"),
-    { name: "RangeError", message: /10 MiB/ }
+    { name: "RangeError", message: /20 MiB/ }
   );
 });
 

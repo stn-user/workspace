@@ -119,6 +119,7 @@
       <div id="scan-progress-container" class="scan-progress-toast" hidden>
         <div class="progress-bar"><div id="scan-progress-fill" style="width: 0%;"></div></div>
         <p id="scan-progress-text">Analyse en cours...</p>
+        <button id="stop-local-import" class="ui-button ui-button--secondary" type="button" hidden>Arrêter l’import</button>
       </div>
 
       <section class="view search-view ui-prisme ui-prisme--inline" id="view-recherche" data-view="recherche" aria-labelledby="page-title" hidden>
@@ -476,6 +477,10 @@
             <p id="import-feedback-status" role="status" aria-live="polite"></p>
             <progress id="import-progress" max="1" aria-label="Progression des fichiers traités, réussis ou non" hidden></progress>
             <p id="import-feedback-warnings" class="import-intro"></p>
+            <details id="import-file-outcomes" hidden>
+              <summary>Bilan par fichier</summary>
+              <ul id="import-file-outcomes-list"></ul>
+            </details>
           </div>
           <section aria-labelledby="import-sources-title">
           <h2 class="section" id="import-sources-title">Autres sources <small>sur autorisation</small></h2>
@@ -519,7 +524,7 @@
           </details>
           <details class="prov">
             <summary>Formats et limites d’import <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-            <p class="drop-formats">Formats acceptés : .txt, .md, .pdf, .jpg, .jpeg, .png, .docx, .xlsx, .xls. Indexation en arrière-plan avec progression, sans limite de nombre (10 Mo max par photo ou PDF, 1 Mo par autre fichier). Le contenu indexable dépend du format et de l'extraction disponible.</p>
+            <p class="drop-formats">Formats : .txt, .md, .pdf, .jpg, .jpeg, .png, .docx, .xlsx, .xls. Limites : 1 Mio par fichier texte/Word/Excel, 10 Mio par PDF et 20 Mio par photo. Les fichiers sont traités par lots pendant que l’application reste ouverte ; les originaux ne sont pas modifiés. Le contenu indexable dépend du format et de l’extraction disponible.</p>
           </details>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Traitement local. Ouvrir les options d’une source ne lance ni connexion ni import.</p>
           <section aria-labelledby="import-library-title">

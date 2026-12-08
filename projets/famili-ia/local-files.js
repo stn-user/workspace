@@ -3,6 +3,7 @@ import { Filesystem } from "@capacitor/filesystem";
 import { Ocr } from "@jcesarmobile/capacitor-ocr";
 import { parseDocument } from "./document-parser.js";
 import { readPdfFileWithSegments } from "./document-reader.js";
+import { isSupportedLocalImport } from "./local-import-policy.js";
 
 // mammoth/xlsx sont chargés à la demande : le bundle principal (et le test
 // natif Node) évite ainsi les parser superflus.
@@ -173,14 +174,13 @@ async function readImageFile(fileBlob) {
  * Scans a directory using the File System Access API (Browser/Desktop).
  */
 async function scanDirectoryWeb(dirHandle, path = "") {
-  const supportedExtensions = new Set(['txt', 'md', 'pdf', 'docx', 'xlsx', 'xls', 'jpg', 'jpeg', 'png', 'heic', 'heif', 'webp']);
   const files = [];
 
   for await (const entry of dirHandle.values()) {
     const fullPath = path ? `${path}/${entry.name}` : entry.name;
     if (entry.kind === 'directory') {
       files.push(...(await scanDirectoryWeb(entry, fullPath)));
-    } else if (entry.kind === 'file' && supportedExtensions.has(getFileExtension(entry.name))) {
+    } else if (entry.kind === 'file' && isSupportedLocalImport(entry.name)) {
       const file = await entry.getFile();
       files.push({
         name: entry.name,
@@ -223,7 +223,6 @@ async function listLocalFiles(directoryPath = "") {
       directory: Filesystem.Directory.Documents
     });
 
-    const supportedExtensions = new Set(['txt', 'md', 'pdf', 'docx', 'xlsx', 'xls', 'jpg', 'jpeg', 'png', 'heic', 'heif', 'webp']);
     const allFiles = [];
 
     async function scanDirectory(dirPath) {
@@ -239,7 +238,7 @@ async function listLocalFiles(directoryPath = "") {
 
         if (file.type === 'directory') {
           await scanDirectory(fullPath);
-        } else if (supportedExtensions.has(getFileExtension(file.name))) {
+        } else if (isSupportedLocalImport(file.name)) {
           allFiles.push({ name: file.name, path: fullPath });
         }
       }

@@ -756,9 +756,11 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
     mimeType: "application/octet-stream",
     buffer: Buffer.from("fichier fictif")
   };
-  await page.locator("#import-input").setInputFiles(unsupported);
-  await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "error");
-  await expect(page.locator("#import-feedback")).toContainText("n'est pas dans un format pris en charge");
+  const oversized = {
+    name: "trop-grand.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.alloc(1024 * 1024 + 1)
+  };
 
   const due = new Date();
   due.setDate(due.getDate() + 14);
@@ -768,9 +770,16 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
     mimeType: "text/plain",
     buffer: Buffer.from(`Contrat habitation fictif\nFin de garantie : ${dueDate}\nAucun bénéficiaire réel.`)
   };
+  await page.locator("#import-input").setInputFiles([unsupported, oversized, contract]);
+  await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "warning", { timeout: 30_000 });
+  await expect(page.locator("#import-feedback-status")).toContainText("1 fichier(s) indexé(s) sur 3");
+  await expect(page.locator("#import-file-outcomes")).toContainText("Ignoré — non-pris-en-charge.exe : Format non pris en charge.");
+  await expect(page.locator("#import-file-outcomes")).toContainText("Ignoré — trop-grand.txt : Taille supérieure à la limite de 1 Mio.");
+  await expect(page.locator("#import-file-outcomes")).toContainText(`Indexé — ${contract.name}`);
+
   await page.locator("#import-input").setInputFiles(contract);
-  await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "success", { timeout: 30_000 });
-  await expect(page.locator("#import-feedback-status")).toContainText("1/1 fichiers indexés");
+  await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "warning");
+  await expect(page.locator("#import-file-outcomes")).toContainText("Contenu identique à une copie locale déjà indexée.");
 
   await page.goto("/#/vos-donnees");
   await expect(page.locator("#summary-total")).toHaveText("1");
@@ -816,6 +825,25 @@ test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d�
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
   await expect(page.locator("#alert-list")).toContainText("contrat-habitation-fictif.txt");
   expect(uncaughtErrors).toEqual([]);
+});
+
+test("l’import local peut être interrompu depuis son suivi de progression", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await openView(page, "/#/importer");
+
+  const files = Array.from({ length: 51 }, (_, index) => ({
+    name: `interruption-${index}.txt`,
+    mimeType: "text/plain",
+    buffer: Buffer.from(`Contenu fictif ${index}`)
+  }));
+  await page.locator("#import-input").setInputFiles(files);
+
+  const stopButton = page.getByRole("button", { name: "Arrêter l’import" });
+  await expect(stopButton).toBeVisible();
+  await stopButton.click();
+  await expect(page.locator("#scan-progress-text")).toContainText("Import interrompu");
+  await expect(stopButton).toBeHidden();
+  await expect(page.locator("#import-file-outcomes")).toContainText("Non traité : l’import a été arrêté avant sa lecture.");
 });
 
 test("Qwen3 répond par défaut dans Recherche et l’Assistant, sans case ni autorisation", async ({ page }) => {

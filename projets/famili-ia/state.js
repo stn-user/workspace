@@ -91,8 +91,6 @@ const defaultState = {
     preferences: {
       localAccess: true,
       driveConnection: false,
-      enableAutoScan: false,
-      scanDirectories: [],
       alertNotifications: normalizeAlertNotificationPreferences()
     },
     privacy: {
@@ -135,6 +133,18 @@ const LEGACY_DEMO_RECORD_HASHES = {
     a5: '633fa3dbef314a37e6e36f761f538fdc12733cebd5467bcf884b3ec8db2f0a11'
   }
 };
+
+export function removeLegacyDirectoryScanPreferences(user) {
+  const preferences = user?.preferences;
+  if (!preferences || typeof preferences !== "object" || Array.isArray(preferences) ||
+      (!Object.hasOwn(preferences, "enableAutoScan") && !Object.hasOwn(preferences, "scanDirectories"))) {
+    return user;
+  }
+  const retainedPreferences = { ...preferences };
+  delete retainedPreferences.enableAutoScan;
+  delete retainedPreferences.scanDirectories;
+  return { ...user, preferences: retainedPreferences };
+}
 
 function sortRecordKeys(value, ancestors = new WeakSet()) {
   if (!value || typeof value !== 'object') return value;
@@ -199,7 +209,6 @@ function createDefaultState() {
       ...defaultState.currentUser,
       preferences: {
         ...defaultState.currentUser.preferences,
-        scanDirectories: [],
         alertNotifications: normalizeAlertNotificationPreferences()
       },
       privacy: { ...defaultState.currentUser.privacy }
@@ -249,6 +258,13 @@ export async function initState() {
       users: await getAll('users')
     });
     const { family, equipment, alerts, users } = legacyCleanup;
+    if (users.length > 0) {
+      const currentUser = users[0];
+      users[0] = removeLegacyDirectoryScanPreferences(currentUser);
+      if (users[0] !== currentUser) {
+        await put("users", users[0]);
+      }
+    }
     const storedDocuments = await getAll('documents');
     const documents = [];
     for (const storedDocument of storedDocuments) {

@@ -1,6 +1,6 @@
 /**
  * script_test_progress.js
- * Script de test pour déclencher le worker de scan proactif avec des fichiers simulés
+ * Script de test pour déclencher un import local explicite avec des fichiers simulés
  */
 
 import { BackgroundSyncWorker } from "./background-sync.js";
@@ -17,45 +17,19 @@ function mockOnProgress(progressInfo) {
 async function runTest() {
   console.log("Démarrage du test de progression...");
 
-  // Création de documents fictifs pour simuler la découverte
-  const mockFiles = [
-    { name: "test1.txt", path: "Documents", blob: new Blob(["Contenu 1"], { type: "text/plain" }) },
-    { name: "test2.txt", path: "Documents", blob: new Blob(["Contenu 2"], { type: "text/plain" }) },
-    { name: "test3.txt", path: "Documents", blob: new Blob(["Contenu 3"], { type: "text/plain" }) },
-    { name: "test4.txt", path: "Documents", blob: new Blob(["Contenu 4"], { type: "text/plain" }) },
-    { name: "test5.txt", path: "Documents", blob: new Blob(["Contenu 5"], { type: "text/plain" }) }
-  ];
-
-  // Instanciation du worker avec nos fichiers simulés
-  // On doit modifier légèrement le worker pour accepter des fichiers déjà chargés
-  // ou on simule simplement l'appel à onProgress
-
-  const worker = new BackgroundSyncWorker(["Documents"], mockOnProgress);
-
-  // Remplacer manuellement le cycle de scan pour injecter nos fichiers
-  worker.runScanCycle = async () => {
-    console.log("Cycle de scan mocké.");
-
-    // Simuler le partitionnement (batch de 1)
-    const batches = worker.partitionFiles(mockFiles, 1);
-
-    let processedCount = 0;
-    const totalFiles = mockFiles.length;
-
-    for (let i = 0; i < batches.length; i++) {
-        // Simuler traitement
-        await new Promise(r => setTimeout(r, 1000));
-        processedCount++;
-
-        // Notification progression
-        mockOnProgress({
-          status: 'indexing',
-          progress: Math.round((processedCount / totalFiles) * 100),
-          processed: processedCount,
-          total: totalFiles
-        });
-    }
-  };
+  const mockFiles = Array.from({ length: 5 }, (_, index) =>
+    new File([`Contenu fictif ${index + 1}`], `test${index + 1}.txt`, { type: "text/plain" })
+  );
+  const worker = new BackgroundSyncWorker(mockFiles, mockOnProgress, {
+    getDocumentsFn: () => [],
+    addDocumentFn: async () => {},
+    readFileContentFn: async file => ({
+      rawText: await file.text(),
+      extractedSegments: [await file.text()],
+      context: { type: null, expiryDate: null, expiryDateEvidence: null, provider: null }
+    }),
+    createContentProvenanceFn: async () => null
+  });
 
   await worker.start();
   console.log("Test terminé.");

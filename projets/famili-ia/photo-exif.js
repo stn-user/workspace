@@ -200,7 +200,7 @@ export async function extractPhotoMetadata(file, documentId, { includeLocation =
     throw new TypeError("Photo metadata extraction requires a local File or Blob.");
   }
   if (file.size > MAX_PHOTO_FILE_SIZE) {
-    throw new RangeError("Photo exceeds the 10 MiB metadata extraction limit.");
+    throw new RangeError("Photo exceeds the 20 MiB metadata extraction limit.");
   }
 
   const exifrModule = await import("exifr");

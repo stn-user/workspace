@@ -2,22 +2,34 @@
 
 Cette page distingue les capacités réellement présentes des choix à mettre en œuvre. Les accès doivent rester limités à ce qui est nécessaire, être expliqués avant la connexion et ne jamais permettre l'écriture ou la suppression des originaux.
 
+## Contrat de la Phase 1
+
+La Phase 1 couvre Web et Android. iOS reste dans la cible du produit, mais est
+reporté à la Phase 6 et ne conditionne pas la sortie de cette phase. L'import local
+est déclenché uniquement par une sélection explicite ; aucun dossier n'est mémorisé
+et aucun scan automatique ne démarre. Les anciennes préférences `enableAutoScan`
+et `scanDirectories` sont retirées au chargement. OneDrive repart de la racine
+après un arrêt ou un échec, sans checkpoint. Le risque XLS/XLSX est suivi hors des
+critères de clôture de la Phase 1.
+
 ## Capacités actuelles
 
 ### Web
 
 - Les contrôles HTML `input type="file"` permettent une sélection explicite d'un ou plusieurs fichiers. `accept` est une indication pour le sélecteur, pas une validation ; l'application doit toujours contrôler type et taille après sélection.
-- Le flux d'import manuel accepte actuellement JPG/JPEG et PNG pour les images, jusqu'à 20 Mio par fichier, et jusqu'à cinq fichiers par sélection/session. Les documents texte sont limités à 1 Mio et les PDF à 10 Mio. HEIC/HEIF et WebP apparaissent dans le scanner de dossiers, mais ne font pas partie des formats de l'import manuel ni d'un engagement de prise en charge photo.
+- L'import local manuel et les sélecteurs de dossier partagent la même liste validée : TXT, Markdown, PDF, DOCX, XLSX, XLS, JPEG/JPG et PNG. Les limites sont 1 Mio pour TXT/Markdown/Word/Excel, 10 Mio par PDF et 20 Mio par photo. Les sélecteurs filtrent ces extensions, mais l'application revalide le type et la taille après sélection. `.doc`, HEIC/HEIF et WebP ne sont pas des formats de l'import produit, même si des fonctions de lecture isolées peuvent les reconnaître.
+- Les fichiers sont traités par lots de cinq pendant que l'application reste ouverte ; le bouton « Arrêter l’import » interrompt les lots suivants, tandis que les fichiers déjà en traitement peuvent se terminer. Ce traitement n'est pas un service poursuivant l'indexation lorsque l'application est fermée ou en arrière-plan système. Les originaux ne sont ni déplacés ni modifiés. Le niveau d'extraction dépend du format et doit rester visible.
 - Le lecteur PDF extrait le texte incorporé avec PDF.js et applique, sur les pages sans texte, Tesseract.js avec le modèle français embarqué. Worker, cœur WebAssembly et modèle sont servis par l'application ; aucun CDN ni service d'OCR ne reçoit le contenu. Cette OCR Web concerne les PDF, pas les images importées. L'application Web complète n'est pas pour autant garantie hors ligne (aucun service worker).
 - Un contrôle `capture="environment"` propose une capture caméra au navigateur compatible ; il ne garantit ni l'ouverture d'une caméra ni un sélecteur de photothèque uniforme.
-- Le scanner de dossiers Web dépend de `showDirectoryPicker` ou d'une sélection `webkitdirectory`, dont la disponibilité et le comportement dépendent du navigateur. Il ne constitue pas le parcours photo de référence.
+- La sélection de dossier Web dépend de `showDirectoryPicker` ou de `webkitdirectory`, selon le navigateur ; elle est ponctuelle et explicite, sans mémorisation du dossier ni scan ultérieur.
+- Le bilan d'un import affiche, par fichier, les copies indexées, les fichiers ignorés (format/taille non pris en charge ou doublon exact), les échecs avec motif et les éléments non traités après un arrêt. Une empreinte SHA-256 locale empêche de réindexer les copies identiques connues ; elle n'est pas transmise à un fournisseur.
 - Le traitement du contenu importé est exécuté côté client. Aucun service worker n'a été trouvé : l'accès hors ligne complet de la version Web n'est donc pas garanti. Après chargement de l'application, une sélection locale peut être lue sans envoyer le fichier à un service Famili-IA, mais cela ne garantit pas que l'application puisse être ouverte hors ligne.
 
 ### Android / Capacitor
 
 - Le projet comprend une cible Android et les plugins `@capacitor/filesystem` et `@capacitor/camera`. Le sélecteur photo système est raccordé au parcours d'import : jusqu'à cinq photos JPEG/PNG choisies explicitement sont lues localement puis soumises aux contrôles de taille et au traitement existants. Le bouton n'est visible que sur Android ; aucune permission générale de photothèque n'est demandée par ce parcours.
 - Google Drive conserve le sélecteur officiel et la portée `drive.file` sur le Web. Sur Android, le sélecteur Google ne renvoyant pas correctement le choix à l'application, le parcours utilise l'autorisation Android Google et un navigateur de fichiers construit dans Famili-IA à partir de l'API Drive. Il demande `drive.readonly` (lecture de l'ensemble du Drive), mais Famili-IA n'importe que les fichiers cochés par l'utilisateur ; aucune écriture ni suppression n'est demandée. Cette portée est sensible/restreinte selon les règles Google : compte de test uniquement pour la bêta, statut et exigences de vérification à confirmer avant toute diffusion plus large.
-- Le code utilise `Filesystem.Directory.Documents` pour explorer des chemins supposés publics. La documentation Capacitor précise que sur Android 11 et ultérieur, ce répertoire ne donne accès qu'aux fichiers créés par l'application. Le manifeste Android actuel ne déclare pas de permission de lecture des médias ou du stockage. Le parcours de scan actuel ne constitue donc pas un accès fiable aux photos de l'utilisateur.
+- L'import de fichiers passe par une action de sélection explicite dans la WebView ; le sélecteur photo Capacitor reste un parcours distinct. L'ancienne utilité de parcours `Filesystem.Directory.Documents` n'est pas raccordée à l'import de la Phase 1. Sur Android 11 et ultérieur, ce répertoire ne donne de toute façon pas un accès général aux fichiers personnels ; aucune permission de lecture générale des médias ou du stockage n'est déclarée.
 - Le lecteur importe les plugins Capacitor Filesystem et OCR natifs ; l'OCR de PDF scannés et d'images peut fournir des segments locaux indexables. L'OCR Web partagée concerne les PDF seulement ; le parcours natif reste celui des images. Le raccordement natif n'a pas encore été validé sur appareil et ne change ni les limites d'accès aux fichiers ni la sélection explicite.
 - La sélection photo est couverte par des tests unitaires pour l'annulation, la limite, les formats et les erreurs de lecture. La synchronisation Capacitor et une compilation Gradle Debug ont réussi sous Windows avec la chaîne locale Java/SDK ; la signature et l'identifiant de l'APK ont été vérifiés. Aucune validation sur appareil n'a encore été effectuée.
 - Les fichiers locaux de l'application peuvent être traités sans serveur, mais l'absence de test hors ligne sur appareil et le cas de fournisseurs médias cloud empêchent de promettre une disponibilité hors ligne universelle.
@@ -76,9 +88,9 @@ La synchronisation chiffrée multi-appareils n'est pas implémentée. Ces points
 essais hors ligne, l'OCR, les permissions et la conservation des données restent
 distincts de la compilation ; iOS nécessite toujours macOS/Xcode.
 
-### iOS
+### iOS — reporté à la Phase 6
 
-- Aucune cible iOS générée ou configurée n'est présente dans le dépôt. Le plugin Camera fournit un sélecteur utilisable côté iOS, mais l'action reste masquée tant que la cible, les descriptions d'usage requises dans `Info.plist` et la validation sur appareil ne sont pas en place.
+- Aucune cible iOS générée ou configurée n'est présente dans le dépôt. La création, la configuration, les descriptions d'usage requises dans `Info.plist` et la validation sur appareil relèvent de la Phase 6 ; aucun de ces points ne bloque la Phase 1.
 - Le plugin Filesystem seul ne constitue pas un sélecteur de photothèque ; ne pas présenter un scan de dossiers iOS comme une fonctionnalité existante.
 
 ## Décision de périmètre pour les photos
