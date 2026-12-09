@@ -1,4 +1,4 @@
-param([switch]$CheckOnly)
+param([switch]$CheckOnly, [switch]$SemanticTest)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -61,15 +61,19 @@ if ($CheckOnly) { return }
 
 Push-Location $project
 try {
-    & npm.cmd run build
+    $buildScript = if ($SemanticTest) { 'build:semantic-test' } else { 'build' }
+    $gradleVariant = if ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
+    $apkVariant = if ($SemanticTest) { 'semanticTest' } else { 'debug' }
+    $apkName = if ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
+    & npm.cmd run $buildScript
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed; APK build stopped.' }
     # `cap sync` réécrit gradle-wrapper.properties (Gradle 9.7.1 avec l'empreinte de 8.14.3) ; `cap copy` ne copie que le web.
     & npx.cmd --no-install cap copy android
     if ($LASTEXITCODE -ne 0) { throw 'Capacitor Android copy failed; APK build stopped.' }
     Push-Location (Join-Path $project 'android')
     try {
-        & .\gradlew.bat --no-daemon --max-workers=2 :app:assembleDebug
-        if ($LASTEXITCODE -ne 0) { throw 'Gradle Debug build failed.' }
+        & .\gradlew.bat --no-daemon --max-workers=2 ":app:assemble$gradleVariant"
+        if ($LASTEXITCODE -ne 0) { throw "Gradle $gradleVariant build failed." }
     } finally {
         Pop-Location
     }
@@ -77,13 +81,14 @@ try {
     Pop-Location
 }
 
-$apk = Join-Path $project 'android\app\build\outputs\apk\debug\app-debug.apk'
-if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Gradle finished without the expected Debug APK.' }
+$apk = Join-Path $project "android\app\build\outputs\apk\$apkVariant\$apkName"
+if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Gradle finished without the expected APK for this build profile.' }
 & (Join-Path $buildTools 'apksigner.bat') verify $apk
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 $badging = @(& (Join-Path $buildTools 'aapt.exe') dump badging $apk)
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read the packaged Android manifest.' }
-$expectedPackage = "^package: name='$([regex]::Escape($config.appId))'"
+$expectedApplicationId = if ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
+$expectedPackage = "^package: name='$([regex]::Escape($expectedApplicationId))'"
 if (-not ($badging -match $expectedPackage)) { throw 'APK package does not match capacitor.config.json appId.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($apk)
@@ -94,6 +99,6 @@ try {
 }
 Write-Output ($badging | Select-String "^(package:|sdkVersion:|targetSdkVersion:|application-debuggable)" | ForEach-Object { $_.Line })
 if (-not ($badging -match '^application-debuggable')) { throw 'Expected a debuggable APK, not a release artifact.' }
-Write-Output "Debug APK verified (not a store release): $apk"
+Write-Output "Android test APK verified (not a store release): $apk"
 Write-Output "Size: $((Get-Item -LiteralPath $apk).Length) bytes"
 Write-Output "SHA256: $((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash)"

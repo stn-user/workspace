@@ -68,6 +68,12 @@ android {
         }
     }
     buildTypes {
+        semanticTest {
+            initWith getByName('debug')
+            applicationIdSuffix '.semantictest'
+            versionNameSuffix '-semantic-test'
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

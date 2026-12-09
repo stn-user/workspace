@@ -43,7 +43,7 @@ test("un PDF mixte est lu et indexé par OCR local sans CDN", async ({ page }) =
     buffer: pdfBytes
   });
   await expect(page.locator("#import-feedback")).toHaveAttribute("data-state", "success", { timeout: 60_000 });
-  await expect(page.locator("#import-feedback-status")).toContainText("1/1 fichiers indexés");
+  await expect(page.locator("#import-feedback-status")).toContainText("1 fichier(s) indexé(s) sur 1");
 
   await page.goto("/#/recherche");
   const search = page.getByRole("searchbox", { name: "Rechercher dans vos sources" });

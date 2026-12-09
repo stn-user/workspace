@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { IndexSession } from "../index-session.js";
 import { createIndexRecord } from "../index-record.js";
 import { createContentProvenance } from "../content-index.js";
+import { SemanticSearchSession } from "../semantic-search.js";
 import { createDocumentIndexRecord } from "../document-index.js";
 import { createPhotoFactSet } from "../photo-facts.js";
 import { GoogleDriveClient, googleDriveScope, prepareDriveDocumentForIndex } from "../google-drive.js";
@@ -10,6 +11,19 @@ import { GoogleDriveSource } from "../google-drive-source.js";
 
 const local = { id: "1", name: "Facture locale.txt", isLocal: true, content: "secret local" };
 const drive = { id: "1", name: "Facture Drive.txt", isLocal: true, driveSource: true, content: "secret drive" };
+
+function fakeEmbedding(text) {
+  const vector = Array(768).fill(0);
+  if (text.startsWith("task: search result | query:")) {
+    vector[0] = 1;
+  } else if (text.includes("Paris")) {
+    vector[0] = 0.8;
+    vector[1] = 0.6;
+  } else {
+    vector[1] = 1;
+  }
+  return vector;
+}
 
 test("recherche approchée : filtres exacts et périmètre de contenu vérifié préservés", () => {
   const session = new IndexSession();
@@ -36,6 +50,127 @@ test("recherche approchée : filtres exacts et périmètre de contenu vérifié 
   document.content = "Copie remplacée sans nouvelle provenance.";
   session.syncDocuments([document, legacy]);
   assert.deepEqual(session.search("chaudierre"), []);
+});
+
+test("candidats sémantiques séparés : filtres exacts, provenance et cache de session", async () => {
+  const embeddedTexts = [];
+  const semanticSearch = new SemanticSearchSession({
+    createEmbedder: async () => async texts => {
+      embeddedTexts.push(...texts);
+      return texts.map(fakeEmbedding);
+    }
+  });
+  const session = new IndexSession({ semanticSearch });
+  const localDocument = {
+    id: "semantic-local",
+    name: "Vacances.txt",
+    isLocal: true,
+    content: "Souvenir près de Paris"
+  };
+  const driveDocument = {
+    id: "semantic-drive",
+    name: "Guide technique.txt",
+    isLocal: true,
+    driveSource: true,
+    content: "Documentation de maintenance"
+  };
+  const photoDocument = {
+    id: "semantic-photo",
+    name: "Souvenir.jpg",
+    type: "Image",
+    isLocal: true,
+    content: "Souvenir près de Paris",
+    indexRecord: createIndexRecord("local", "semantic-photo", {
+      type: "photo",
+      name: { value: "Souvenir.jpg", source: "provider" },
+      coverage: "partial"
+    })
+  };
+  localDocument.contentProvenance = await createContentProvenance(
+    localDocument, [localDocument.content], "local-text"
+  );
+  driveDocument.contentProvenance = await createContentProvenance(
+    driveDocument, [driveDocument.content], "drive-text"
+  );
+  photoDocument.contentProvenance = await createContentProvenance(
+    photoDocument, [photoDocument.content], "local-text"
+  );
+  session.trustExtractedContent(localDocument, [localDocument.content]);
+  session.trustExtractedContent(driveDocument, [driveDocument.content]);
+  session.trustExtractedContent(photoDocument, [photoDocument.content]);
+  session.syncDocuments([localDocument, driveDocument, photoDocument]);
+
+  const filters = { sourceId: "local" };
+  const lexicalResults = session.search("séjour", filters);
+  const first = await session.searchWithSemanticCandidates("séjour", filters);
+  assert.deepEqual(first.lexicalResults, lexicalResults);
+  assert.equal(first.semanticStatus, "ready");
+  assert.equal(first.semanticCandidates.length, 1);
+  assert.equal(first.semanticCandidates[0].itemId, localDocument.id);
+  assert.notEqual(first.semanticCandidates[0].itemId, photoDocument.id);
+  assert.ok(Math.abs(first.semanticCandidates[0].score - 0.8) < 1e-6);
+  assert.deepEqual(first.semanticCandidates[0].provenance, localDocument.contentProvenance);
+  assert.equal(Object.hasOwn(first.semanticCandidates[0], "proof"), false);
+  assert.equal(embeddedTexts.length, 2);
+
+  await session.searchWithSemanticCandidates("voyage", filters);
+  assert.equal(embeddedTexts.length, 3);
+});
+
+test("le cache sémantique est invalidé au changement de contenu", async () => {
+  const embeddedTexts = [];
+  const semanticSearch = new SemanticSearchSession({
+    createEmbedder: async () => async texts => {
+      embeddedTexts.push(...texts);
+      return texts.map(fakeEmbedding);
+    }
+  });
+  const session = new IndexSession({ semanticSearch });
+  const document = {
+    id: "semantic-revision",
+    name: "Note.txt",
+    isLocal: true,
+    content: "Souvenir près de Paris"
+  };
+  document.contentProvenance = await createContentProvenance(
+    document, [document.content], "local-text"
+  );
+  session.trustExtractedContent(document, [document.content]);
+  session.syncDocuments([document]);
+  await session.searchWithSemanticCandidates("voyage");
+  assert.equal(embeddedTexts.length, 2);
+
+  const oldRevision = session.getRevision();
+  document.content = "Document de maintenance technique";
+  document.contentProvenance = await createContentProvenance(
+    document, [document.content], "local-text"
+  );
+  session.trustExtractedContent(document, [document.content]);
+  session.syncDocuments([document]);
+  assert.ok(session.getRevision() > oldRevision);
+  await session.searchWithSemanticCandidates("voyage");
+  assert.equal(embeddedTexts.length, 4);
+});
+
+test("indisponibilité sémantique explicite sans perdre les résultats lexicaux", async () => {
+  const semanticSearch = new SemanticSearchSession({
+    createEmbedder: async () => {
+      throw new Error("runtime local absent");
+    }
+  });
+  const session = new IndexSession({ semanticSearch });
+  const document = { ...local, content: "secret local" };
+  document.contentProvenance = await createContentProvenance(
+    document, [document.content], "local-text"
+  );
+  session.trustExtractedContent(document, [document.content]);
+  session.syncDocuments([document]);
+
+  const result = await session.searchWithSemanticCandidates("facture");
+  assert.deepEqual(result.lexicalResults, session.search("facture"));
+  assert.equal(result.semanticStatus, "unavailable");
+  assert.deepEqual(result.semanticCandidates, []);
+  assert.match(result.semanticError, /calcul sémantique local a échoué/);
 });
 
 test("recherche des documents locaux et Drive sans lecture, avec identités distinctes", () => {

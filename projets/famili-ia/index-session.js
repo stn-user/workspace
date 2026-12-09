@@ -5,6 +5,7 @@ import { preserveUserValues } from "./document-index.js";
 import { matchesIndexFilters, searchIndex } from "./index-search.js";
 import { searchContentInDocuments } from "./content-search.js";
 import { restoreContentSegments } from "./content-index.js";
+import { SemanticSearchSession, SemanticSearchUnavailableError } from "./semantic-search.js";
 
 export const INDEX_SOURCES = Object.freeze({ local: "local", drive: "drive", onedrive: "onedrive", dropbox: "dropbox" });
 
@@ -31,6 +32,14 @@ export class IndexSession {
   #verified = new Map();
   #content = [];
   #revision = 0;
+  #semanticSearch;
+
+  constructor({ semanticSearch = new SemanticSearchSession() } = {}) {
+    if (!(semanticSearch instanceof SemanticSearchSession)) {
+      throw new TypeError("Session de recherche sémantique invalide");
+    }
+    this.#semanticSearch = semanticSearch;
+  }
 
   trustExtractedContent(document, segments) {
     if (!document || typeof document !== "object" || Array.isArray(document) ||
@@ -205,5 +214,52 @@ export class IndexSession {
       match.reasons.push(...result.reasons);
     }
     return matches;
+  }
+
+  async searchWithSemanticCandidates(query, options = {}, { limit = 10 } = {}) {
+    const lexicalResults = this.search(query, options);
+    const candidates = [];
+    for (const document of this.#content) {
+      const record = this.#records.find(entry => entry.sourceId === document.sourceId &&
+        entry.accountRef === (document.accountRef ?? null) && entry.itemId === document.itemId);
+      if (!record || record.type === "photo" || !matchesIndexFilters(record, options)) continue;
+      const trusted = this.#verified.get(document.sourceId)?.get(
+        identityKey(document.sourceId, document.accountRef ?? null, document.itemId)
+      );
+      const provenance = trusted?.provenance ? JSON.parse(trusted.provenance) : null;
+      document.segments.forEach((segmentText, segmentIndex) => {
+        if (!segmentText.trim()) return;
+        candidates.push({
+          sourceId: document.sourceId,
+          accountRef: document.accountRef ?? null,
+          itemId: document.itemId,
+          name: document.name,
+          segmentIndex,
+          segmentText,
+          provenance
+        });
+      });
+    }
+
+    try {
+      const semanticCandidates = await this.#semanticSearch.search(query, candidates, {
+        revision: this.#revision,
+        limit
+      });
+      return {
+        lexicalResults,
+        semanticCandidates,
+        semanticStatus: "ready",
+        semanticError: null
+      };
+    } catch (error) {
+      if (!(error instanceof SemanticSearchUnavailableError)) throw error;
+      return {
+        lexicalResults,
+        semanticCandidates: [],
+        semanticStatus: "unavailable",
+        semanticError: error.message
+      };
+    }
   }
 }

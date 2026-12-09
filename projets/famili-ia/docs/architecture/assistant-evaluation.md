@@ -104,13 +104,11 @@ locale des modèles, aucune donnée documentaire) et affiche son état ; les app
 quantifié (`Qwen3-1.7B-Q8_0`, environ 1,83 Go) est maintenant ciblé par le code de l'application
 et configuré pour le téléchargement puis l'exécution par llama.cpp, via le plugin Capacitor
 `LocalLlm`. Sur Galaxy Tab A8 SM-X200 (Android 14, `arm64-v8a`), le téléchargement et le
-SHA-256 exacts ont été vérifiés. Après un premier dépassement de 240 s, une optimisation limitée
-(batch natif 512→128 et budget de sortie 512→192, contexte inchangé) a permis à une fixture
-synthétique d'obtenir une réponse Qwen structurée avec citation littérale ; elle était visible au
-contrôle effectué environ 60 s après l'envoi. Au relevé, le PSS était de 2 471 912 Kio et le SWAP
-PSS de 2 365 741 Kio, et le processus était toujours actif. Aucun crash/OOM n'a été observé lors de
-ce smoke test, mais la pression mémoire reste élevée ; la latence exacte et le pic mémoire n'ont
-pas été instrumentés. Cette observation ne qualifie ni la qualité du modèle ni l'ensemble du
+SHA-256 exacts ont été vérifiés. Les essais ciblés consolidés du 9 décembre 2026
+confirment le fonctionnement sur données synthétiques, mais pas une utilisabilité
+quotidienne sur Tab A8 : les temps simples/documentaires dépassent les seuils
+retenus de 20/30 s. Voir les mesures et la décision ci-dessous. Cette preuve
+fonctionnelle et de performance ne qualifie pas globalement Qwen ni l'ensemble du
 runtime. La sortie est contrainte par une grammaire GBNF
 équivalente au schéma JSON, puis validée comme sur PC. iOS et les navigateurs
 mobiles n'appellent jamais Ollama et annoncent le moteur comme non disponible.
@@ -140,14 +138,44 @@ garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silenci
   1 834 426 016 octets. Le README et le LICENSE de cette même révision établissent
   Apache-2.0 pour la cible (voir le [suivi de licence](../compliance/E6/Qwen/qwen-android-license.md)).
   `ModelDownloader.java` et `local-qwen-android.js` ciblent désormais cette variante.
-  Le GGUF a été téléchargé sur Galaxy Tab A8 et son SHA-256 local correspond à la valeur publiée.
-  Le premier appel sur un extrait synthétique exact n'a pas répondu sous 240 s ; la réponse affichée
-  venait des règles locales. Après réduction du batch natif à 128 et du budget de sortie à 192
-  jetons, un retest a affiché une réponse Qwen structurée et une citation littérale de la même
-  fixture, visibles au contrôle d'environ 60 s. Le relevé de ce retest était de 2 471 912 Kio de
-  PSS et 2 365 741 Kio de SWAP PSS ; l'application était active et aucun crash/OOM n'a été observé.
-  Ce relevé n'est pas un pic mémoire et la latence exacte n'a pas été mesurée ; la pression mémoire
-  reste élevée. A2.2 reste rejetée.
+  Le GGUF installé sur la Tab A8 a conservé l'empreinte publiée. Le fonctionnement,
+  les citations littérales, l'annulation/reprise et le parcours documentaire ont été
+  validés ; les réponses restent expérimentales et ne constituent pas une qualification.
+- **Mesure de décision produit, 9 décembre 2026 :** tests instrumentés sur
+  SM-X200 Android 14, avec le prompt et la grammaire de production, 6 threads,
+  contexte 4096, température 0,2, `top_p` 0,9 et `max_tokens` 192. Documents et
+  questions étaient synthétiques. Le total « froid » inclut le chargement du
+  modèle ; le temps jusqu'au premier token est mesuré dans le moteur natif. Le PSS
+  est un maximum échantillonné toutes les 500 ms.
+
+  Les deux modèles alternatifs officiels de `Qwen/Qwen3-0.6B-GGUF` ont été
+  téléchargés temporairement, vérifiés par empreinte puis supprimés après essai :
+  Q8_0, révision `ef4088322893040952513f532f736ddeab518403`, 804 753 088 octets,
+  SHA-256 `12fae8b8f78f0360b498d04c8db7d33aff29ab7d8080231f93a17c18119e6735` ;
+  Q4_K_M, révision `1208e45d782fe18602c5eaf10e5758d5b0f24c03`, 396 704 416 octets,
+  SHA-256 `b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e`.
+
+  | Modèle | Simple : total froid / premier token natif | Documentaire : total froid / premier token natif | PSS max. |
+  |---|---:|---:|---:|
+  | Qwen3-1.7B Q8_0 | 103 s / 43,6 s | 151 s / 53,7 s | ≈ 2,50 Go |
+  | Qwen3-0.6B Q8_0 | 39 s / 13,3 s | 69 s / 17,4 s | ≈ 1,85 Go |
+  | Qwen3-0.6B Q4_K_M | 49 s / 24,4 s | 79 s / 31,3 s | ≈ 0,99 Go |
+
+  Les réponses des trois modèles ont été contrôlées avec le validateur strict de
+  citations sur deux questions synthétiques. Tous dépassent les seuils retenus
+  (20 s simple, 30 s documentaire). Le Q4 réduit la mémoire d'environ 47 % face
+  au Q8 0.6B, mais ralentit les deux scénarios. La réduction du contexte de quatre
+  passages à un a fait passer l'entrée de 749 à 644 tokens et réduit le
+  préremplissage d'environ 8 s, sans rendre le parcours documentaire utilisable.
+  Les sorties utilisaient 94 à 167 tokens sur 192 ; abaisser ce plafond davantage
+  risque de tronquer le JSON et les citations. L'interface ne diffuse pas les
+  tokens : le premier affichage attend la réponse complète.
+
+  **Décision :** ne pas adopter Qwen3-0.6B ni Q4_K_M pour le lancement ; conserver
+  la cible Qwen3-1.7B Q8_0 sans la présenter comme acceptable au quotidien sur
+  Tab A8. Planifier l'optimisation dans la Phase 7bis du plan ; la Phase 3 reste
+  consacrée à l'intégration de la recherche sémantique. Aucune qualification
+  globale de Qwen n'est revendiquée ; A2.2 reste rejetée.
 - **Code :** llama.cpp est épinglé au commit `074f1f3f730c1d17f34645d62c1859c74bedbdd8`
   (archive vérifiée par SHA-256 par la tâche Gradle `fetchLlamaCpp`). Sources dans
   `android/app/src/main/` : `cpp/` (JNI, grammaire, annulation), `LocalLlmPlugin.java`,

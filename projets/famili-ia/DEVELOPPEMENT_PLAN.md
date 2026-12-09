@@ -1,6 +1,6 @@
 # Famili-IA — plan de développement jusqu'au lancement
 
-**Plan actif — révisé le 8 décembre 2026.**
+**Plan actif — révisé le 9 décembre 2026.**
 
 La version détaillée précédente, avec son historique et ses preuves, est conservée dans
 [DEVELOPPEMENT_PLAN_old_2026-12-08.md](./DEVELOPPEMENT_PLAN_old_2026-12-08.md).
@@ -16,8 +16,9 @@ pour livrer chaque fonctionnalité ; ils ne sont pas la campagne globale.
 
 Ordre de priorité : terminer l'import et l'indexation autorisés, compléter les
 fonctions documentaires et familiales, intégrer la recherche sémantique et la
-recherche visuelle locale, finir les parcours mobiles et les décisions de lancement,
-puis geler les fonctionnalités et mener la campagne globale.
+recherche visuelle locale, finir les parcours mobiles et l'Assistant enrichi,
+traiter le chantier transverse d'utilisabilité IA Android, puis geler les
+fonctionnalités et mener la campagne globale.
 
 ## État de départ
 
@@ -25,7 +26,7 @@ puis geler les fonctionnalités et mener la campagne globale.
 |---|---|---|
 | Documents et sources | Import local, index et filtres de recherche ; parcours pour Google Drive, OneDrive et Dropbox. | Matrice complète des formats, validation des accès réels aux fournisseurs, limites de couverture, erreurs et cycle de vie des copies. Les sélecteurs et parcours implémentés ne prouvent pas qu'un compte réel a été validé. |
 | Lecture et OCR | Extraction PDF et OCR local des pages PDF scannées. | Cas réels représentatifs, écritures manuscrites, mises en page complexes, limites de performance et couverture mobile. |
-| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 ciblé sur Android, avec citations et repli local. Pas de moteur iOS intégré. | Finaliser les comportements Android, choisir et intégrer une solution compatible iOS, puis livrer l'Assistant enrichi. La qualité globale des modèles n'est pas qualifiée. EmbeddingGemma n'est pas intégré à la recherche. |
+| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 sur Android, avec citations et repli local. | Stabilisation documentaire Web/Android atteinte en Phase 2. Qwen Android fonctionne mais reste trop lent pour un usage quotidien sur Tab A8 ; aucun modèle alternatif n'est retenu. Optimisation positionnée en Phase 7bis, sans modifier la Phase 3 ; iOS à la Phase 6, recherche sémantique non intégrée. La qualité globale des modèles n'est pas qualifiée. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
 | Photos | Métadonnées et annotations manuelles recherchables. | La recherche par contenu visuel n'est pas intégrée. |
 | Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications réelles Web/Android restantes. iOS est reporté à la Phase 6. |
@@ -194,7 +195,7 @@ cette phase ; suivre ce risque dans une mission distincte.
 
 ### Phase 2 — Finaliser les parcours documentaires et l'Assistant existant
 
-- [ ] Phase atteinte
+- [x] Phase atteinte
 
 **Priorité : P1 — stabilisation fonctionnelle, sans campagne de qualification globale.**
 
@@ -214,22 +215,48 @@ cette phase ; suivre ce risque dans une mission distincte.
 **Sortie :** les parcours documentaires Web/Android ont des états véridiques et
 compréhensibles. Aucune qualification globale de Qwen n'est revendiquée.
 
+**Clôture (9 décembre 2026) :** les validations fonctionnelles Web/Android,
+citations, annulation/reprise et lecture documentaire sont confirmées. Les mesures
+ciblées sur Galaxy Tab A8 montrent une latence incompatible avec les seuils
+d'usage quotidien ; elles constituent une décision produit, pas un blocage de
+Phase 2. Qwen3-1.7B Q8_0 reste le modèle Android retenu, sans adoption de Qwen3
+0.6B ni de Q4_K_M. L'optimisation est planifiée en Phase 7bis ; la Phase 3
+conserve intégralement son objectif de recherche sémantique. Les mesures et leurs
+limites sont conservées dans
+[assistant-evaluation.md](./docs/architecture/assistant-evaluation.md).
+
 ### Phase 3 — Intégrer la recherche sémantique de documents
 
 - [ ] Phase atteinte
 
-**Priorité : P2 — fonctionnalité prévue, non encore intégrée à un écran.**
+**Priorité : P2 — moteur raccordé à Recherche ; validation Android et Assistant restantes.**
 
-1. Définir le pipeline local EmbeddingGemma en complément de la recherche lexicale,
-   sans supprimer les filtres ni les résultats déterministes existants.
-2. Conserver pour chaque candidat la source, le passage et sa provenance. L'Assistant
-   ne reçoit que des extraits vérifiés admissibles ; maintenir l'abstention en
-   l'absence de preuve.
-3. Décider avant toute persistance si les vecteurs sont calculés à la demande ou
-   stockés ; définir leur recalcul, export et suppression avec les documents sources.
-4. Intégrer l'expérience de recherche et ses états de chargement, erreur et moteur
-   indisponible. Ne pas présenter les scores exploratoires synthétiques comme une
-   preuve de qualité sur des documents réels.
+Premier lot implémenté et validé :
+
+1. [x] Pipeline local EmbeddingGemma ONNX Q4, ONNX Runtime Web/WASM CPU,
+   vecteurs 768D et segments transmis à `IndexSession.trustExtractedContent`.
+2. [x] Résultats lexicaux et candidats sémantiques séparés ; filtres exacts
+   réutilisés ; identité, segment et provenance conservés sans créer de preuve.
+3. [x] Vecteurs gardés en mémoire de session et invalidés au changement de révision.
+   Aucune persistance, export ou purge de vecteurs n'est nécessaire.
+4. [x] Échec du runtime exposé explicitement sans supprimer les résultats lexicaux.
+   Le build standard exclut les poids ; `build:semantic-test` les inclut.
+
+À réaliser avant la clôture :
+
+5. [x] Raccorder l'expérience de Recherche : résultats lexicaux affichés d'abord,
+   puis jusqu'à trois pistes documentaires sémantiques avec score brut, segment
+   exact, provenance et avertissement visible. États d'attente, d'indisponibilité
+   et de build standard explicites ; aucun score ne crée une preuve. Tests unitaires
+   et Playwright sur corpus synthétique réussis.
+6. [ ] Après validation terrain du seuil exploratoire, raccorder les pistes
+   admissibles à l'Assistant sans en faire des preuves ; maintenir les citations
+   issues des preuves déterministes et l'abstention. Un score sémantique seul ne
+   doit jamais créer une réponse factuelle.
+7. [ ] Valider le classement, les cas sans résultat pertinent et les temps/mémoire
+   sur le corpus synthétique dans une WebView Android réelle ; la validation
+   terrain reste à réaliser. Puis fixer l'abstention avant le raccordement
+   Assistant. La campagne globale reste réservée à la Phase 8.
 
 **Sortie :** la recherche sémantique fonctionne localement sur des sources
 autorisées, reste explicable et ne dégrade pas la recherche existante.
@@ -339,6 +366,51 @@ pas l'usage de données réelles avant ces préalables. Voir le
 [protocoles E.4](./docs/validation/face-e4-protocol.md) et
 [E.5](./docs/validation/face-e5-protocol.md), et le
 [cycle de vie E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
+
+### Phase 7bis — Améliorer l'utilisabilité de l'IA locale sur Android
+
+- [ ] Phase atteinte
+
+**Positionnement :** chantier futur ciblé, après stabilisation de l'Assistant
+enrichi et avant la campagne globale de Phase 8. Il ne modifie ni ne retarde la
+Phase 3 « Intégrer la recherche sémantique de documents », et ne rouvre pas la
+clôture de la Phase 2. Le modèle Qwen3-1.7B Q8_0 reste la référence de départ ;
+les mesures actuelles ne justifient pas de le remplacer.
+
+- Mesurer sur un petit nombre d'appareils Android réels les temps de première
+  réponse visible et de réponse complète, à froid et à chaud, le PSS maximal,
+  l'état de l'interface, l'annulation et la relance. Garder les scénarios ciblés :
+  question simple, réponse documentaire avec citation, annulation puis nouvelle
+  tentative ; ne pas lancer de benchmark général.
+- Évaluer le streaming visible des tokens et la réactivité des commandes pendant
+  la génération. Si le streaming n'est pas retenu ou réalisable proprement, garder
+  un état d'attente explicite et une annulation utilisable.
+- Évaluer la réduction du contexte transmis et des réponses générées sans perdre
+  les citations, la cohérence, l'abstention ni l'intégrité du format de réponse.
+  La validation documentaire finale dépend du contexte effectivement produit par
+  la Phase 3 ; cela ne change aucun de ses objectifs.
+- Évaluer le maintien du modèle en mémoire pendant l'usage au premier plan et sa
+  libération, en tenant compte du PSS, de la stabilité, de la batterie et de la
+  chauffe. Ne pas ajouter de service d'inférence en arrière-plan.
+- Établir des niveaux matériel Android minimal et recommandé à partir des appareils
+  réellement mesurés ; ne pas généraliser à partir de la seule Tab A8. Documenter
+  les modèles, versions Android et mémoire observés.
+- Produire une décision sur l'architecture locale/distante. Le choix courant
+  reste local uniquement : cette étude n'autorise aucun transfert distant de
+  question, document ou extrait. Une architecture hybride nécessiterait une
+  décision produit distincte, une information et un accord explicites avant toute
+  transmission.
+
+**Critères de sortie :** sur chaque niveau matériel déclaré pris en charge,
+classer les temps selon les seuils produit conservés (question simple : objectif
+≤ 10 s, limite temporaire ≤ 20 s ; documentaire avec citation : objectif ≤ 15 s,
+limite temporaire ≤ 30 s). Les essais doivent confirmer que citations et
+abstention restent correctes, que l'annulation et la reprise fonctionnent, que
+l'interface reste compréhensible et qu'aucun appareil n'est tué par manque de
+mémoire. Pour tout niveau qui dépasse la limite temporaire, obtenir une décision
+explicite de compatibilité et l'indiquer clairement à l'utilisateur ; ne pas
+présenter l'expérience comme confortable. Consigner le niveau matériel recommandé
+et la décision locale/distante avant de cocher la phase.
 
 ### Phase 8 — Geler les fonctionnalités et réaliser la campagne globale
 

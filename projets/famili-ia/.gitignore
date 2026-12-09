@@ -2,6 +2,7 @@
 node_modules/
 dist/
 build/
+local-models/embeddinggemma/
 android/app/build/
 tests/fixtures/photo-exif/device-corpus/
 tests/ground-truth.csv

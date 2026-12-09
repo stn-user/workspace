@@ -2,7 +2,9 @@
 #include <android/log.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <chrono>
 #include <exception>
 #include <mutex>
 #include <string>
@@ -14,12 +16,14 @@ namespace {
 
 constexpr const char * kTag = "FamiliIALlm";
 constexpr int kBatchSize = 128;
+using Clock = std::chrono::steady_clock;
 
 std::mutex g_mutex;  // un seul chargement ou une seule génération à la fois
 llama_model * g_model = nullptr;
 llama_context * g_context = nullptr;
 bool g_backend_ready = false;
 std::atomic<bool> g_cancel{false};
+std::array<jlong, 5> g_last_metrics{0, 0, 0, -1, 0};
 
 void log_callback(ggml_log_level level, const char * text, void *) {
     if (level == GGML_LOG_LEVEL_ERROR) __android_log_print(ANDROID_LOG_ERROR, kTag, "%s", text);
@@ -124,6 +128,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL
 Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring prompt_text, jstring grammar_text,
                                              jint max_tokens, jfloat temperature, jfloat top_p, jint seed) {
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_last_metrics = {0, 0, 0, -1, 0};
     if (g_model == nullptr || g_context == nullptr) {
         throw_java(env, "java/lang/IllegalStateException", "Le modèle n'est pas chargé.");
         return nullptr;
@@ -134,6 +139,7 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
     }
     llama_sampler * chain = nullptr;
     try {
+        const auto generation_started = Clock::now();
         const std::string prompt = to_string(env, prompt_text);
         const std::string grammar = to_string(env, grammar_text);
         const llama_vocab * vocab = llama_model_get_vocab(g_model);
@@ -154,8 +160,10 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
             throw_java(env, "java/lang/IllegalArgumentException", "Le contexte dépasse la capacité du modèle mobile.");
             return nullptr;
         }
+        g_last_metrics[0] = static_cast<jlong>(tokens.size());
 
         llama_memory_clear(llama_get_memory(g_context), true);
+        const auto prefill_started = Clock::now();
         for (size_t offset = 0; offset < tokens.size(); offset += kBatchSize) {
             if (g_cancel.load()) {
                 throw_cancelled(env);
@@ -171,6 +179,8 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
                 return nullptr;
             }
         }
+        g_last_metrics[2] = std::chrono::duration_cast<std::chrono::milliseconds>(
+            Clock::now() - prefill_started).count();
 
         chain = llama_sampler_chain_init(llama_sampler_chain_default_params());
         if (!grammar.empty()) {
@@ -199,6 +209,10 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
             }
             llama_token token = llama_sampler_sample(chain, g_context, -1);
             if (llama_vocab_is_eog(vocab, token)) break;
+            if (g_last_metrics[1] == 0) {
+                g_last_metrics[3] = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    Clock::now() - generation_started).count();
+            }
             char piece[256];
             const int length = llama_token_to_piece(vocab, token, piece, sizeof(piece), 0, false);
             if (length < 0) {
@@ -207,6 +221,7 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
                 return nullptr;
             }
             output.append(piece, static_cast<size_t>(length));
+            ++g_last_metrics[1];
             if (llama_decode(g_context, llama_batch_get_one(&token, 1)) != 0) {
                 llama_sampler_free(chain);
                 if (g_cancel.load()) {
@@ -217,6 +232,8 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
                 return nullptr;
             }
         }
+        g_last_metrics[4] = std::chrono::duration_cast<std::chrono::milliseconds>(
+            Clock::now() - prefill_started).count() - g_last_metrics[2];
         llama_sampler_free(chain);
         chain = nullptr;
 
@@ -235,6 +252,16 @@ Java_fr_familiia_app_LocalLlmNative_generate(JNIEnv * env, jclass, jstring promp
         }
         return nullptr;
     }
+}
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_fr_familiia_app_LocalLlmNative_lastGenerationMetrics(JNIEnv * env, jclass) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    jlongArray metrics = env->NewLongArray(static_cast<jsize>(g_last_metrics.size()));
+    if (metrics != nullptr) {
+        env->SetLongArrayRegion(metrics, 0, static_cast<jsize>(g_last_metrics.size()), g_last_metrics.data());
+    }
+    return metrics;
 }
 
 extern "C" JNIEXPORT void JNICALL

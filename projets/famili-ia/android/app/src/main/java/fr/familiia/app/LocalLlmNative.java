@@ -14,6 +14,8 @@ final class LocalLlmNative {
 
     static native byte[] generate(String prompt, String grammar, int maxTokens, float temperature, float topP, int seed);
 
+    static native long[] lastGenerationMetrics();
+
     static native void cancel();
 
     static native void release();

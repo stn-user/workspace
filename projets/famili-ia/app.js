@@ -37,6 +37,7 @@ import { getPhotoTimelineDateInfo, getTimelineDateLabel, groupPhotosForTimeline 
 import { getAlertsToNotify, getDaysUntilDate, normalizeAlertDate, normalizeAlertNotificationPreferences } from "./alert-engine.js";
 import { BackgroundSyncWorker } from "./background-sync.js";
 import { IndexSession, INDEX_SOURCES } from "./index-session.js";
+import { SEMANTIC_SEARCH_MIN_SCORE } from "./semantic-search.js";
 import {
   isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
@@ -562,6 +563,15 @@ const experimentalIndexPerson = document.querySelector("#experimental-index-pers
 const experimentalIndexPlace = document.querySelector("#experimental-index-place");
 const experimentalIndexStatus = document.querySelector("#experimental-index-status");
 const experimentalIndexResults = document.querySelector("#experimental-index-results");
+const semanticSearchPanel = document.querySelector("#semantic-search-panel");
+const semanticSearchStatus = document.querySelector("#semantic-search-status");
+const semanticSearchResults = document.querySelector("#semantic-search-results");
+document.querySelector("#semantic-search-threshold").textContent =
+  SEMANTIC_SEARCH_MIN_SCORE.toFixed(2).replace(".", ",");
+const semanticSearchBuildEnabled = import.meta.env.DEV || import.meta.env.MODE === "semantic-test";
+let semanticSearchGeneration = 0;
+let semanticSearchRunning = false;
+let pendingSemanticSearch = null;
 const searchQwenPanel = document.querySelector("#search-qwen-panel");
 const searchQwenStatus = document.querySelector("#search-qwen-status");
 const searchQwenAnswer = document.querySelector("#search-qwen-answer");
@@ -953,7 +963,128 @@ function addDeadlineAlertAction(item, candidate) {
   });
 }
 
+function renderSemanticCandidate(candidate, sourceStatuses) {
+  const sourceDocument = findExperimentalDocument(candidate.sourceId, candidate.itemId, candidate.accountRef);
+  if (!sourceDocument || isPhotoDocument(sourceDocument)) return false;
+  const record = experimentalIndex.getAllRecords().find(entry =>
+    entry.sourceId === candidate.sourceId && entry.accountRef === (candidate.accountRef ?? null) &&
+    entry.itemId === candidate.itemId);
+  if (!record) return false;
+  const sourceAccess = sourceStatuses.find(status => status.sourceId === candidate.sourceId)?.access;
+  const description = describeExperimentalResult({
+    sourceId: candidate.sourceId,
+    accountRef: candidate.accountRef ?? null,
+    itemId: candidate.itemId,
+    name: candidate.name,
+    coverage: record.coverage,
+    reasons: []
+  }, record, sourceDocument, sourceAccess);
+  const item = document.createElement("li");
+  item.className = "res semantic-result";
+  item.append(auroreIcon("rings", "rings"));
+  addTextElement(item, "span", "pill", "Piste sémantique");
+  addTextElement(item, "h3", "", description.name);
+  addTextElement(item, "p", "meta", `${description.sourceLabel} · ${description.coverageLabel} · accès à l'original non garanti`);
+  addTextElement(item, "p", "semantic-result-score", `Score cosinus brut : ${candidate.score.toFixed(3)}`);
+  addTextElement(item, "p", "semantic-result-warning",
+    "Ce rapprochement automatique n'est pas une preuve. Vérifiez le segment exact ci-dessous dans la copie.");
+  const excerpt = addTextElement(item, "blockquote", "proof", "");
+  addTextElement(excerpt, "small", "", "Segment indexé rapproché — non validé");
+  addTextElement(excerpt, "q", "", candidate.segmentText);
+  if (description.canViewCopy) {
+    const button = addTextElement(item, "button", "ui-button ui-button--secondary", "Voir la copie");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      const current = findExperimentalDocument(candidate.sourceId, candidate.itemId, candidate.accountRef);
+      if (!current || typeof current.content !== "string" || !current.content.trim()) {
+        refreshExperimentalIndex();
+        experimentalIndexStatus.textContent = "Cette copie n'est plus disponible dans Famili-IA.";
+        return;
+      }
+      openSource(current);
+    });
+  } else {
+    addTextElement(item, "p", "search-copy-unavailable", "Copie textuelle indisponible dans Famili-IA.");
+  }
+  const details = addTextElement(item, "details", "search-result-details", "");
+  addTextElement(details, "summary", "", "Source et provenance");
+  addTextElement(details, "p", "", candidate.provenance
+    ? "Une provenance de contenu est conservée dans l'index."
+    : "Aucune provenance détaillée n'est disponible dans l'index.");
+  for (const detail of description.details) addTextElement(details, "p", "", detail);
+  semanticSearchResults.append(item);
+  return true;
+}
+
+async function drainSemanticSearchQueue() {
+  if (semanticSearchRunning) return;
+  semanticSearchRunning = true;
+  try {
+    while (pendingSemanticSearch) {
+      const request = pendingSemanticSearch;
+      pendingSemanticSearch = null;
+      if (request.generation !== semanticSearchGeneration) continue;
+      try {
+        const result = await experimentalIndex.searchWithSemanticCandidates(
+          request.query, request.filters, { limit: 100 }
+        );
+        if (request.generation !== semanticSearchGeneration) continue;
+        if (result.semanticStatus === "unavailable") {
+          semanticSearchStatus.textContent =
+            `Suggestions sémantiques indisponibles : ${result.semanticError} Les résultats lexicaux restent affichés.`;
+          continue;
+        }
+        const candidates = result.semanticCandidates.filter(candidate => {
+          if (candidate.score < SEMANTIC_SEARCH_MIN_SCORE) return false;
+          const key = JSON.stringify([candidate.sourceId, candidate.accountRef ?? null, candidate.itemId]);
+          if (request.lexicalKeys.has(key)) return false;
+          const sourceDocument = findExperimentalDocument(candidate.sourceId, candidate.itemId, candidate.accountRef);
+          if (!sourceDocument || isPhotoDocument(sourceDocument)) return false;
+          if (request.contractsOnly && !isContract(sourceDocument)) return false;
+          return !request.importDateRange ||
+            isWithinDateRange(sourceDocument.importedAt, request.importDateRange);
+        });
+        const shown = candidates.slice(0, 3)
+          .filter(candidate => renderSemanticCandidate(candidate, request.sourceStatuses)).length;
+        const thresholdLabel = SEMANTIC_SEARCH_MIN_SCORE.toFixed(2).replace(".", ",");
+        semanticSearchStatus.textContent = shown
+          ? `${shown} piste${shown === 1 ? "" : "s"} sémantique${shown === 1 ? "" : "s"} au-dessus du seuil exploratoire ${thresholdLabel}, classée${shown === 1 ? "" : "s"} par score brut. Vérifiez le segment et la copie.`
+          : `Aucune piste sémantique supplémentaire au seuil exploratoire ${thresholdLabel}. Les résultats lexicaux restent disponibles.`;
+      } catch (error) {
+        if (request.generation !== semanticSearchGeneration) continue;
+        console.error("La recherche sémantique locale a échoué :", error);
+        semanticSearchStatus.textContent =
+          `Suggestions sémantiques indisponibles : ${error instanceof Error ? error.message : "erreur non détaillée"}. Les résultats lexicaux restent affichés.`;
+      }
+    }
+  } finally {
+    semanticSearchRunning = false;
+    if (pendingSemanticSearch) void drainSemanticSearchQueue();
+  }
+}
+
+function queueSemanticSearch(request) {
+  if (!request.query.trim() || request.kind === "photo" || request.filters.type === "photo") return;
+  semanticSearchPanel.hidden = false;
+  semanticSearchResults.replaceChildren();
+  if (!semanticSearchBuildEnabled) {
+    semanticSearchStatus.textContent =
+      "Les suggestions sémantiques sont réservées au build de test dédié. La recherche lexicale reste disponible.";
+    return;
+  }
+  semanticSearchStatus.textContent = semanticSearchRunning
+    ? "En attente de la fin de la recherche sémantique locale précédente. Les résultats lexicaux restent affichés."
+    : "Calcul sémantique local en cours. Les résultats lexicaux restent affichés.";
+  pendingSemanticSearch = request;
+  void drainSemanticSearchQueue();
+}
+
 function refreshExperimentalIndex() {
+  const currentSemanticGeneration = ++semanticSearchGeneration;
+  pendingSemanticSearch = null;
+  semanticSearchPanel.hidden = true;
+  semanticSearchStatus.textContent = "";
+  semanticSearchResults.replaceChildren();
   document.querySelector('#reset-empty-search').hidden = true;
   try {
     experimentalIndex.syncDocuments(uploadedDocuments);
@@ -1136,6 +1267,18 @@ function refreshExperimentalIndex() {
     }
     const invalidCount = uploadedDocuments.filter(doc => invalidContentProvenance.has(doc)).length;
     if (invalidCount) experimentalIndexStatus.textContent += ` Provenance de ${invalidCount} document${invalidCount === 1 ? "" : "s"} invalide : recherche par nom uniquement.`;
+    if (activeView === "recherche") {
+      queueSemanticSearch({
+        generation: currentSemanticGeneration,
+        query: request.query,
+        kind: request.kind,
+        filters: contractsOnly() && !filters.type ? { ...filters, type: "document" } : filters,
+        lexicalKeys: new Set(documentMatches.map(matchKey)),
+        contractsOnly: contractsOnly(),
+        importDateRange: request.importDateRange,
+        sourceStatuses
+      });
+    }
   } catch (error) {
     invalidateAssistantResponses(true);
     experimentalIndexResults.replaceChildren();
@@ -1187,7 +1330,9 @@ experimentalIndexForm.addEventListener("submit", (event) => {
   clearLocalQwenSearchResponse();
   experimentalQuery = experimentalIndexQuery.value;
   refreshExperimentalIndex();
-  if (canUseLocalQwen()) void runLocalQwenSearchAnswer(experimentalQuery);
+  if (import.meta.env.MODE !== "semantic-test" && canUseLocalQwen()) {
+    void runLocalQwenSearchAnswer(experimentalQuery);
+  }
 });
 experimentalIndexForm.addEventListener("change", () => {
   abortSearchQwenRequest();
@@ -3112,7 +3257,12 @@ function initializeViewWithParams(viewName, params) {
       if (searchQuery !== undefined) {
         input.value = searchQuery;
         if (searchQuery.trim()) form.requestSubmit();
-      } else input.focus({ preventScroll: true });
+        else refreshExperimentalIndex();
+      } else {
+        input.focus({ preventScroll: true });
+        experimentalQuery = input.value;
+        refreshExperimentalIndex();
+      }
       break;
 
     case 'famille':
@@ -3131,7 +3281,7 @@ function initializeViewWithParams(viewName, params) {
 
     case 'assistant':
       refreshAssistantContext();
-      void refreshLocalQwenAvailability();
+      if (import.meta.env.MODE !== "semantic-test") void refreshLocalQwenAvailability();
       break;
 
     case 'alertes':

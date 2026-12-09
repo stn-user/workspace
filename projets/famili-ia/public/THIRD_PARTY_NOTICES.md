@@ -16,3 +16,17 @@
 L'inférence de l'assistant s'effectue localement ; le téléchargement du modèle
 transmet au fournisseur les métadonnées réseau de la connexion, mais pas les
 questions, documents ou extraits de Famili-IA.
+
+## EmbeddingGemma 300M ONNX Q4
+
+- **Attribution :** conversion ONNX publiée dans le dépôt
+  [onnx-community/embeddinggemma-300m-ONNX](https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/tree/5090578d9565bb06545b4552f76e6bc2c93e4a66),
+  dérivée du modèle EmbeddingGemma de Google.
+- **Licence :** Gemma Terms of Use ; la notice requise est fournie dans
+  [licenses/EmbeddingGemma-NOTICE.txt](./licenses/EmbeddingGemma-NOTICE.txt).
+- **Révision :** `5090578d9565bb06545b4552f76e6bc2c93e4a66`.
+- **Distribution :** les poids sont téléchargés localement par
+  `npm run models:embeddinggemma:download`, puis copiés dans les builds comme
+  assets locaux. Ils ne sont pas suivis dans Git.
+- **Limite :** ces éléments techniques ne constituent pas une validation
+  juridique ni la mise en place de l'accord utilisateur requis avant diffusion.

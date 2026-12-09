@@ -258,6 +258,12 @@
               <button id="moments-life-next-page" class="ui-button ui-button--secondary" type="button" hidden>Photos suivantes</button>
             </nav>
           </section>
+          <section class="ui-card semantic-search-panel" id="semantic-search-panel" aria-labelledby="semantic-search-title" hidden>
+            <h2 id="semantic-search-title">Pistes sémantiques à vérifier</h2>
+            <p class="semantic-search-explanation">Seuil exploratoire provisoire : score brut ≥ <strong id="semantic-search-threshold">0,30</strong>, observé uniquement sur le corpus synthétique de test. Ce score ne constitue pas une preuve ni une qualification générale ; vérifiez chaque segment dans sa copie.</p>
+            <p id="semantic-search-status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <ul class="aurore-kit semantic-search-results" id="semantic-search-results" aria-label="Pistes documentaires sémantiques"></ul>
+          </section>
         </section>
 
         <div class="aurore-kit"><p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Copies sur cet appareil. Accès aux originaux non vérifié. Photos : métadonnées et annotations explicites, sans reconnaissance visuelle.</p>
