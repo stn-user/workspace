@@ -36,12 +36,29 @@ export class GoogleNativeAuth {
     return { status: "granted", accessToken: result.accessToken };
   }
 
+  async clearToken(token) {
+    if (typeof token !== "string" || !token) throw new TypeError("Le jeton Google à effacer est invalide.");
+    await this.#authorization.clearToken({ token });
+  }
+
   async revoke(token) {
-    const response = await this.#fetch(REVOKE_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token }).toString()
-    });
-    if (!response.ok) throw new Error("Google n'a pas confirmé la révocation.");
+    const [remoteRevocation, localCacheClear] = await Promise.allSettled([
+      this.#fetch(REVOKE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token }).toString()
+      }).then(response => {
+        if (!response.ok) throw new Error("Google n'a pas confirmé la révocation.");
+      }),
+      this.clearToken(token)
+    ]);
+    const failures = [];
+    if (remoteRevocation.status === "rejected") {
+      failures.push(`Révocation distante : ${remoteRevocation.reason instanceof Error ? remoteRevocation.reason.message : "erreur non détaillée."}`);
+    }
+    if (localCacheClear.status === "rejected") {
+      failures.push(`Cache d'autorisation Android : ${localCacheClear.reason instanceof Error ? localCacheClear.reason.message : "erreur non détaillée."}`);
+    }
+    if (failures.length) throw new Error(failures.join(" "));
   }
 }

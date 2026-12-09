@@ -1,7 +1,7 @@
 # CLAUDE.md - Guide du projet Famili-IA
 
 ## 🚀 Présentation du projet
-Famili-IA est une application de gestion de documents familiaux et d'équipements domestiques. Elle se concentre sur une recherche locale respectueuse de la vie privée à travers plusieurs sources (fichiers locaux, Google Drive, et données de démonstration).
+Famili-IA est une application de gestion de documents familiaux et d'équipements domestiques. Elle se concentre sur une recherche locale respectueuse de la vie privée à travers plusieurs sources (fichiers locaux, Google Drive, OneDrive, Dropbox et données de démonstration).
 
 **Tech Stack :**
 - **Frontend :** Vanilla JavaScript, CSS3, HTML5.
@@ -124,8 +124,8 @@ Les surfaces utilisent des dégradés discrets de blanc vers gris clair ; réser
 
 ## ⚠️ Contraintes & Points de vigilance
 - **Capacitor Native :** Vérifiez toujours `Capacitor.isNativePlatform()` avant les appels aux APIs natives.
-- **Google Drive :** OAuth restreint à la version Web (prototype).
-- **Dropbox :** première tranche Web uniquement, Full Dropbox en lecture seule explicitement choisi ; `files.metadata.read` et `files.content.read`, OAuth PKCE sans secret, session courte en mémoire. La connexion n'indexe rien ; parcours volontaire interrompu à la fermeture des options. Copies séparées par compte, conservées sans remplacement ni suppression déduite ; photos en métadonnées seules, sans EXIF/GPS ou reconnaissance. Un test simulé ne valide pas un compte réel. Voir [configuration et limites](ETUDE_FAISABILITE_CLOUDS.md#première-tranche-dropbox-web--lot-f).
+- **Google Drive :** Web utilise Picker avec `drive.file`. Android utilise l'autorisation Google native et le navigateur de fichiers intégré, avec `drive.readonly`; ce parcours a été testé sur compte dédié. La portée Android peut lire l'ensemble du Drive, même si seuls les éléments cochés sont importés. Garder ce parcours réservé aux tests jusqu'aux vérifications Google requises.
+- **Dropbox :** parcours Web et adaptateur OAuth natif Android ; test terrain réalisé sur compte dédié Android. Full Dropbox en lecture seule ; `files.metadata.read` et `files.content.read`, OAuth PKCE sans secret, jeton en mémoire. La connexion n'indexe rien ; « Tout indexer » est une action explicite. Les parcours restent au premier plan et Dropbox peut proposer une reprise locale après interruption. Copies séparées par compte, sans suppression déduite ; les copies Famili-IA peuvent être supprimées individuellement sans toucher aux originaux. Photos en métadonnées seules, sans EXIF/GPS ou reconnaissance. L'approbation de production n'est pas acquise. Voir [configuration et limites](ETUDE_FAISABILITE_CLOUDS.md#première-tranche-dropbox-web--lot-f).
 - **Pas de serveur :** Prototype client-side uniquement.
 - **Hash de compatibilité :** Supportez `#/view` et `#view` dans `parseHash()`.
 - **Documentation :** Toute modification majeure de l'architecture, de l'interaction entre composants, ou de la charte de style (`styles.css`) **doit** impérativement s'accompagner d'une mise à jour de la documentation technique (schémas Mermaid, fichiers Markdown dans `/docs/`).

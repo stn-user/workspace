@@ -6,11 +6,26 @@ import { readBoundedBytes } from "./read-bounded-bytes.js";
 const textLimit = 1024 * 1024;
 const pdfLimit = 10 * 1024 * 1024;
 const PHOTO_FILE_PATTERN = /\.(?:jpe?g|png)$/i;
+const VIDEO_FILE_PATTERN = /\.(?:3g2|3gp|avi|m4v|mkv|mov|mp4|mpeg|mpg|mts|webm|wmv)$/i;
 
 function isOneDrivePhoto(item, extension) {
+  const mimeType = typeof item.file?.mimeType === "string" ? item.file.mimeType.toLowerCase() : "";
+  if (item.video || mimeType.startsWith("video/") || VIDEO_FILE_PATTERN.test(item.name)) return false;
   return Boolean(item.photo || item.image)
-    || (typeof item.file?.mimeType === "string" && item.file.mimeType.toLowerCase().startsWith("image/"))
+    || mimeType.startsWith("image/")
     || PHOTO_FILE_PATTERN.test(`.${extension}`);
+}
+
+function getOneDriveDocumentType(item) {
+  const extension = item.name.toLowerCase().split(".").pop();
+  const type = isOneDrivePhoto(item, extension) ? "Image"
+    : extension === "pdf" ? "PDF" : extension === "txt" ? "Texte"
+    : extension === "md" ? "Markdown" : "Document";
+  return { extension, type };
+}
+
+export function isOneDriveItemSupported(item) {
+  return getOneDriveDocumentType(item).type !== "Document";
 }
 
 function readProviderPhotoMetadata(documentId, photo, location) {
@@ -156,15 +171,15 @@ export async function readOneDriveDocument({
   if (typeof getPhotoLocationConsent !== "function") {
     throw new TypeError("Le contrôle du consentement GPS doit être une fonction.");
   }
+  const { type } = getOneDriveDocumentType(item);
+  if (type === "Document") {
+    return { status: "ignored", reason: "format non pris en charge" };
+  }
   const id = await oneDriveDocumentId(accountId, item.id);
   const originFingerprint = accountFingerprint ?? await getOneDriveAccountFingerprint(accountId);
   if (!/^[0-9a-f]{64}$/i.test(originFingerprint)) {
     throw new TypeError("Empreinte de compte OneDrive invalide.");
   }
-  const extension = item.name.toLowerCase().split(".").pop();
-  const type = isOneDrivePhoto(item, extension) ? "Image"
-    : extension === "pdf" ? "PDF" : extension === "txt" ? "Texte"
-    : extension === "md" ? "Markdown" : "Document";
   const modified = typeof item.lastModifiedDateTime === "string" ? new Date(item.lastModifiedDateTime) : null;
   const document = {
     id, name: item.name, type, date: modified && !Number.isNaN(modified.getTime())
@@ -197,7 +212,6 @@ export async function readOneDriveDocument({
     if (photoMetadata) document.photoMetadata = photoMetadata;
     return { document, coverage: "metadata", reason: "photo : métadonnées fournisseur uniquement, sans lecture des pixels" };
   }
-  if (type === "Document") return { document, coverage: "metadata", reason: "format non pris en charge" };
   const limit = type === "PDF" ? pdfLimit : textLimit;
   if (typeof item.size === "number" && item.size > limit) {
     return { document, coverage: "metadata", reason: "taille dépassée" };

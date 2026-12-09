@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canRefreshOneDriveCopy, compareOneDriveCopy, describeOneDriveChanges,
+  canRefreshOneDriveCopy, compareOneDriveCopy, describeOneDriveChanges, isOneDriveItemSupported,
   mergeOneDriveDocumentUpdate, oneDriveDocumentId, readOneDriveDocument, resolveOneDriveOriginalUrl
 } from "../onedrive-document.js";
 import { formatOneDriveAccountFingerprint, getOneDriveAccountFingerprint } from "../onedrive-account.js";
@@ -122,8 +122,25 @@ test("refuse un identifiant incohérent et les URL web non autorisées ou sans �
   }), /HTTP 403/);
 });
 
-test("métadonnées seules pour format non pris en charge, taille et PDF non lisible", async () => {
+test("ignore les formats non pris en charge et garde les métadonnées photo, taille et PDF non lisible", async () => {
   const never = async () => { throw new Error("appel inattendu"); };
+  for (const name of ["video.mp4", "notes.one"]) {
+    assert.equal(isOneDriveItemSupported({ ...item, name }), false);
+    assert.deepEqual(
+      await readOneDriveDocument({ ...options, item: { ...item, name }, fetchImpl: never }),
+      { status: "ignored", reason: "format non pris en charge" }
+    );
+  }
+  const videoWithPhotoFacet = {
+    ...item, name: "capture.mp4", file: { mimeType: "video/mp4" }, photo: { cameraMake: "Fictif" }, video: {}
+  };
+  assert.equal(isOneDriveItemSupported(videoWithPhotoFacet), false);
+  assert.deepEqual(
+    await readOneDriveDocument({ ...options, item: videoWithPhotoFacet, fetchImpl: never }),
+    { status: "ignored", reason: "format non pris en charge" }
+  );
+  assert.equal(isOneDriveItemSupported({ ...item, name: "note.txt" }), true);
+  assert.equal(isOneDriveItemSupported({ ...item, name: "photo.jpg" }), true);
   assert.equal((await readOneDriveDocument({ ...options, item: { ...item, name: "photo.jpg" }, fetchImpl: never })).coverage, "metadata");
   assert.equal((await readOneDriveDocument({ ...options, item: { ...item, size: 1048577 }, fetchImpl: never })).reason, "taille dépassée");
   let calls = 0;

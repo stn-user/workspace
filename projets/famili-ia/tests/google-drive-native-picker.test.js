@@ -45,3 +45,27 @@ test("recherche dans tout Drive échappe les caractères de requête", async (t)
   assert.equal(requestUrl.searchParams.get("q"), "name contains 'l\\'été' and trashed = false");
   assert.equal(requestUrl.searchParams.get("pageToken"), "page-2");
 });
+
+test("sur un 401 Android, efface le jeton en cache et demande une nouvelle autorisation", async (t) => {
+  const previousFetch = globalThis.fetch;
+  const clearedTokens = [];
+  globalThis.fetch = async () => new Response("", { status: 401 });
+  t.after(() => { globalThis.fetch = previousFetch; });
+
+  const client = new GoogleDriveClient({
+    apiKey: "",
+    appId: "",
+    clientId: "",
+    nativeAuth: {
+      clearToken: async token => clearedTokens.push(token)
+    }
+  });
+  client.accessToken = "stale-token";
+
+  await assert.rejects(
+    client.listNativeFiles({ folderId: "root", searchTerm: "", pageToken: null }),
+    /HTTP 401.*retiré du cache Android.*relancez Google Drive/
+  );
+  assert.deepEqual(clearedTokens, ["stale-token"]);
+  assert.equal(client.hasAccessToken, false);
+});

@@ -5,6 +5,8 @@ import android.content.Intent;
 
 import androidx.activity.result.ActivityResult;
 
+import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.auth.api.identity.Identity;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -15,6 +17,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "GoogleDriveAuthorization")
 public class GoogleDriveAuthorizationPlugin extends Plugin {
+    @PluginMethod
+    public void clearToken(PluginCall call) {
+        String token = call.getString("token");
+        if (token == null || token.trim().isEmpty()) {
+            call.reject("Jeton Google invalide.");
+            return;
+        }
+        ClearTokenRequest request = ClearTokenRequest.builder().setToken(token).build();
+        Identity.getAuthorizationClient(getContext()).clearToken(request)
+            .addOnSuccessListener(ignored -> call.resolve(new JSObject()))
+            .addOnFailureListener(error ->
+                call.reject("Google n’a pas pu vider le cache d’autorisation Android : " + error.getMessage())
+            );
+    }
+
     @PluginMethod
     public void authorize(PluginCall call) {
         String scope = call.getString("scope");

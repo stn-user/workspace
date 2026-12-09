@@ -126,7 +126,7 @@ mission avant l'implémentation correspondante.
 
 ### Phase 1 — Terminer l'import et l'indexation des sources autorisées
 
-- [ ] Phase atteinte
+- [x] Phase atteinte
 
 **Priorité : P1 — fonctionnalité centrale.**
 
@@ -156,28 +156,37 @@ mission avant l'implémentation correspondante.
   doublons, la migration des anciennes préférences et le parcours Web :
   24 tests Node et 1 test Playwright réussis ; `npm run build` et
   `npm run android:debug` produisent les builds Web et Android.
-- [ ] L'APK s'installe et les parcours d'import local/photo fonctionnent sur un
+- [x] L'APK s'installe et les parcours d'import local/photo fonctionnent sur un
   appareil Android réel, avec un fichier valide, un format rejeté, une taille
   excessive, un doublon et une interruption.
-- [ ] Validation réelle des connecteurs sur Web et Android, avec un compte de test
+- [x] Validation réelle des connecteurs sur Web et Android, avec un compte de test
   dédié par fournisseur (Google Drive, OneDrive personnel, Dropbox) :
   autorisation, sélection/parcours, résultat indexé ou ignoré, arrêt/reconnexion,
   et suppression de la copie Famili-IA sans modification de l'original.
-- [ ] OneDrive : après arrêt ou échec, relancer « Tout indexer » et vérifier que
+- [x] OneDrive : après arrêt ou échec, relancer « Tout indexer » et vérifier que
   la nouvelle tentative repart de la racine, sans afficher de reprise/checkpoint.
-- [ ] Mettre à jour la matrice des sources et l'intégration locale avec les
-  comportements réellement validés et conserver la Phase 1 décochée jusque-là.
+- [x] Mettre à jour la matrice des sources et l'intégration locale avec les
+  comportements réellement validés.
 
-**Validation terrain exacte :** utiliser uniquement un compte de test par
-fournisseur, contenant quelques fichiers fictifs TXT/PDF et un format non pris en
-charge. Exécuter les parcours Web puis Android séparément. Pour Google Drive,
-cocher un seul fichier et vérifier qu'aucun voisin non coché n'est importé ; pour
-OneDrive/Dropbox, lancer explicitement « Tout indexer », arrêter puis relancer.
-Dans chaque cas, contrôler le bilan par fichier et supprimer la copie depuis
-Famili-IA ; le fichier source doit rester inchangé. Pour le test Android local,
-répéter avec un fichier valide, un fichier rejeté, une photo choisie, un doublon,
-puis un arrêt ; chaque état doit apparaître dans le bilan. Les tests simulés ne
-remplacent pas ces vérifications réelles.
+**Validations terrain confirmées les 8 et 9 décembre 2026 :**
+
+- Web : import local, Google Drive, OneDrive et Dropbox testés. Les copies
+  supprimées depuis Famili-IA n'ont pas supprimé les originaux des fournisseurs.
+- Android : Galaxy Tab A8 (`SM_X200`, Android 14/API 34). L'APK installée
+  correspond au build vérifié, SHA-256
+  `FB710A22D145AA3BB6A48E564244A4EBB499911461269850559E7239F50A6DE3`.
+  Import local (fichier valide, doublon, taille excessive et interruption),
+  photo, Google Drive, OneDrive et Dropbox confirmés conformes sur l'appareil.
+  Le sélecteur Android a écarté le `.exe` non pris en charge avant import.
+- OneDrive : après relance, la requête repart de
+  `/v1.0/me/drive/root/children` ; aucun checkpoint n'est affiché ni requis.
+- Dropbox Android : l'utilisateur a confirmé le parcours sur le compte de test,
+  l'indexation, la consultation et la suppression de la copie Famili-IA sans
+  suppression de l'original Dropbox.
+
+Ces validations sont des essais fonctionnels sur comptes de test ; elles ne
+constituent ni une approbation fournisseur pour la production ni une validation
+des parcours iOS.
 
 **Risque XLS/XLSX hors blocage Phase 1 :** les formats restent proposés et bornés
 à 1 Mio, mais la qualité d'extraction complexe n'est pas un critère de sortie de

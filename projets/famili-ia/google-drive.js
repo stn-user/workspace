@@ -478,6 +478,17 @@ export class GoogleDriveClient {
     const response = await fetch(url, {
       headers: { Authorization: `Bearer ${this.accessToken}` }
     });
+    if (response.status === 401 && this.nativeAuth) {
+      const staleToken = this.accessToken;
+      this.accessToken = null;
+      try {
+        await this.nativeAuth.clearToken(staleToken);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "erreur non détaillée";
+        throw new Error(`${description} (HTTP 401). Le cache Google Android n’a pas pu être vidé : ${reason}`);
+      }
+      throw new Error(`${description} (HTTP 401). Le jeton périmé a été retiré du cache Android ; relancez Google Drive pour vous reconnecter.`);
+    }
     return readResponse(response, description);
   }
 

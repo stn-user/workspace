@@ -744,6 +744,104 @@ test("les arcs jaune et bleu filtrent l’inventaire, la légende permet le reto
   await expect(page.locator(".inventory-card")).toHaveCount(2);
 });
 
+test("supprime une seule copie OneDrive depuis Vos données sans toucher les autres copies", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openView(page, "/#/vos-donnees");
+  await page.evaluate(async () => {
+    const { addDocument } = await import("/state.js");
+    await addDocument({
+      id: "onedrive-copy-to-delete",
+      name: "Copie OneDrive fictive.txt",
+      type: "Texte",
+      content: "Contenu synthétique, sans donnée réelle.",
+      isLocal: true,
+      oneDriveSource: true,
+      oneDriveAccountFingerprint: "a".repeat(64)
+    });
+    await addDocument({
+      id: "local-copy-to-keep",
+      name: "Copie locale à conserver.txt",
+      type: "Texte",
+      content: "Autre contenu synthétique.",
+      isLocal: true
+    });
+  });
+  await page.reload();
+
+  const target = page.locator('.inventory-card[data-document-id="onedrive-copy-to-delete"]');
+  const removeButton = target.getByRole("button", {
+    name: "Supprimer la copie de Copie OneDrive fictive.txt de Famili-IA"
+  });
+  await expect(removeButton).toBeVisible();
+  await removeButton.click();
+  const dialog = page.getByRole("dialog", { name: "Supprimer cette copie ?" });
+  await expect(dialog).toContainText("L’original sur OneDrive ne sera pas modifié.");
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(target).toBeVisible();
+
+  await target.getByRole("button", {
+    name: "Supprimer la copie de Copie OneDrive fictive.txt de Famili-IA"
+  }).click();
+  await page.getByRole("dialog", { name: "Supprimer cette copie ?" })
+    .getByRole("button", { name: "Supprimer la copie" }).click();
+
+  await expect(target).toHaveCount(0);
+  await expect(page.locator('.inventory-card[data-document-id="local-copy-to-keep"]')).toBeVisible();
+  await expect(page.locator("#data-inventory-status"))
+    .toContainText("L’original sur OneDrive reste inchangé.");
+  const remainingIds = await page.evaluate(async () => {
+    const { getDocuments } = await import("/state.js");
+    return (await getDocuments()).map(doc => doc.id);
+  });
+  expect(remainingIds).not.toContain("onedrive-copy-to-delete");
+  expect(remainingIds).toContain("local-copy-to-keep");
+});
+
+test("les actions d’une photo sont iconiques et sa copie JPG se supprime depuis sa carte", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openView(page, "/#/vos-donnees");
+  await page.evaluate(async () => {
+    const { addDocument } = await import("/state.js");
+    await addDocument({
+      id: "onedrive-photo-copy",
+      name: "Photo OneDrive fictive.jpg",
+      type: "Image",
+      content: "",
+      isLocal: true,
+      oneDriveSource: true,
+      oneDriveAccountFingerprint: "b".repeat(64)
+    });
+  });
+  await page.reload();
+
+  const card = page.locator('.inventory-card[data-document-id="onedrive-photo-copy"]');
+  const actions = card.locator(".inventory-card-actions");
+  const associateButton = card.getByRole("button", {
+    name: "Associer des membres ou événements à Photo OneDrive fictive.jpg"
+  });
+  const deleteButton = card.getByRole("button", {
+    name: "Supprimer la copie de Photo OneDrive fictive.jpg de Famili-IA"
+  });
+  await expect(card).toHaveCSS("display", "grid");
+  await expect(actions).toHaveCSS("display", "flex");
+  await expect(associateButton).toHaveCSS("width", "48px");
+  await expect(deleteButton).toHaveCSS("width", "48px");
+  await expect(associateButton.locator("svg use")).toHaveAttribute("href", /#i-link$/);
+  await expect(deleteButton.locator("svg use")).toHaveAttribute("href", /#i-trash$/);
+
+  await associateButton.click();
+  await expect(page.locator("#photo-annotations-dialog")).toBeVisible();
+  await page.locator("#cancel-photo-annotations-dialog").click();
+
+  await deleteButton.click();
+  const dialog = page.getByRole("dialog", { name: "Supprimer cette copie ?" });
+  await expect(dialog).toContainText("ses métadonnées et ses associations");
+  await dialog.getByRole("button", { name: "Supprimer la copie" }).click();
+  await expect(card).toHaveCount(0);
+});
+
 test("un fichier fictif passe par Recherche, preuve Assistant et confirmation d’alerte", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.setViewportSize({ width: 390, height: 844 });

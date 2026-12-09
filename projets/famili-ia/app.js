@@ -57,7 +57,7 @@ import { DropboxNativeAuth } from "./dropbox-native-auth.js";
 import { pruneExpiredFaceConsentReceipts } from "./face-consent-receipts.js";
 import { scanOneDrive } from "./onedrive-graph.js";
 import {
-  canRefreshOneDriveCopy, compareOneDriveCopy, describeOneDriveChanges, mergeOneDriveDocumentUpdate,
+  canRefreshOneDriveCopy, compareOneDriveCopy, describeOneDriveChanges, isOneDriveItemSupported, mergeOneDriveDocumentUpdate,
   oneDriveDocumentId, readOneDriveDocument, resolveOneDriveOriginalUrl
 } from "./onedrive-document.js";
 import { formatOneDriveAccountFingerprint, getOneDriveAccountFingerprint } from "./onedrive-account.js";
@@ -2048,6 +2048,7 @@ async function applyOneDriveUpdates(candidates) {
     let updated = 0;
     const failures = [];
     const metadataOnly = [];
+    const ignoredUnsupported = [];
     for (const candidate of candidates) {
       if (controller.signal.aborted) break;
       try {
@@ -2060,6 +2061,11 @@ async function applyOneDriveUpdates(candidates) {
           signal: controller.signal
         });
         if (controller.signal.aborted) break;
+        if (result.status === "ignored") {
+          ignoredUnsupported.push(candidate.item.name);
+          remaining.delete(candidate);
+          continue;
+        }
         const replacement = mergeOneDriveDocumentUpdate(candidate.existing, result.document);
         await addDocument(replacement);
         const index = uploadedDocuments.findIndex(document => document.id === replacement.id);
@@ -2085,7 +2091,7 @@ async function applyOneDriveUpdates(candidates) {
     const interrupted = controller.signal.aborted;
     oneDriveStatus.textContent = interrupted
       ? `Actualisation arrêtée. ${updated} copie(s) actualisée(s) ; les autres copies restent inchangées.`
-      : `Actualisation terminée : ${updated} copie(s) remplacée(s)${failures.length ? ` ; ${failures.length} échec(s)` : ""}${metadataOnly.length ? ` ; métadonnées seules : ${metadataOnly.join(", ")}` : ""}.`;
+      : `Actualisation terminée : ${updated} copie(s) remplacée(s)${failures.length ? ` ; ${failures.length} échec(s)` : ""}${metadataOnly.length ? ` ; métadonnées seules : ${metadataOnly.join(", ")}` : ""}${ignoredUnsupported.length ? ` ; ${ignoredUnsupported.length} fichier(s) ignoré(s), format non pris en charge` : ""}.`;
     oneDriveReviewStatus.textContent = [
       interrupted ? "Action arrêtée ; les éléments non terminés restent à examiner." : "",
       pendingOneDriveChanges.length && !interrupted ? `${pendingOneDriveChanges.length} élément(s) non actualisé(s) restent à examiner.` : "",
@@ -2165,6 +2171,8 @@ oneDriveStartButton.addEventListener("click", () => {
   const accountFingerprint = oneDriveAccountFingerprint;
   let added = 0;
   let metadataOnly = 0;
+  let ignoredUnsupported = 0;
+  let retainedUnsupportedCopies = 0;
   const compared = { unchanged: 0, changed: 0, unknown: 0 };
   const candidates = [];
   let scanComplete = false;
@@ -2175,7 +2183,7 @@ oneDriveStartButton.addEventListener("click", () => {
   let failureReason = null;
   let discoveredCount = null;
   let processedCount = 0;
-  const summary = () => `${progress.files} fichier(s) parcouru(s), ${progress.pages} page(s), ${progress.foldersRead} dossier(s) ; ${added} copie(s) ajoutée(s), dont ${metadataOnly} en métadonnées seules ; copies existantes : ${compared.unchanged} même version observée, ${compared.changed} changement détecté, ${compared.unknown} version inconnue.`;
+  const summary = () => `${progress.files} fichier(s) parcouru(s), ${progress.pages} page(s), ${progress.foldersRead} dossier(s) ; ${added} copie(s) ajoutée(s), dont ${metadataOnly} en métadonnées seules${ignoredUnsupported ? ` ; ${ignoredUnsupported} fichier(s) ignoré(s), format non pris en charge${retainedUnsupportedCopies ? ` ; ${retainedUnsupportedCopies} ancienne(s) copie(s) Famili-IA conservée(s), à retirer individuellement dans « Vos données »` : ""}` : ""} ; copies existantes : ${compared.unchanged} même version observée, ${compared.changed} changement détecté, ${compared.unknown} version inconnue.`;
   oneDriveObservation = "working";
   showCloudScan("onedrive", "Démarrage de l'indexation…", { announce: "Indexation OneDrive démarrée en arrière-plan." });
   oneDriveScanSettled = (async () => {
@@ -2197,6 +2205,11 @@ oneDriveStartButton.addEventListener("click", () => {
         },
         onItem: async item => {
           const id = await oneDriveDocumentId(accountId, item.id);
+          if (!isOneDriveItemSupported(item)) {
+            ignoredUnsupported += 1;
+            if (existing.has(id)) retainedUnsupportedCopies += 1;
+            return;
+          }
           if (existing.has(id)) {
             const previous = existing.get(id);
             const comparison = compareOneDriveCopy(previous, item);
@@ -2214,6 +2227,10 @@ oneDriveStartButton.addEventListener("click", () => {
             getPhotoLocationConsent: () => getCurrentUser().privacy?.photoLocationConsent === true
           });
           if (controller.signal.aborted) throw new DOMException("Indexation arrêtée.", "AbortError");
+          if (result.status === "ignored") {
+            ignoredUnsupported += 1;
+            return;
+          }
           await addDocument(result.document);
           const stored = storedDocument(result.document.id);
           uploadedDocuments.push(stored);
@@ -5387,6 +5404,86 @@ function renderInventoryCoverage(docs, selected) {
   }
 }
 
+function hasActiveInventoryScan() {
+  return activeScanWorkers.size > 0 || Boolean(driveSelectionSettled || oneDriveScanSettled || dropboxScanSettled);
+}
+
+async function deleteInventoryCopy(doc) {
+  const status = document.querySelector("#data-inventory-status");
+  const setStatus = (message, state) => {
+    if (!status) return;
+    status.textContent = message;
+    if (state) status.dataset.state = state;
+    else delete status.dataset.state;
+  };
+  if (removingSessionFiles || hasActiveInventoryScan()) {
+    setStatus("Attendez la fin de l’indexation avant de supprimer une copie.", "error");
+    return;
+  }
+
+  const label = doc.name || doc.originalName || "Fichier sans nom";
+  const source = getInventorySource(doc);
+  const isPhoto = isPhotoDocument(doc);
+  const originalLocation = source === "onedrive" ? "sur OneDrive"
+    : source === "dropbox" ? "sur Dropbox"
+      : source === "drive" ? "sur Google Drive"
+        : "dans son emplacement d’origine";
+  const confirmed = await askConfirmation({
+    eyebrow: "SUPPRESSION LOCALE",
+    title: "Supprimer cette copie ?",
+    paragraphs: [isPhoto
+      ? `La photo « ${label} », ses métadonnées et ses associations seront supprimées de Famili-IA sur cet appareil.`
+      : `« ${label} » sera supprimé de vos données Famili-IA sur cet appareil.`],
+    notes: [`L’original ${originalLocation} ne sera pas modifié.`],
+    confirmLabel: "Supprimer la copie",
+    destructive: true
+  });
+  if (!confirmed) return;
+  if (removingSessionFiles || hasActiveInventoryScan()) {
+    setStatus("Une indexation a démarré. Attendez sa fin avant de supprimer cette copie.", "error");
+    return;
+  }
+
+  const documentIndex = uploadedDocuments.findIndex(file => file.id === doc.id);
+  if (documentIndex < 0) {
+    const error = new Error("La copie n’est plus présente dans l’inventaire Famili-IA.");
+    console.error(`Impossible de supprimer la copie ${doc.id} :`, error);
+    setStatus(error.message, "error");
+    return;
+  }
+
+  removingSessionFiles = true;
+  updateGoogleDriveButton();
+  updateOneDriveActions();
+  updateDropboxActions();
+  let outcomeMessage = "";
+  let outcomeState = "success";
+  try {
+    await deleteDocument(doc.id);
+    if (doc.dropboxSource
+      && doc.dropboxAccountFingerprint === dropboxResumeCheckpoint?.accountFingerprint) {
+      dropboxResumeCheckpoint = null;
+    }
+    uploadedDocuments.splice(documentIndex, 1);
+    refreshExperimentalIndex();
+    updateClearFilesButtonsVisibility();
+    outcomeMessage = `La copie « ${label} » a été supprimée de Famili-IA. L’original ${originalLocation} reste inchangé.`;
+  } catch (error) {
+    console.error(`Impossible de supprimer la copie ${doc.id} des données Famili-IA :`, error);
+    outcomeState = "error";
+    outcomeMessage = `Échec de la suppression de « ${label} » : ${error instanceof Error ? error.message : "Erreur inattendue"}`;
+  } finally {
+    removingSessionFiles = false;
+    updateGoogleDriveButton();
+    updateOneDriveActions();
+    updateDropboxActions();
+    renderDataInventory(inventoryFilters);
+    setStatus(outcomeMessage, outcomeState);
+    status?.setAttribute("tabindex", "-1");
+    status?.focus();
+  }
+}
+
 function renderDataInventory(filters = {}) {
   const dataList = document.querySelector('#data-inventory-list');
   if (!dataList) return;
@@ -5532,13 +5629,16 @@ function renderDataInventory(filters = {}) {
     info.append(details, auroreIcon('go'));
     row.append(info);
 
+    const actions = document.createElement('div');
+    actions.className = 'inventory-card-actions';
     if (isPhoto) {
       const associateButton = document.createElement('button');
-      associateButton.className = 'ui-button ui-button--secondary data-file-open';
+      associateButton.className = 'ui-button ui-button--secondary inventory-card-action';
       associateButton.type = 'button';
-      associateButton.textContent = 'Associer';
       associateButton.dataset.photoAnnotations = '';
       associateButton.setAttribute('aria-label', `Associer des membres ou événements à ${doc.name}`);
+      associateButton.title = 'Associer des membres ou événements';
+      associateButton.append(auroreIcon('link'));
       associateButton.addEventListener('click', () => {
         try {
           openPhotoAnnotationsDialog(doc);
@@ -5547,8 +5647,19 @@ function renderDataInventory(filters = {}) {
           showDemoNotice(error.message);
         }
       });
-      row.append(associateButton);
+      actions.append(associateButton);
     }
+    if (source !== 'demo') {
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'ui-button ui-button--danger inventory-card-action';
+      deleteButton.type = 'button';
+      deleteButton.setAttribute('aria-label', `Supprimer la copie de ${label} de Famili-IA`);
+      deleteButton.title = 'Supprimer la copie de Famili-IA';
+      deleteButton.append(auroreIcon('trash'));
+      deleteButton.addEventListener('click', () => { void deleteInventoryCopy(doc); });
+      actions.append(deleteButton);
+    }
+    if (actions.childElementCount) row.append(actions);
     dataList.append(row);
   });
 }
