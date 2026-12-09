@@ -227,9 +227,9 @@ limites sont conservées dans
 
 ### Phase 3 — Intégrer la recherche sémantique de documents
 
-- [ ] Phase atteinte
+- [x] Phase atteinte
 
-**Priorité : P2 — moteur raccordé à Recherche ; validation Android et Assistant restantes.**
+**Statut : clôturée le 9 décembre 2026 sur corpus synthétique ; le seuil reste exploratoire et ne constitue pas une qualification générale.**
 
 Premier lot implémenté et validé :
 
@@ -249,14 +249,26 @@ Premier lot implémenté et validé :
    exact, provenance et avertissement visible. États d'attente, d'indisponibilité
    et de build standard explicites ; aucun score ne crée une preuve. Tests unitaires
    et Playwright sur corpus synthétique réussis.
-6. [ ] Après validation terrain du seuil exploratoire, raccorder les pistes
-   admissibles à l'Assistant sans en faire des preuves ; maintenir les citations
-   issues des preuves déterministes et l'abstention. Un score sémantique seul ne
-   doit jamais créer une réponse factuelle.
-7. [ ] Valider le classement, les cas sans résultat pertinent et les temps/mémoire
-   sur le corpus synthétique dans une WebView Android réelle ; la validation
-   terrain reste à réaliser. Puis fixer l'abstention avant le raccordement
-   Assistant. La campagne globale reste réservée à la Phase 8.
+6. [x] Raccorder les pistes admissibles à l'Assistant en développement et dans
+   le profil `semantic-test` : ajout après les résultats lexicaux, déduplication,
+   maximum trois candidats au seuil exploratoire de 0,30, libellé visible de
+   piste à vérifier. Les faits ne sont extraits que des segments vérifiés et
+   doivent aussi correspondre à un terme sujet de la question ; le score seul
+   n'est jamais une preuve. Les faits contradictoires déclenchent l'ambiguïté.
+   Tests unitaires et Playwright réussis. Le build standard reste désactivé.
+7. [x] Valider sur le build de test dans une WebView Android réelle le classement,
+   la facture lexicale et l'abstention sur le corpus synthétique. Le seuil
+   exploratoire de 0,30 conserve les pistes attendues (0,430 chauffage, 0,428
+   adoucisseur), masque les pistes sous le seuil et n'affiche rien pour la
+   requête hors sujet. Temps observés estimatifs : 10–15 s à froid, 2–3 s à
+   chaud. Ces quatre requêtes ne qualifient pas le seuil au-delà du corpus testé.
+   La validation Assistant sur tablette est également réussie : la piste chauffage
+   est restée à vérifier, le montant de facture a été cité depuis la bonne source,
+   et une question hors sujet a obtenu « Aucune source correspondante ».
+   Mesure mémoire après ces essais : PSS total 2 468 413 Ko (SwapPss 2 368 760 Ko,
+   RSS 114 184 Ko). Il s'agit d'un instantané de l'application complète après
+   plusieurs requêtes, pas d'une mesure isolée du modèle ni d'une paire froid/chaud.
+   La campagne globale reste réservée à la Phase 8.
 
 **Sortie :** la recherche sémantique fonctionne localement sur des sources
 autorisées, reste explicable et ne dégrade pas la recherche existante.

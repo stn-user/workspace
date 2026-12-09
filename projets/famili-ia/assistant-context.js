@@ -2,9 +2,10 @@ import { getInventoryAccountRef, getInventorySource } from "./data-inventory.js"
 import { describeExperimentalResult } from "./experimental-result.js";
 import { isPhotoDocument } from "./photo-annotations.js";
 import { LOCAL_QWEN_LIMITS } from "./assistant-local-qwen.js";
+import { SEMANTIC_SEARCH_MIN_SCORE } from "./semantic-search.js";
 import {
   containsModelDirectedInstruction, detectQuestionIntent, extractExactFact, getExpandedTerms, getProvenance,
-  getQuestionSubjectTerms
+  getQuestionSubjectTerms, normalizeText
 } from "./search-utils.js";
 
 function documentKey(document) {
@@ -117,6 +118,110 @@ export function prepareAssistantContext({ session, question, documents, sourceSt
   // Select factual evidence for the answer without introducing a document ranker.
   context.matches = [...facts, ...context.matches.filter(match => !match.exactFact)];
   return context;
+}
+
+export function addSemanticAssistantCandidates(context, { session, question, documents, candidates }) {
+  if (!context?.scope || !session || typeof session.getRevision !== "function" ||
+      typeof session.getAllRecords !== "function" || typeof session.getAllContentDocs !== "function" ||
+      typeof question !== "string" || !Array.isArray(documents) || !Array.isArray(candidates)) {
+    throw new TypeError("Candidats sémantiques de l'assistant invalides.");
+  }
+  if (!["ready", "no-evidence"].includes(context.status)) return context;
+  if (session.getRevision() !== context.scope.corpusRevision) {
+    return { ...context, matches: [], status: "stale",
+      clarification: "L'index a changé. Relancez la question pour actualiser les sources." };
+  }
+
+  const eligible = candidates
+    .filter(candidate => Number.isFinite(candidate?.score) &&
+      candidate.score >= SEMANTIC_SEARCH_MIN_SCORE && candidate.score <= 1)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 3);
+  if (!eligible.length) return context;
+
+  const records = session.getAllRecords();
+  const contents = session.getAllContentDocs();
+  const included = new Set(context.matches.map(matchKey));
+  const semanticMatches = [];
+  for (const candidate of eligible) {
+    const key = matchKey(candidate);
+    if (included.has(key)) continue;
+    included.add(key);
+
+    const copies = documents.filter(document =>
+      getInventorySource(document) !== "demo" && documentKey(document) === key);
+    if (copies.length !== 1) {
+      return { ...context, matches: [], status: "clarification",
+        clarification: "Une source correspond à plusieurs copies ou n'est plus disponible. Vérifiez vos fichiers dans Recherche." };
+    }
+
+    const document = copies[0];
+    const record = records.find(entry => matchKey(entry) === key);
+    const content = contents.find(entry => matchKey(entry) === key);
+    if (!record || !content || record.name?.value !== document.name ||
+        !Number.isSafeInteger(candidate.segmentIndex) || candidate.segmentIndex < 0 ||
+        content.segments[candidate.segmentIndex] !== candidate.segmentText) {
+      return { ...context, matches: [], status: "stale",
+        clarification: "L'index a changé. Relancez la question pour actualiser les sources." };
+    }
+    if (isPhotoDocument(document)) continue;
+
+    const segments = [...content.segments];
+    const lines = segments.flatMap(segment =>
+      segment.split(/\r?\n/).map(line => line.trim()).filter(Boolean));
+    const extractedFact = extractExactFact(question, lines);
+    const normalizedFactTerms = new Set(normalizeText(extractedFact ?? "").split(/\s+/));
+    const exactFact = extractedFact && getQuestionSubjectTerms(question).some(term =>
+      getExpandedTerms(term).some(expanded => normalizedFactTerms.has(normalizeText(expanded))))
+      ? extractedFact : null;
+    const match = {
+      sourceId: candidate.sourceId,
+      accountRef: candidate.accountRef ?? null,
+      itemId: candidate.itemId,
+      name: record.name.value,
+      type: record.type,
+      coverage: record.coverage,
+      reasons: [],
+      document,
+      intent: context.intent,
+      exactFact,
+      evidence: exactFact,
+      segments,
+      snapshot: snapshot(document),
+      revision: document.contentProvenance?.hash ?? null,
+      semanticCandidate: true,
+      semanticScore: candidate.score,
+      answerStatus: context.intent && !exactFact ? "fact-not-found" : "supported",
+      ambiguous: false
+    };
+    const access = context.scope.sourceStatuses.find(status =>
+      status.sourceId === match.sourceId && status.accountRef === match.accountRef)?.access;
+    const description = describeExperimentalResult(match, record, document, access);
+    match.provenance = `${getProvenance(document)} · ${description.coverageLabel} · dernier contrôle de la source : ${record.lastCheck ?? "inconnu"}`;
+    semanticMatches.push(match);
+  }
+  if (!semanticMatches.length) return context;
+
+  const lexicalFacts = context.matches.filter(match => match.exactFact);
+  const semanticFacts = semanticMatches.filter(match => match.exactFact);
+  const facts = [...lexicalFacts, ...semanticFacts];
+  if (facts.some(match => match.exactFact !== facts[0].exactFact)) {
+    for (const match of facts) {
+      match.ambiguous = true;
+      match.answerStatus = "ambiguous";
+    }
+  }
+
+  return {
+    ...context,
+    status: "ready",
+    matches: [
+      ...lexicalFacts,
+      ...semanticFacts,
+      ...context.matches.filter(match => !match.exactFact),
+      ...semanticMatches.filter(match => !match.exactFact)
+    ]
+  };
 }
 
 export function prepareLocalQwenEvidence(response, { allowVerifiedExcerpts = false } = {}) {

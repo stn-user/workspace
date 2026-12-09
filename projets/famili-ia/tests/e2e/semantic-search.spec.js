@@ -47,4 +47,12 @@ test("recherche sémantique locale : affiche une piste exacte sans en faire une 
   await search.press("Enter");
   await expect(page.locator("#semantic-search-status")).toContainText("Aucune piste sémantique supplémentaire au seuil exploratoire 0,30");
   await expect(page.locator("#semantic-search-results")).toBeEmpty();
+
+  await page.goto("/#/assistant");
+  const assistantInput = page.locator("#assistant-input");
+  await assistantInput.fill("Quel acteur assume les problèmes de chauffage ?");
+  await assistantInput.press("Enter");
+  const assistantResponse = page.locator("#assistant-chat .msg.ai").last();
+  await expect(assistantResponse).toContainText("Piste sémantique à vérifier", { timeout: 220_000 });
+  await expect(assistantResponse).toContainText("garantie-pompe-a-chaleur.txt");
 });

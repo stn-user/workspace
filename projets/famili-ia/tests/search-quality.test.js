@@ -10,7 +10,7 @@ import { loadSearchCorpus, searchEvaluationCases } from "./search-corpus.js";
 import { applyEmbeddingAbstentionPolicy } from "./search-abstention-policy.js";
 import { IndexSession } from "../index-session.js";
 import {
-  isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
+  addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "../assistant-context.js";
 import { buildLocalQwenMessages } from "../assistant-local-qwen.js";
 
@@ -165,6 +165,129 @@ function assistantSession(documents) {
   for (const document of documents) session.trustExtractedContent(document, [document.content]);
   return session;
 }
+
+test("assistant adds semantic retrieval candidates only as verified, subject-anchored evidence", () => {
+  const document = {
+    id: "semantic-assistant-invoice",
+    name: "Facture synthétique.txt",
+    isLocal: true,
+    content: "Facture fictive\nMontant chaudière : 321 euros TTC"
+  };
+  const session = assistantSession([document]);
+  session.syncDocuments([document]);
+  const question = "Quel est le montant de la chaudière ?";
+  const context = {
+    intent: "amount",
+    query: "chaudière",
+    scope: { corpusRevision: session.getRevision(), filters: {}, sourceStatuses: [] },
+    status: "no-evidence",
+    matches: []
+  };
+  const candidate = {
+    sourceId: "local",
+    accountRef: null,
+    itemId: document.id,
+    segmentIndex: 0,
+    segmentText: document.content,
+    score: 0.42
+  };
+  const enriched = addSemanticAssistantCandidates(context, {
+    session, question, documents: [document], candidates: [candidate]
+  });
+  assert.equal(enriched.status, "ready");
+  assert.equal(enriched.matches[0].semanticCandidate, true);
+  assert.equal(enriched.matches[0].semanticScore, 0.42);
+  assert.equal(enriched.matches[0].exactFact, "Montant chaudière : 321 euros TTC");
+  assert.equal(enriched.matches[0].evidence, enriched.matches[0].exactFact);
+  const response = {
+    ...buildSearchResponse(enriched.matches),
+    matches: enriched.matches,
+    context: enriched
+  };
+  assert.deepEqual(prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true })
+    .map(item => item.text), ["Montant chaudière : 321 euros TTC"]);
+
+  const belowThreshold = addSemanticAssistantCandidates(context, {
+    session, question, documents: [document], candidates: [{ ...candidate, score: 0.299 }]
+  });
+  assert.equal(belowThreshold, context);
+});
+
+test("assistant semantic score without a deterministic fact never becomes Qwen evidence", () => {
+  const document = {
+    id: "semantic-assistant-guide",
+    name: "Guide synthétique.txt",
+    isLocal: true,
+    content: "Guide de chauffage\nContrôler régulièrement le système de traitement de l'eau."
+  };
+  const session = assistantSession([document]);
+  session.syncDocuments([document]);
+  const question = "Quel est le montant de la chaudière ?";
+  const context = {
+    intent: "amount",
+    query: "chaudière",
+    scope: { corpusRevision: session.getRevision(), filters: {}, sourceStatuses: [] },
+    status: "no-evidence",
+    matches: []
+  };
+  const enriched = addSemanticAssistantCandidates(context, {
+    session,
+    question,
+    documents: [document],
+    candidates: [{
+      sourceId: "local",
+      accountRef: null,
+      itemId: document.id,
+      segmentIndex: 0,
+      segmentText: document.content,
+      score: 0.42
+    }]
+  });
+  assert.equal(enriched.matches[0].exactFact, null);
+  assert.equal(enriched.matches[0].evidence, null);
+  const response = { ...buildSearchResponse(enriched.matches), matches: enriched.matches, context: enriched };
+  assert.deepEqual(prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true }), []);
+});
+
+test("assistant refuses conflicting lexical and semantic facts", () => {
+  const documents = [
+    { id: "lexical-invoice", name: "Facture chaudière A.txt", isLocal: true,
+      content: "Facture fictive\nMontant chaudière : 321 euros TTC" },
+    { id: "semantic-invoice", name: "Facture chaudière B.txt", isLocal: true,
+      content: "Facture fictive\nMontant chaudière : 654 euros TTC" }
+  ];
+  const session = assistantSession(documents);
+  session.syncDocuments(documents);
+  const question = "Quel est le montant de la chaudière ?";
+  const initial = prepareAssistantContext({ session, documents, question });
+  const lexicalMatch = initial.matches.find(match => match.itemId === "lexical-invoice");
+  assert.ok(lexicalMatch?.exactFact);
+  const context = {
+    ...initial,
+    matches: [{ ...lexicalMatch, ambiguous: false, answerStatus: "supported" }]
+  };
+  const enriched = addSemanticAssistantCandidates(context, {
+    session,
+    question,
+    documents,
+    candidates: [{
+      sourceId: "local",
+      accountRef: null,
+      itemId: "semantic-invoice",
+      segmentIndex: 0,
+      segmentText: documents[1].content,
+      score: 0.42
+    }]
+  });
+  assert.ok(enriched.matches.every(match => match.ambiguous));
+  assert.equal(buildSearchResponse(enriched.matches).status, "ambiguous");
+  const response = {
+    ...buildSearchResponse(enriched.matches),
+    matches: enriched.matches,
+    context: enriched
+  };
+  assert.deepEqual(prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true }), []);
+});
 
 test("shared assistant preserves the annotated documentary intents, synonyms and abstentions", () => {
   const session = assistantSession(corpus);

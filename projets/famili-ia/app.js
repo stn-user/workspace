@@ -39,7 +39,7 @@ import { BackgroundSyncWorker } from "./background-sync.js";
 import { IndexSession, INDEX_SOURCES } from "./index-session.js";
 import { SEMANTIC_SEARCH_MIN_SCORE } from "./semantic-search.js";
 import {
-  isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
+  addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
 import {
   generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS
@@ -6721,8 +6721,26 @@ function initAssistantView() {
     let qwenController = null;
     try {
       refreshAssistantContext();
-      let aiResponse = getAssistantResponse(question);
-      let statusMessage = 'Réponse affichée dans la conversation.';
+      const useSemanticAssistant = semanticSearchBuildEnabled && uploadedDocuments.length > 0;
+      if (useSemanticAssistant) {
+        isSubmitting = true;
+        reset.disabled = true;
+        input.disabled = true;
+        if (submitButton) submitButton.disabled = true;
+        typing.hidden = false;
+        status.textContent = 'Recherche sémantique locale dans les segments vérifiés…';
+      }
+      let aiResponse = await getAssistantResponse(question);
+      typing.hidden = true;
+      const semanticFallbackNotice = aiResponse.semanticStatus === "unavailable"
+        ? `Recherche sémantique locale indisponible : ${aiResponse.semanticError} Réponse fondée sur les résultats lexicaux.`
+        : null;
+      let statusMessage = semanticFallbackNotice
+        ?? (aiResponse.semanticCandidateCount
+          ? 'Pistes sémantiques ajoutées aux sources à vérifier ; le score ne constitue pas une preuve.'
+          : aiResponse.semanticStatus === "ready"
+            ? 'Aucune piste sémantique supplémentaire au seuil exploratoire ; résultats lexicaux conservés.'
+            : 'Réponse affichée dans la conversation.');
       if (canUseLocalQwen()) {
         if (Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters) {
           statusMessage = `Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Réponse issue des règles locales.`;
@@ -6766,6 +6784,9 @@ function initAssistantView() {
             }
           }
         }
+      }
+      if (semanticFallbackNotice && !statusMessage.includes("Recherche sémantique locale indisponible")) {
+        statusMessage += ` ${semanticFallbackNotice}`;
       }
       addUserMessage(question, chatContainer);
       addAIMessage(aiResponse, chatContainer);
@@ -6861,6 +6882,10 @@ function addAIMessage(response, container) {
   addTextElement(bubble, "p", "assistant-answer", answer);
   for (const match of response.matches) {
     const source = addTextElement(bubble, "div", "assistant-source src", "");
+    if (Number.isFinite(match.semanticScore)) {
+      addTextElement(source, "p", "household-note",
+        `Piste sémantique à vérifier · score cosinus brut ${match.semanticScore.toFixed(3)} ; ce score n'est pas une preuve.`);
+    }
     if (response.modelAnswer) {
       addTextElement(source, "p", "assistant-proof-label", match.modelQuotes?.length
         ? "Citation de Qwen · passage littéral à vérifier"
@@ -6942,13 +6967,13 @@ function addAIMessage(response, container) {
  * Get a response from the assistant based on the question
  * Personal answers reuse the shared index; fictional fallback remains isolated.
  */
-function getAssistantResponse(question) {
+async function getAssistantResponse(question) {
   const trimmed = question.trim();
   if (!uploadedDocuments.length) {
     const matches = rankDocuments(trimmed, documents);
     return { ...buildSearchResponse(matches), matches: matches.slice(0, 2) };
   }
-  const context = prepareAssistantContext({
+  let context = prepareAssistantContext({
     session: experimentalIndex, question: trimmed, documents: uploadedDocuments
   });
   context.scope.sourceStatuses = getSourceStatuses();
@@ -6957,7 +6982,40 @@ function getAssistantResponse(question) {
     return { status: context.status, label: 'UNE PRÉCISION EST NÉCESSAIRE',
       answer: context.clarification, matches: [], context };
   }
-  return { ...buildSearchResponse(context.matches), matches: context.matches.slice(0, 2), context };
+  let semanticStatus;
+  let semanticError = null;
+  if (semanticSearchBuildEnabled) {
+    const result = await experimentalIndex.searchWithSemanticCandidates(trimmed, {}, { limit: 3 });
+    if (result.semanticStatus === "unavailable") {
+      semanticStatus = "unavailable";
+      semanticError = result.semanticError;
+      if (context.scope.corpusRevision !== experimentalIndex.getRevision()) {
+        context = { ...context, matches: [], status: "stale",
+          clarification: "L'index a changé. Relancez la question pour actualiser les sources." };
+      }
+    } else {
+      context = addSemanticAssistantCandidates(context, {
+        session: experimentalIndex,
+        question: trimmed,
+        documents: uploadedDocuments,
+        candidates: result.semanticCandidates
+      });
+      semanticStatus = context.status === "stale" || context.status === "clarification" ? context.status : "ready";
+    }
+  }
+  if (context.status === "clarification" || context.status === "stale") {
+    return { status: context.status, label: 'UNE PRÉCISION EST NÉCESSAIRE',
+      answer: context.clarification, matches: [], context, semanticStatus, semanticError };
+  }
+  const semanticCandidateCount = context.matches.filter(match => match.semanticCandidate).length;
+  return {
+    ...buildSearchResponse(context.matches),
+    matches: context.matches.slice(0, 2),
+    context,
+    semanticStatus,
+    semanticError,
+    semanticCandidateCount
+  };
 }
 
 function withLocalQwenAnswer(response, evidence, generated) {

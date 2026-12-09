@@ -27,6 +27,23 @@ Les états de chargement, d'indisponibilité et de build standard sont visibles,
 sans masquer les résultats lexicaux. Le test d'interface utilise uniquement le
 corpus synthétique sous `tests/fixtures/semantic-search-corpus/`.
 
+## Intégration à l'Assistant
+
+En développement et dans le build Android `semantic-test`, l'Assistant lance la
+recherche lexicale existante puis enrichit son contexte avec au plus trois
+candidats sémantiques distincts au seuil exploratoire de 0,30. Chaque source
+ajoutée est marquée comme piste à vérifier et affiche son score brut avec
+l'avertissement qu'il ne constitue pas une preuve. Le build standard ne lance
+pas ce chemin.
+
+Un candidat n'ajoute pas lui-même de preuve : l'extraction d'un fait se fait
+uniquement sur les segments vérifiés du document et le fait doit contenir au
+moins un terme sujet de la question (ou un synonyme déjà défini localement).
+Seuls ces faits déterministes peuvent alimenter la réponse ou les extraits
+transmis à Qwen. Des faits contradictoires provoquent une abstention/ambiguïté.
+Si le runtime sémantique est indisponible, les résultats lexicaux restent
+utilisables et l'état d'indisponibilité est affiché.
+
 Les poids ne sont pas suivis dans Git. `npm run dev` les sert depuis
 `local-models/embeddinggemma/` lorsqu'ils sont présents. Le build standard
 désactive les suggestions sémantiques et n'inclut pas les poids. Le build Web de
@@ -38,22 +55,40 @@ Recherche n'est pas lancé dans ce profil afin de ne pas fausser les mesures
 EmbeddingGemma. Le script de téléchargement épingle une révision et vérifie les
 empreintes.
 
-## Reste à intégrer et valider
-
-- Réaliser le smoke test du build dédié dans une WebView Android réelle, puis valider pertinence, absence de résultats pertinents et temps/mémoire sur le corpus synthétique.
-- Définir et valider les règles d'abstention avant toute utilisation par l'Assistant ; les pistes ne sont pas encore raccordées à son contexte.
-- Valider les conditions de distribution Gemma et l'accord utilisateur requis avant toute diffusion de build contenant les poids.
-
 ## Résultats synthétiques Tab A8
 
 Sur trois documents fictifs, les requêtes pertinentes ont obtenu 0,430
-(garantie chauffage) et 0,425 (entretien adoucisseur). La recherche lexicale de
-la facture a retourné son résultat lexical ; les autres pistes sémantiques ont
-obtenu 0,234 et 0,206. Une requête sans rapport a obtenu au maximum 0,264.
-Le seuil provisoire de 0,30 conserve donc les deux résultats sémantiques
-attendus, élimine les pistes observées sous le seuil et abstient sur la requête
-sans rapport. Cet échantillon ne qualifie pas le seuil au-delà de ces quatre
-requêtes ; les temps et la mémoire restent à mesurer.
+(garantie chauffage) et 0,425 (entretien adoucisseur) lors du premier essai.
+Après installation du build de test intégrant le seuil, les mêmes requêtes ont
+affiché uniquement la piste attendue, avec des scores de 0,430 et 0,428. La
+recherche lexicale de la facture a conservé son résultat sans piste sémantique
+supplémentaire ; la requête sans rapport n'a affiché aucune piste. Lors du
+premier essai, les pistes non pertinentes avaient obtenu 0,234 et 0,206 pour la
+facture et au maximum 0,264 pour la question sans rapport.
+
+Le délai observé est estimé à 10–15 s à froid et 2–3 s à chaud. La mesure
+mémoire a été relevée après le parcours Assistant et est détaillée ci-dessous.
+Le seuil exploratoire de 0,30 est confirmé pour le classement et l'abstention
+sur ces quatre requêtes synthétiques, mais ni ces résultats ni le seuil ne
+qualifient le modèle ou des corpus plus larges.
+
+La validation tablette de l'Assistant a ensuite confirmé trois parcours sur ce
+même corpus : « Quel acteur assume les problèmes de chauffage ? » affiche la
+garantie comme piste à vérifier ; la question sur le montant de la facture
+d'isolation répond avec un extrait et la source correcte ; une question sans
+rapport retourne « Aucune source correspondante ».
+
+Après ces essais, `dumpsys meminfo` a relevé pour le processus Android
+`fr.familiia.app.semantictest` un PSS total de 2 468 413 Ko, un SwapPss de
+2 368 760 Ko et un RSS de 114 184 Ko. C'est un instantané de l'application
+complète après plusieurs requêtes ; il n'isole pas la contribution du modèle et
+ne distingue pas un relevé à froid d'un relevé à chaud.
+
+## Condition avant diffusion du modèle
+
+Avant toute diffusion d'un build contenant les poids, valider les conditions de
+distribution Gemma et l'accord utilisateur requis. Cette vérification de
+distribution ne modifie pas les résultats de la Phase 3 sur le build de test.
 
 ## Recherche unifiée multi-sources
 
