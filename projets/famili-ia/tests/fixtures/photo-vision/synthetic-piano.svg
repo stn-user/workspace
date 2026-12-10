@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <defs>
+    <linearGradient id="stage" x2="0" y2="1"><stop stop-color="#16233b"/><stop offset="1" stop-color="#49384b"/></linearGradient>
+    <linearGradient id="piano" x2="0" y2="1"><stop stop-color="#343943"/><stop offset=".5" stop-color="#090b10"/><stop offset="1" stop-color="#252a33"/></linearGradient>
+  </defs>
+  <rect width="768" height="768" fill="url(#stage)"/>
+  <ellipse cx="390" cy="610" rx="300" ry="44" fill="#080a0e" opacity=".45"/>
+  <path d="M153 284 Q179 247 240 257 L619 337 L598 443 L165 377Z" fill="url(#piano)" stroke="#08090c" stroke-width="14"/>
+  <path d="M166 375 L603 438 L602 483 L160 420Z" fill="#ecebe4" stroke="#181a20" stroke-width="12"/>
+  <g stroke="#31333a" stroke-width="6">
+    <path d="M208 381 L202 426"/><path d="M255 388 L250 433"/><path d="M302 395 L297 440"/>
+    <path d="M349 402 L344 447"/><path d="M396 409 L391 454"/><path d="M443 416 L438 461"/>
+    <path d="M490 423 L485 468"/><path d="M537 430 L532 475"/>
+  </g>
+  <g fill="#16181d">
+    <path d="M226 385 L245 388 L239 417 L220 414Z"/><path d="M272 392 L291 395 L285 424 L266 421Z"/>
+    <path d="M367 406 L386 409 L380 438 L361 435Z"/><path d="M414 413 L433 416 L427 445 L408 442Z"/>
+    <path d="M508 427 L527 430 L521 459 L502 456Z"/>
+  </g>
+  <path d="M203 479 L188 585 M558 527 L579 611" stroke="#0a0c11" stroke-width="25" stroke-linecap="round"/>
+</svg>

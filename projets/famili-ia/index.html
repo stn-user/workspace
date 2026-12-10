@@ -145,6 +145,22 @@
           </div></div>
         </form>
 
+        <section class="ui-card photo-vision-poc" id="photo-vision-poc" aria-labelledby="photo-vision-poc-title" hidden>
+          <h2 id="photo-vision-poc-title">POC de recherche visuelle locale</h2>
+          <p>Corpus de six images synthétiques sans personne. SmolVLM-256M-Instruct Q4 est chargé depuis les fichiers locaux de ce build de test ; aucune photo ni sortie ne quitte l’appareil.</p>
+          <label class="photo-vision-poc__consent">
+            <input id="photo-vision-poc-consent" type="checkbox">
+            J’autorise l’analyse locale de ce corpus synthétique pour cette tâche.
+          </label>
+          <div class="photo-vision-poc__actions">
+            <button class="ui-button ui-button--primary" id="photo-vision-poc-start" type="button">Analyser les six images</button>
+            <button class="ui-button ui-button--secondary" id="photo-vision-poc-stop" type="button" hidden>Arrêter l’analyse</button>
+          </div>
+          <p class="photo-vision-poc__status" id="photo-vision-poc-status" role="status" aria-live="polite"></p>
+          <p class="photo-vision-poc__metrics" id="photo-vision-poc-metrics"></p>
+          <ol class="photo-vision-poc__results" id="photo-vision-poc-results" aria-label="Résultats du POC SmolVLM"></ol>
+        </section>
+
         <p id="search-dictation-status" class="household-note" role="status" aria-live="polite" hidden></p>
         <div class="search-workspace">
         <aside id="search-filter-rail" aria-label="Filtres de recherche">

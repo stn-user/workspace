@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <defs><linearGradient id="room" x2="0" y2="1"><stop stop-color="#e8f0e2"/><stop offset="1" stop-color="#f7ead7"/></linearGradient></defs>
+  <rect width="768" height="768" fill="url(#room)"/>
+  <rect y="607" width="768" height="161" fill="#bc8c61"/>
+  <rect x="110" y="95" width="216" height="285" rx="8" fill="#b8d6e0"/>
+  <path d="M218 95 V380 M110 238 H326" stroke="#f2f0e8" stroke-width="17"/>
+  <ellipse cx="503" cy="604" rx="144" ry="30" fill="#60422e" opacity=".22"/>
+  <path d="M412 442 H594 L570 603 Q503 628 436 603Z" fill="#c8784e" stroke="#8e4e36" stroke-width="10"/>
+  <path d="M503 445 C498 360 475 279 434 207 M507 447 C526 354 558 270 603 203 M497 438 C453 376 390 335 331 315 M513 438 C565 385 625 355 686 348 M502 442 C497 343 498 250 510 137" fill="none" stroke="#367a48" stroke-width="16" stroke-linecap="round"/>
+  <g fill="#4c9a56" stroke="#2d7042" stroke-width="6">
+    <ellipse cx="430" cy="210" rx="48" ry="94" transform="rotate(-26 430 210)"/>
+    <ellipse cx="604" cy="203" rx="47" ry="90" transform="rotate(29 604 203)"/>
+    <ellipse cx="331" cy="315" rx="53" ry="94" transform="rotate(-57 331 315)"/>
+    <ellipse cx="683" cy="348" rx="53" ry="92" transform="rotate(59 683 348)"/>
+    <ellipse cx="510" cy="139" rx="49" ry="93" transform="rotate(3 510 139)"/>
+  </g>
+</svg>

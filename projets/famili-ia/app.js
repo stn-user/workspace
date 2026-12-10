@@ -451,6 +451,7 @@ const documents = [
 ];
 
 const uploadedDocuments = [];
+const visionPocBuildEnabled = import.meta.env.MODE === "vision-test";
 function storedDocument(id) {
   const document = getDocuments().find(entry => entry.id === id);
   if (!document) throw new Error("La copie enregistrée n'est plus présente.");
@@ -469,12 +470,13 @@ const assistantResponseContexts = new Map();
 let assistantQwenRequest = null;
 
 // Qwen3 : Ollama sur PC, llama.cpp embarqué dans l'application Android ; iOS et les navigateurs mobiles n'ont pas de moteur.
-const isNativeAndroid = isNativePlatform && Capacitor.getPlatform() === "android";
+const isNativeAndroid = !visionPocBuildEnabled && isNativePlatform && Capacitor.getPlatform() === "android";
 const androidQwen = isNativeAndroid ? createAndroidQwenEngine(registerPlugin("LocalLlm")) : null;
 const localQwenPlace = isNativeAndroid ? "cet appareil" : "ce PC";
 let androidQwenStatus = null;
 
 function canUseLocalQwen() {
+  if (visionPocBuildEnabled) return false;
   if (isNativeAndroid) return true;
   const mobileBrowser = navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -510,6 +512,7 @@ function applyAndroidQwenStatus(status) {
 }
 
 function refreshLocalQwenAvailability() {
+  if (visionPocBuildEnabled) return Promise.resolve("unsupported");
   if (!canUseLocalQwen()) {
     localQwenState = "unsupported";
     renderLocalQwenBadge();
@@ -563,12 +566,33 @@ const experimentalIndexPerson = document.querySelector("#experimental-index-pers
 const experimentalIndexPlace = document.querySelector("#experimental-index-place");
 const experimentalIndexStatus = document.querySelector("#experimental-index-status");
 const experimentalIndexResults = document.querySelector("#experimental-index-results");
+const photoVisionPocPanel = document.querySelector("#photo-vision-poc");
+if (visionPocBuildEnabled && photoVisionPocPanel) {
+  photoVisionPocPanel.hidden = false;
+  void import("./photo-vision-poc.js")
+    .then(({ mountPhotoVisionPoc }) => mountPhotoVisionPoc({
+      onDocumentsChanged(documents) {
+        const existing = uploadedDocuments.filter(entry => !entry.photoVisionPoc);
+        uploadedDocuments.splice(0, uploadedDocuments.length, ...existing, ...documents);
+        refreshExperimentalIndex();
+      }
+    }))
+    .catch(error => {
+      console.error("Impossible d'initialiser le POC de vision locale.", error);
+      const status = document.querySelector("#photo-vision-poc-status");
+      if (status) {
+        status.setAttribute("role", "alert");
+        status.textContent = `POC de vision indisponible : ${error instanceof Error ? error.message : "erreur non détaillée"}`;
+      }
+    });
+}
 const semanticSearchPanel = document.querySelector("#semantic-search-panel");
 const semanticSearchStatus = document.querySelector("#semantic-search-status");
 const semanticSearchResults = document.querySelector("#semantic-search-results");
 document.querySelector("#semantic-search-threshold").textContent =
   SEMANTIC_SEARCH_MIN_SCORE.toFixed(2).replace(".", ",");
-const semanticSearchBuildEnabled = import.meta.env.DEV || import.meta.env.MODE === "semantic-test";
+const semanticSearchBuildEnabled = !visionPocBuildEnabled &&
+  (import.meta.env.DEV || import.meta.env.MODE === "semantic-test");
 let semanticSearchGeneration = 0;
 let semanticSearchRunning = false;
 let pendingSemanticSearch = null;
@@ -5849,7 +5873,9 @@ function initUnifiedPhotoResults() {
   }
 
   function updateSelectionUI() {
-    const currentPageIds = getCurrentPageResults().map(item => item.photo.id);
+    const currentPageIds = getCurrentPageResults()
+      .filter(item => !item.photo.photoVisionPoc)
+      .map(item => item.photo.id);
     const selectedOnPage = currentPageIds.filter(id => selectedPhotoIds.has(id)).length;
     if (selectionToolbar) selectionToolbar.hidden = photoResults.length === 0;
     if (selectPageCheckbox) {
@@ -5930,18 +5956,27 @@ function initUnifiedPhotoResults() {
   function renderPhotoResult(item) {
     const row = document.createElement('li');
     row.className = 'ui-card moments-life-result';
-    const selectionLabel = document.createElement('label');
-    selectionLabel.className = 'moments-life-photo-select';
-    const selectionCheckbox = document.createElement('input');
-    selectionCheckbox.type = 'checkbox';
-    selectionCheckbox.value = item.photo.id;
-    selectionCheckbox.dataset.photoSelect = '';
-    selectionCheckbox.checked = selectedPhotoIds.has(item.photo.id);
-    selectionCheckbox.setAttribute('aria-label', `Sélectionner ${item.photo.name || item.photo.originalName || 'la photo'} pour suppression`);
-    const selectionCopy = document.createElement('span');
-    selectionCopy.textContent = 'Sélectionner';
-    selectionLabel.append(selectionCheckbox, selectionCopy);
-    row.append(selectionLabel);
+    const visionPoc = item.photo.photoVisionPoc;
+    if (!visionPoc) {
+      const selectionLabel = document.createElement('label');
+      selectionLabel.className = 'moments-life-photo-select';
+      const selectionCheckbox = document.createElement('input');
+      selectionCheckbox.type = 'checkbox';
+      selectionCheckbox.value = item.photo.id;
+      selectionCheckbox.dataset.photoSelect = '';
+      selectionCheckbox.checked = selectedPhotoIds.has(item.photo.id);
+      selectionCheckbox.setAttribute('aria-label', `Sélectionner ${item.photo.name || item.photo.originalName || 'la photo'} pour suppression`);
+      const selectionCopy = document.createElement('span');
+      selectionCopy.textContent = 'Sélectionner';
+      selectionLabel.append(selectionCheckbox, selectionCopy);
+      row.append(selectionLabel);
+    } else {
+      const preview = document.createElement('img');
+      preview.className = 'moments-life-thumbnail';
+      preview.src = `${import.meta.env.BASE_URL}${visionPoc.source.assetPath}`;
+      preview.alt = "Image synthétique du POC, non enregistrée";
+      row.append(preview);
+    }
 
     const thumbnailDataUrl = getPhotoThumbnailDataUrl(item.photo.photoThumbnail);
     if (thumbnailDataUrl) {
@@ -5962,12 +5997,23 @@ function initUnifiedPhotoResults() {
     const dateInfo = getPhotoTimelineDateInfo(item.photo);
     addTextElement(row, 'span', 'search-photo-date', getTimelineDateLabel(dateInfo));
     addTextElement(row, 'span', 'search-result-origin', `Source de la copie : ${item.sourceLabel} · accès à l'original non garanti`);
+    if (visionPoc) {
+      addTextElement(row, 'p', 'photo-vision-poc__badge', "Proposition du modèle SmolVLM-256M-Instruct Q4 — à vérifier, non persistée");
+      addTextElement(row, 'p', 'photo-vision-poc__caption', `Description : ${visionPoc.caption}`);
+      addTextElement(row, 'p', 'photo-vision-poc__keywords', `Mots-clés : ${visionPoc.keywords.join(", ") || "aucun libellé produit"}`);
+    }
     const provenance = addTextElement(row, 'details', 'search-result-details', '');
     addTextElement(provenance, 'summary', '', 'Provenance et annotations');
     const details = [getTimelineDateLabel(dateInfo)];
     details.push(`Source de la copie : ${item.sourceLabel}`);
     details.push(`Emplacement enregistré : ${typeof item.photo.sourceDir === 'string' && item.photo.sourceDir.trim() ? item.photo.sourceDir : 'non disponible'}`);
     details.push(`Dernière vérification de la copie : ${item.lastCheck || 'inconnue'}. Accès actuel à l'original non vérifié.`);
+    if (visionPoc) {
+      details.push(`Origine : sortie du modèle ${visionPoc.modelId}, révision ${visionPoc.modelVersion}.`);
+      details.push(`Tâches : ${visionPoc.tasks.join(", ")}.`);
+      details.push(`Photo source : ${visionPoc.source.sourceId}/${visionPoc.source.itemId}, ${visionPoc.source.contentHash}.`);
+      details.push("Description et mots-clés sont des propositions du modèle, pas des preuves ni des annotations humaines.");
+    }
     const importedAt = item.photo.importedAt;
     details.push(importedAt ? `Importée dans Famili-IA : ${importedAt.slice(0, 10)}` : "Date d'import : indisponible");
     const annotation = item.photo.photoAnnotations;
@@ -5994,22 +6040,24 @@ function initUnifiedPhotoResults() {
       : 'Métadonnées et annotations explicites indexées dans Famili-IA.';
     row.append(metadata);
 
-    const actions = document.createElement('div');
-    actions.className = 'moments-life-result-actions';
-    const openButton = document.createElement('button');
-    openButton.type = 'button';
-    openButton.className = 'ui-button ui-button--secondary';
-    openButton.textContent = 'Détail';
-    openButton.setAttribute('aria-label', `Voir le détail de ${item.photo.name || item.photo.originalName || 'la photo'}`);
-    openButton.addEventListener('click', () => openPhotoDetailsDialog(item.photo));
-    const correctButton = document.createElement('button');
-    correctButton.type = 'button';
-    correctButton.className = 'ui-button ui-button--secondary';
-    correctButton.textContent = 'Corriger les annotations';
-    correctButton.addEventListener('click', () => openPhotoAnnotationsDialog(item.photo));
-    actions.append(openButton, correctButton);
-    if (getInventorySource(item.photo) === "onedrive") addOneDriveOriginalAction(actions, item.photo);
-    row.append(actions);
+    if (!visionPoc) {
+      const actions = document.createElement('div');
+      actions.className = 'moments-life-result-actions';
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'ui-button ui-button--secondary';
+      openButton.textContent = 'Détail';
+      openButton.setAttribute('aria-label', `Voir le détail de ${item.photo.name || item.photo.originalName || 'la photo'}`);
+      openButton.addEventListener('click', () => openPhotoDetailsDialog(item.photo));
+      const correctButton = document.createElement('button');
+      correctButton.type = 'button';
+      correctButton.className = 'ui-button ui-button--secondary';
+      correctButton.textContent = 'Corriger les annotations';
+      correctButton.addEventListener('click', () => openPhotoAnnotationsDialog(item.photo));
+      actions.append(openButton, correctButton);
+      if (getInventorySource(item.photo) === "onedrive") addOneDriveOriginalAction(actions, item.photo);
+      row.append(actions);
+    }
     return row;
   }
 

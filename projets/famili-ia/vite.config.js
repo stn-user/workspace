@@ -104,6 +104,80 @@ export default defineConfig(({ mode }) => {
     });
   }
 
+  if (mode === "vision-test") {
+    const visionRoot = resolve(projectRoot, "local-models/vision");
+    const modelRoot = resolve(visionRoot, "HuggingFaceTB");
+    const smolVlmRoot = resolve(modelRoot, "SmolVLM-256M-Instruct");
+    const manifestPath = resolve(visionRoot, "smolvlm-manifest.json");
+    const fixtureRoot = resolve(projectRoot, "tests/fixtures/photo-vision");
+    plugins.push({
+      name: "local-florence-vision-poc-assets",
+      configureServer(server) {
+        const serveLocalFile = (prefix, root) => {
+          server.middlewares.use(prefix, (request, response) => {
+            let relativePath;
+            try {
+              relativePath = decodeURIComponent(new URL(request.url, "http://localhost").pathname)
+                .replace(/^\/+/, "");
+            } catch {
+              response.statusCode = 400;
+              response.end("Invalid local vision asset path");
+              return;
+            }
+            const filePath = resolve(root, relativePath);
+            if (!filePath.startsWith(`${root}${sep}`)) {
+              response.statusCode = 403;
+              response.end("Local vision asset path is outside the configured directory");
+              return;
+            }
+            let actualPath;
+            let details;
+            try {
+              actualPath = realpathSync(filePath);
+              details = statSync(actualPath);
+              if (!actualPath.startsWith(`${realpathSync(root)}${sep}`)) {
+                response.statusCode = 403;
+                response.end("Local vision asset path is outside the configured directory");
+                return;
+              }
+            } catch (error) {
+              if (error.code !== "ENOENT") throw error;
+              response.statusCode = 404;
+              response.end("Local vision asset not found");
+              return;
+            }
+            if (!details.isFile()) {
+              response.statusCode = 404;
+              response.end("Local vision asset not found");
+              return;
+            }
+            const extension = extname(actualPath).toLowerCase();
+            const contentType = extension === ".json" ? "application/json"
+              : extension === ".svg" ? "image/svg+xml"
+                : extension === ".md" || extension === ".txt" ? "text/plain; charset=utf-8"
+                  : "application/octet-stream";
+            response.setHeader("Content-Length", details.size);
+            response.setHeader("Content-Type", contentType);
+            response.setHeader("Cache-Control", "no-store");
+            createReadStream(actualPath).pipe(response);
+          });
+        };
+        serveLocalFile("/models/HuggingFaceTB", modelRoot);
+        serveLocalFile("/vision-poc/corpus", fixtureRoot);
+      },
+      closeBundle() {
+        if (!existsSync(smolVlmRoot) || !existsSync(manifestPath)) {
+          throw new Error("SmolVLM Q4 local introuvable : lancez npm run models:smolvlm:download.");
+        }
+        mkdirSync(resolve(projectRoot, "dist/models/HuggingFaceTB"), { recursive: true });
+        mkdirSync(resolve(projectRoot, "dist/vision-poc"), { recursive: true });
+        cpSync(modelRoot, resolve(projectRoot, "dist/models/HuggingFaceTB"), { recursive: true });
+        copyFileSync(manifestPath, resolve(projectRoot, "dist/models/vision-manifest.json"));
+        cpSync(fixtureRoot, resolve(projectRoot, "dist/vision-poc/corpus"), { recursive: true });
+      }
+    });
+  }
+
   return {
     build: {
       rollupOptions: {

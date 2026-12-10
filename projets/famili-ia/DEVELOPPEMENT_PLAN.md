@@ -1,6 +1,6 @@
 # Famili-IA — plan de développement jusqu'au lancement
 
-**Plan actif — révisé le 9 décembre 2026.**
+**Plan actif — révisé le 10 décembre 2026.**
 
 La version détaillée précédente, avec son historique et ses preuves, est conservée dans
 [DEVELOPPEMENT_PLAN_old_2026-12-08.md](./DEVELOPPEMENT_PLAN_old_2026-12-08.md).
@@ -15,8 +15,9 @@ les vérifications ciblées nécessaires pendant le développement restent oblig
 pour livrer chaque fonctionnalité ; ils ne sont pas la campagne globale.
 
 Ordre de priorité : terminer l'import et l'indexation autorisés, compléter les
-fonctions documentaires et familiales, intégrer la recherche sémantique et la
-recherche visuelle locale, finir les parcours mobiles et l'Assistant enrichi,
+fonctions documentaires et familiales, intégrer la recherche sémantique et
+finaliser la recherche photo par métadonnées et annotations humaines (Phase 4
+réorientée après les POC), finir les parcours mobiles et l'Assistant enrichi,
 traiter le chantier transverse d'utilisabilité IA Android, puis geler les
 fonctionnalités et mener la campagne globale.
 
@@ -28,7 +29,7 @@ fonctionnalités et mener la campagne globale.
 | Lecture et OCR | Extraction PDF et OCR local des pages PDF scannées. | Cas réels représentatifs, écritures manuscrites, mises en page complexes, limites de performance et couverture mobile. |
 | Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 sur Android, avec citations et repli local. | Stabilisation documentaire Web/Android atteinte en Phase 2. Qwen Android fonctionne mais reste trop lent pour un usage quotidien sur Tab A8 ; aucun modèle alternatif n'est retenu. Optimisation positionnée en Phase 7bis, sans modifier la Phase 3 ; iOS à la Phase 6, recherche sémantique non intégrée. La qualité globale des modèles n'est pas qualifiée. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
-| Photos | Métadonnées et annotations manuelles recherchables. | La recherche par contenu visuel n'est pas intégrée. |
+| Photos | Recherche intégrée par métadonnées disponibles et annotations humaines (personnes, événements, lieu/date saisis). | Compréhension automatique des pixels et annotations générées reportées : Florence-2 et SmolVLM sont rejetés, aucun troisième candidat ne sera évalué. |
 | Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications réelles Web/Android restantes. iOS est reporté à la Phase 6. |
 | Reconnaissance faciale | Profil Android `face-test` dédié : coffre local, gabarits et associations uniquement après confirmation humaine ; standard/production désactivés. | Vérification technique sur appareil et gates distinctes. E.4 reste ouverte ; aucune qualification ni FAR n'est revendiqué et aucune donnée réelle n'est autorisée par FACE-031. |
 | Offre et lancement | Aucun achat ou système de facturation n'est implémenté. | Décider si le lancement est payant ; préparer la distribution et sa validation seulement après décision. |
@@ -66,17 +67,18 @@ suivantes en traduisent les conséquences fonctionnelles et techniques.**
 - **Plateformes du lancement initial : Web et Android.** iOS reste en cible,
   mais son implémentation et sa validation sont reportées à la Phase 6 ; aucun
   critère des Phases 1 à 5 n'en dépend.
-- **Fonctions requises au lancement :** vision locale des photos, Assistant enrichi
-  et monétisation. Elles ne sont plus des options reportables ; leurs choix de
-  modèle, de traitement, d'offre et de paiement restent à définir dans les phases
-  correspondantes.
+- **Fonctions requises au lancement :** recherche photo par métadonnées disponibles
+  et annotations humaines, Assistant enrichi et monétisation. La compréhension
+  automatique des pixels est retirée du périmètre de lancement ; aucun modèle de
+  vision n'est retenu.
 - **Accès et connecteurs :** maintenir les portées et le mode de fonctionnement
   actuels ; pas de scan en arrière-plan ni de jeton conservé.
 - **Partage :** rester sur les données locales et l'export manuel ; pas de
   synchronisation multi-appareils.
-- **Vision photo :** couvrir toutes les photos dans les sources cloud actuellement
-  autorisées, en plus des photos locales choisies ; traitement sur l'appareil,
-  tâche explicitement lancée, sans accès ni analyse en arrière-plan.
+- **Recherche photo :** couvrir les métadonnées effectivement disponibles dans
+  l'inventaire et les annotations saisies par l'utilisateur. Les sources cloud
+  peuvent ne fournir que des métadonnées ; aucune analyse des pixels, nouvelle
+  permission ou promesse de couverture exhaustive n'est requise au lancement.
 - **Assistant enrichi :** local uniquement ; aucun fournisseur distant au lancement.
 - **Reconnaissance faciale :** cible de production automatique après les gates
   E.4/E.5/E.6 et les revues requises. Le profil de test FACE-031 reste synthétique,
@@ -92,7 +94,7 @@ limites restantes documentées comme conservées ou explicitement révisées.
 | Accès aux fichiers locaux | Sélection explicite de fichiers ; choix de dossier sur les plateformes Web compatibles ; accès Android natif limité au répertoire Documents de l'application. Pas d'accès global ni de scan récurrent en arrière-plan. | **A — Maintenir :** sélection actuelle, permissions minimales, mais sélection répétée. **B — Dossier choisi :** mémoriser uniquement un ou plusieurs dossiers accordés par l'utilisateur lorsque l'API de la plateforme le permet ; rendre l'accès révocable, sans tâche en arrière-plan. **C — Scan automatique/arrière-plan :** demande des autorisations, de la persistance et d'un cycle de vie supplémentaires ; mission et revue dédiées nécessaires. |
 | Connecteurs cloud | Google Drive utilise le sélecteur et `drive.file` (fichiers choisis). OneDrive (`Files.Read`) et Dropbox (`files.metadata.read`/`files.content.read`) peuvent parcourir le compte autorisé via « Tout indexer ». Aucun jeton n'est conservé ; le scan s'arrête lorsque l'application passe en arrière-plan. Photos cloud : métadonnées seulement pour le moment. Les capacités dépendent aussi des identifiants présents au build. Voir le [guide des sources](./docs/guide/connexion-sources.md). | **A — Maintenir :** conserver les portées et scans actuels, sans jeton persistant. **B — Réduire le périmètre parcouru :** choisir des fichiers ou dossiers dans l'application lorsque l'API le permet ; vérifier que la portée OAuth du fournisseur ne reste pas plus large que ce parcours. **C — Scan récurrent/arrière-plan :** conserver un accès réutilisable et traiter après fermeture ; nécessite une décision explicite sur les jetons, permissions, révocation, erreurs et sécurité. |
 | Partage familial | Profils et rappels stockés sur l'appareil ; les champs `role`/`access` ne protègent pas les données. L'envoi manuel `.ics`/résumé ne partage qu'un rappel ponctuel et ne peut pas être révoqué ; pas de compte, synchronisation ou notification push. Voir l'[étude des alertes](./docs/architecture/alertes-partage.md). | **A — Maintenir :** données locales et export manuel, sans promesse de confidentialité entre personnes utilisant le même appareil. **B — Dossier cloud partagé :** s'appuyer sur un compte/dossier tiers ; conflits, accès et révocation restent dépendants du fournisseur. **C — Synchronisation Famili-IA :** comptes/invitations, backend, chiffrement, droits par membre, gestion des conflits, suppression/révocation et coûts ; chantier d'architecture et revue sécurité dédiés. |
-| Vision des photos | Recherche par métadonnées et annotations manuelles ; pas de description automatique des pixels. Les photos cloud ne sont pas analysées visuellement. | **A — Cible locale limitée :** modèle de vision local, sur photos explicitement choisies, accord par tâche, descriptions séparées des annotations humaines, progression/arrêt et purge. **B — Inclure des photos cloud choisies :** mêmes contrôles, plus validation des portées fournisseur et des transferts de fichiers vers l'appareil. Aucun envoi à un service d'IA externe sans décision distincte. |
+| Photos | Recherche intégrée par métadonnées et annotations humaines ; les photos cloud peuvent être limitées aux métadonnées disponibles. | **Cible Phase 4 révisée :** conserver cette recherche locale et explicable. Pas de compréhension des pixels, d'annotations générées, d'élargissement OAuth ni d'analyse en arrière-plan ; aucune dépendance à Florence-2, SmolVLM ou un autre modèle. |
 | Assistant enrichi | L'Assistant documentaire existant travaille localement avec Qwen et des extraits vérifiés. Comparaisons de modèles et fournisseur distant non intégrés ; aucun service distant n'est choisi. | **A — Local uniquement :** réponses, comparaisons et propositions d'action à partir de preuves, avec validation déterministe et confirmation utilisateur. **B — Local par défaut + distant facultatif :** aperçu précis des éléments transmis et consentement explicite à chaque requête ; ajouter contrat, coûts, conservation et passerelle sécurisée. Voir la [conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md). |
 | Reconnaissance faciale | `face-test` Android seulement, fixtures synthétiques, coffre non validé sur appareil et confirmation humaine avant persistance. Aucune donnée réelle ; E.4 est ouverte, sans qualification ni FAR ; E.6 reste un brouillon préparatoire. | **A — Garder test uniquement :** aucune capacité biométrique au lancement. **B — Étudier une intégration réelle après les gates :** E.4/E.5/E.6, revue sécurité et décisions applicables terminées d'abord ; traitement local, accord par tâche distinct de l'autorisation individuelle, contrôle des mineurs et purge. Le comportement d'association devra être arbitré : FACE-031 exige une confirmation dans le build de test, tandis que FACE-015 décrit une association automatique après qualification. |
 
@@ -273,35 +275,222 @@ Premier lot implémenté et validé :
 **Sortie :** la recherche sémantique fonctionne localement sur des sources
 autorisées, reste explicable et ne dégrade pas la recherche existante.
 
-### Phase 4 — Ajouter la recherche visuelle des photos
+### Phase 4 — Finaliser la recherche photo par métadonnées et annotations humaines
 
-- [ ] Phase atteinte
+- [x] Phase atteinte — clôturée le 10 décembre 2026 avec le périmètre révisé.
 
-**Priorité : P2 — fonctionnalité à cadrer puis développer localement.**
+**Décision produit : A — clôturer la Phase 4 avec un périmètre révisé.** Les
+évaluations Florence-2-base-ft et SmolVLM-256M-Instruct sont terminées et les deux
+candidats sont rejetés. Il n'y aura pas de troisième cycle de modèles. La valeur
+livrée est la recherche photo locale par données descriptives disponibles et par
+annotations humaines, sans prétendre comprendre le contenu non annoté des pixels.
 
-- **Périmètre décidé :** traiter toutes les photos accessibles dans les portées
-  cloud déjà approuvées, en plus des photos locales choisies. Télécharger les
-  octets nécessaires et exécuter le modèle localement, uniquement après lancement
-  explicite de la tâche ; Google Drive reste limité aux fichiers choisis et
-  OneDrive/Dropbox à l'indexation « Tout indexer » au premier plan. Ce périmètre
-  n'autorise ni tâche en arrière-plan ni élargissement OAuth.
-- Choisir et vérifier un modèle de vision local adapté à Web et Android, après
-  mesures de taille, mémoire, vitesse et qualité sur données synthétiques ou
-  autorisées. L'adaptation iOS relève de la Phase 6.
-- Si un modèle local n'est pas viable sur une plateforme, rendre cette limite
-  visible et obtenir une décision produit plutôt que basculer silencieusement vers
-  un service distant.
-- Produire des descriptions et mots-clés clairement marqués comme générés par un
-  modèle, distincts des annotations humaines ; les rendre recherchables avec leur
-  provenance.
-- Ajouter un parcours explicite d'accord, progression, arrêt, erreur, couverture
-  des photos analysées et purge des dérivés.
-- Ne pas envoyer de photos à Qwen textuel ou à un service externe.
-- Ne pas inclure l'identification faciale dans cette phase : elle relève des
-  décisions FACE et des gates E.4/E.5/E.6.
+**Fonctionnalités déjà atteintes sans modèle de vision**
 
-**Sortie :** l'utilisateur distingue les métadonnées, annotations humaines et
-descriptions de modèle ; aucune photo non analysée n'est présentée comme couverte.
+- Les photos présentes dans l'inventaire participent à la Recherche unifiée,
+  avec leurs noms, dates de prise de vue/import et champs descriptifs embarqués
+  XMP/IPTC lorsqu'ils sont disponibles et vérifiables.
+- L'utilisateur peut associer des membres et événements, saisir un lieu et
+  corriger la date de prise de vue. Ces champs sont identifiés comme saisies
+  humaines et indexés séparément des métadonnées.
+- Les requêtes photo existantes interprètent personne, événement, lieu, date et
+  filtres d'import ; les résultats donnent accès au détail, aux annotations et à
+  leur provenance. Une photo sans métadonnée descriptive ni annotation humaine
+  n'est pas reconnue par son contenu visuel.
+- Les sources cloud peuvent ne donner accès qu'aux métadonnées ; la phase ne
+  promet pas l'analyse des pixels ni une couverture exhaustive de ces sources.
+
+Ces capacités sont couvertes par les tests ciblés d'annotations, de faits photo,
+d'index et d'interprétation de requêtes ; le 10 décembre 2026, 76 tests ciblés
+ont réussi. Le build standard a également été vérifié sans poids ONNX, worker ou
+artefact du POC vision.
+
+**Adaptation minimale :** aucune nouvelle fonctionnalité ou permission n'est
+nécessaire pour conserver cette valeur utilisateur. Le plan de lancement remplace
+la « vision locale des photos » par la recherche par métadonnées et annotations
+humaines. Les sorties SmolVLM du profil de test restent temporaires, sans
+persistance produit ni activation dans le build standard.
+
+**À reporter :** descriptions et mots-clés inférés depuis les pixels, détection
+de scènes/objets, cycle de vie et persistance d'annotations générées, et toute
+évaluation d'un autre modèle. Aucun de ces éléments ne bloque le lancement sous
+le périmètre révisé.
+
+La définition produit, l'architecture et les critères de sortie ci-dessous
+décrivent le cadrage initial à titre de référence ; ils sont remplacés par la
+réorientation et les critères de clôture ciblés consignés après les résultats
+de POC.
+
+**Objectif :** retrouver les photos depuis la Recherche existante grâce à des
+descriptions et mots-clés produits localement, sans créer de démonstrateur ni
+de nouvelle destination produit.
+
+**Décisions produit**
+
+- Traitement local uniquement. Aucun octet photo, description ou mot-clé ne part
+  vers Ollama, Qwen ou un service d'inférence distant.
+- Analyser uniquement les photos dont les octets sont accessibles par les
+  parcours et portées actuellement approuvés : fichiers locaux sélectionnés,
+  fichiers Google Drive choisis, et photos accessibles par « Tout indexer »
+  OneDrive/Dropbox au premier plan. Ne pas élargir OAuth, conserver un jeton,
+  parcourir en arrière-plan ou promettre la couverture d'une source dont les
+  octets ne sont pas disponibles.
+- La tâche est lancée depuis Recherche après récapitulatif du périmètre et accord
+  explicite. Afficher progression, arrêt, erreurs, reprise et nombre de photos
+  effectivement analysées ; une interruption ne valide pas les photos restantes.
+- Aucune identification de personne, détection/reconnaissance faciale,
+  association de profil, OCR de document ou dépendance au code/aux gates FACE.
+  Le modèle ne crée aucune action ni annotation humaine.
+
+**Candidats vérifiés dans la stack actuelle**
+
+La stack installée contient Transformers.js 4.3.2 et ONNX Runtime Web 1.31.1 ;
+son code inclut les architectures Florence-2 et SmolVLM. Le POC Florence-2 a
+été exécuté dans Chromium et dans la WebView Capacitor d'une Galaxy Tab A8 sous
+Android 14. Florence-2 est rejeté pour le produit ; les mesures et raisons
+consolidées figurent après les critères de sortie.
+
+| Candidat | Compatibilité et capacité | Licence / limite | Décision |
+|---|---|---|---|
+| Florence-2-base-ft, ONNX Q4 | 230 M paramètres ; exécution testée sur WASM CPU dans Chromium et WebView Android. [Dépôt ONNX](https://huggingface.co/onnx-community/Florence-2-base-ft). | MIT ; les sorties observées sont principalement en anglais. [Fiche Microsoft](https://huggingface.co/microsoft/Florence-2-base-ft). | **POC exécuté, modèle rejeté** : qualité, langue et latence ne satisfont pas les critères produit. |
+| SmolVLM-256M-Instruct, ONNX Q4 | 256 M paramètres ; architecture Transformers.js et poids ONNX Q4 évalués dans le même profil isolé sur WASM CPU Web et WebView Android. | Apache-2.0 ; la fiche modèle déclare l'anglais, donc le français n'est pas garanti. Révision et SHA-256 épinglés pour le POC. [Fiche et licence](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct). | **POC exécuté, modèle rejeté** : qualité et performances hors critères sur Web ; aucun résultat dans le seuil froid Android. |
+| ViT-GPT2 image-captioning, ONNX | Exemple `image-to-text` Transformers.js déjà exporté en ONNX ; viable pour navigateur et WebView via WASM CPU. [Dépôt ONNX](https://huggingface.co/Xenova/vit-gpt2-image-captioning). | Apache-2.0 en amont ; une légende anglaise, pas de sortie instructionnelle de mots-clés. | Baseline de repli uniquement ; pas le choix produit principal. |
+
+Les variantes WebGPU n'ont pas été évaluées. Les deux candidats retenus pour
+l'évaluation ont échoué ; aucun troisième essai n'est prévu. Les résultats
+restent des POC synthétiques, pas une qualification générale d'un modèle.
+
+**Architecture de départ — suspendue après le rejet des candidats**
+
+1. Construire un POC isolé `vision-test` avec le seul jeu de poids choisi et les
+   mêmes vues Recherche que l'application. Le profil de test est un mécanisme de
+   distribution/validation, pas un écran de démonstration ; le build standard
+   n'embarque pas les poids avant validation de leur redistribution.
+2. À la demande, réutiliser les adaptateurs photo des sources existantes, réduire
+   l'image en mémoire à une taille plafonnée, puis traiter une photo à la fois
+   avec une seule session modèle locale. Ne pas conserver les pixels/crops après
+   l'opération.
+3. Enregistrer une légende `caption` et des mots-clés `keyword` (libellés issus
+   de la détection d'objets) comme suggestions locales liées à l'identité et au
+   hash du contenu de la photo. Utiliser `photoFacts`, puis le même
+   `document-index` et formulaire de Recherche ; ne pas ajouter d'embeddings
+   photo ni de second moteur de recherche dans cette phase. Les champs du modèle
+   restent exclus des déductions d'événements et de toute action automatique.
+4. Afficher séparément « métadonnée », « saisi/confirmé par vous » et
+   « proposition du modèle — à vérifier », près de chaque résultat photo.
+
+**Cycle de vie à implémenter**
+
+- Conserver pour chaque proposition : type caption/keyword, statut `suggested`,
+  source `model`, identifiant/révision du modèle, tâche/prompt versionné,
+  date d'analyse et hash du contenu. Ne jamais fabriquer une confiance calibrée :
+  `photo-facts.js` exige actuellement `calibratedScore` pour une preuve modèle ;
+  adapter le schéma pour représenter explicitement « non calibré » avant la
+  persistance.
+- L'utilisateur peut confirmer, corriger, rejeter ou purger les propositions.
+  Une confirmation reste identifiée comme sortie modèle revue par l'utilisateur ;
+  une correction crée une annotation `user` distincte et l'ancienne proposition
+  est marquée rejetée/supplantée.
+- Une nouvelle analyse du même hash/modèle est idempotente. Un hash ou une
+  révision de modèle différente remplace les seules propositions modèle périmées,
+  jamais les métadonnées ni les annotations humaines. Les suggestions rejetées
+  n'apparaissent plus dans les résultats.
+- La purge modèle retire les faits et champs d'index issus du modèle sans toucher
+  à l'original, aux métadonnées ou aux annotations humaines. La suppression d'une
+  photo suit le parcours existant et purge tous ses dérivés.
+
+**Critères du POC initial — évaluation terminée, objectifs non atteints**
+
+1. **POC court :** 6 images synthétiques sans personne, dans un navigateur Web et
+   la WebView d'une Galaxy Tab A8. Le modèle Q4 se charge localement, retourne
+   pour au moins 5/6 une description française correcte et 3–5 mots-clés utiles ;
+   deux questions de recherche positives retrouvent la photo visée dans les
+   trois premiers résultats et une question hors sujet n'invente pas de
+   correspondance. Aucun envoi photo/annotation réseau.
+2. **Intégration produit :** le formulaire Recherche retrouve les champs modèle
+   et indique leur provenance ; filtres et résultats préexistants restent
+   inchangés. Persistance après rechargement, confirmation/correction/rejet,
+   réanalyse sur hash différent et purge séparée sont couverts par tests.
+3. **Validation terrain :** tâche explicite, progression, arrêt entre deux
+   photos, erreur/reprise et couverture exacte vérifiés sur Web et Android réel.
+   Sur Tab A8, le POC mesure chargement à froid, durée par photo à chaud et PSS ;
+   seuils proposés : premier résultat en moins de 60 s, analyse chaude en moins
+   de 20 s/photo, hausse PSS maximale de 800 Mio et aucune fermeture/erreur OOM.
+4. **Clôture :** les 6 images passent le parcours, au moins 5/6 descriptions et
+   recherches positives satisfont les critères, les deux cas négatifs abstiennent,
+   aucune annotation modèle n'est montrée comme humaine/métadonnée, la purge
+   préserve originaux et annotations manuelles, et aucune permission OAuth n'a
+   changé. Les conditions de redistribution des poids sont vérifiées avant toute
+   diffusion du modèle.
+
+**Sortie initiale non atteinte et remplacée :** l'intégration de descriptions et
+mots-clés générés n'est pas retenue après les deux POC négatifs.
+
+**Résultat du POC Florence-2 — rejeté**
+
+- Web : les six images synthétiques ont été traitées et indexées temporairement
+  dans Recherche ; une recherche par mot-clé généré retrouve le résultat, sa
+  provenance et le hash source sont visibles. Aucun appel réseau externe n'a
+  été observé.
+- Qualité : aucune description n'est en français. Seuls le vélo et la plante
+  sont décrits de façon globalement reconnaissable ; les légendes de la pizza,
+  du piano et de la guitare sont incorrectes, et plusieurs mots-clés sont faux.
+  Le seuil d'au moins 5/6 descriptions correctes et 3–5 mots-clés utiles n'est
+  pas atteint.
+- Latence Web : modèle chargé en 1,6 s ; premier résultat en 43,5 s ; inférence
+  moyenne chaude de 44,0 s/photo (39,8–49,9 s), contre un seuil de 20 s/photo.
+  La variation de heap JavaScript mesurée était nulle, mais ne couvre pas la
+  mémoire WASM.
+- Android : la première photo synthétique a produit la même légende après
+  environ 4 min 20 s (résolution de mesure de 15 s), au-delà du seuil de 60 s ;
+  le reste du corpus a été arrêté en conséquence. La mesure PSS échantillonnée
+  était de 281 190 kB au repos et 414 925 kB au maximum observé (+133 735 kB) ;
+  ce relevé partiel ne qualifie pas la mémoire sur le corpus complet.
+- Le build standard a été vérifié sans worker Florence ni fichier `.onnx`. Le
+  profil APK dédié `.visiontest` (361 665 106 octets) embarque le modèle MIT à
+  la révision épinglée et reste réservé aux essais.
+
+**Suite immédiate :** ne pas lancer de troisième modèle. Appliquer la portée
+réorientée et les critères de clôture ci-dessous ; la campagne globale reste à
+la fin du plan.
+
+**Résultat du POC SmolVLM-256M-Instruct — rejeté**
+
+- Web : le test des six mêmes images synthétiques a expiré après 590 s avec
+  seulement 4/6 résultats. Le premier résultat est arrivé en 149,4 s ; les deux
+  intervalles chauds observables étaient de 139,2 s et 159,5 s, bien au-delà des
+  seuils de 60 s à froid et 20 s/photo à chaud.
+- Qualité : aucune des quatre sorties partielles n'était une description
+  française suffisamment correcte ; exemples observés : « The answer is 3 »,
+  pizza décrite comme une tarte aux pommes et guitare rapprochée d'un tabla/luth.
+  Aucune ligne de mots-clés conforme à la consigne n'a été produite. Le test
+  expirant avant ses assertions finales, l'absence de requêtes externes sur Web
+  n'est pas déclarée validée.
+- Android : sur Galaxy Tab A8 Android 14, le modèle était prêt vers 9 s, mais
+  aucun premier résultat n'est arrivé dans le seuil de 60 s ; essai arrêté à
+  65 s. Aucun accès réseau externe n'a été observé. PSS de départ échantillonné :
+  271 785 kB ; maximum échantillonné : 434 195 kB (+162 410 kB) ; après arrêt :
+  183 789 kB. Ces échantillons ne constituent pas un profil mémoire complet.
+
+**Critères de clôture de la Phase 4 réorientée**
+
+1. Sur fixtures synthétiques, une recherche par métadonnée et une recherche par
+   annotation explicitement saisie retrouvent chacune la photo attendue.
+2. Chaque résultat conserve sa provenance jusqu'à la photo source ; les
+   métadonnées et annotations humaines restent clairement distinguées.
+3. Le parcours produit standard ne lance ni ne persiste de génération modèle.
+   L'indexation temporaire des sorties du POC reste limitée au profil de test ;
+   ses poids et worker sont absents du build standard.
+4. Les tests ciblés ne régressent pas la recherche documentaire ; le build
+   standard n'embarque ni poids `.onnx`, ni worker/artefact du POC vision.
+   Aucun élargissement OAuth ni envoi d'image à un service externe.
+
+Les critères révisés sont satisfaits par les parcours et tests existants ; les
+76 tests ciblés photo/index ont réussi le 10 décembre 2026. La campagne globale
+pré-lancement reste à la fin du plan et n'est pas remplacée par cette clôture
+fonctionnelle. Le build standard du 10 décembre 2026 a réussi (`npm run build`) ;
+les 72 fichiers de `dist` ont été contrôlés sans poids ONNX, worker ou artefact
+du POC visuel.
 
 ### Phase 5 — Achever les fonctions du foyer et des rappels
 

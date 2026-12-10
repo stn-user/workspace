@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <defs>
+    <linearGradient id="table" x2="0" y2="1"><stop stop-color="#f0ddbd"/><stop offset="1" stop-color="#bc8d66"/></linearGradient>
+    <radialGradient id="crust"><stop stop-color="#f8ca62"/><stop offset=".84" stop-color="#efa849"/><stop offset="1" stop-color="#b7662b"/></radialGradient>
+  </defs>
+  <rect width="768" height="768" fill="url(#table)"/>
+  <circle cx="384" cy="380" r="270" fill="#f8f5ec"/>
+  <circle cx="384" cy="380" r="238" fill="url(#crust)"/>
+  <circle cx="384" cy="380" r="195" fill="#d94732"/>
+  <path d="M384 185 L384 575 M189 380 H579 M246 242 L522 518 M522 242 L246 518" stroke="#ffd977" stroke-width="16" opacity=".75"/>
+  <g fill="#a92c24">
+    <circle cx="330" cy="292" r="27"/><circle cx="444" cy="300" r="27"/><circle cx="275" cy="393" r="27"/>
+    <circle cx="389" cy="392" r="27"/><circle cx="493" cy="402" r="27"/><circle cx="332" cy="478" r="27"/>
+    <circle cx="438" cy="481" r="27"/>
+  </g>
+  <g fill="#4d8c49">
+    <ellipse cx="358" cy="342" rx="13" ry="28" transform="rotate(42 358 342)"/>
+    <ellipse cx="468" cy="356" rx="13" ry="28" transform="rotate(-35 468 356)"/>
+    <ellipse cx="315" cy="440" rx="13" ry="28" transform="rotate(55 315 440)"/>
+    <ellipse cx="405" cy="444" rx="13" ry="28" transform="rotate(-30 405 444)"/>
+  </g>
+</svg>

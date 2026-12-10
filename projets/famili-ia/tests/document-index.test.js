@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createContentProvenance } from "../content-index.js";
 import { createDocumentIndexRecord } from "../document-index.js";
+import { IndexSession } from "../index-session.js";
 import { migrateDocumentIndexes, rollbackDocumentIndexes } from "../document-index-migration.js";
 import { findDocumentDuplicateCandidates } from "../document-deduplication.js";
 import { createPhotoFactSet } from "../photo-facts.js";
@@ -34,6 +35,29 @@ test("fiche locale durable : identité, couverture vérifiée et échéance sour
     estimated: false,
     proof: { excerpt: "Échéance : 2027-03-04", location: "ligne 1" }
   });
+});
+
+test("annotations de vision du modèle restent des estimations et sont recherchables sans preuve", async () => {
+  const photo = {
+    id: "synthetic-orange",
+    name: "Orange synthétique.svg",
+    type: "image",
+    isLocal: true,
+    photoModelAnnotations: {
+      caption: "Une orange posée sur une table.",
+      keywords: ["orange", "fruit"]
+    }
+  };
+  photo.indexRecord = await createDocumentIndexRecord(photo);
+  assert.deepEqual(photo.indexRecord.fields, [
+    { name: "caption", value: "Une orange posée sur une table.", source: "auto-estimate", estimated: true, proof: null },
+    { name: "keyword", value: "orange", source: "auto-estimate", estimated: true, proof: null },
+    { name: "keyword", value: "fruit", source: "auto-estimate", estimated: true, proof: null }
+  ]);
+  const index = new IndexSession();
+  index.syncDocuments([photo]);
+  assert.equal(index.search("orange fruit")[0]?.itemId, photo.id);
+  assert.equal(index.getAllRecords()[0].fields.some(field => field.proof), false);
 });
 
 test("date d'échéance confirmée manuellement prévaut sur l'extraction et reste attribuée à l'utilisateur", async () => {

@@ -1,7 +1,8 @@
-param([switch]$CheckOnly, [switch]$SemanticTest)
+param([switch]$CheckOnly, [switch]$SemanticTest, [switch]$VisionTest)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+if ($SemanticTest -and $VisionTest) { throw 'Choose only one Android test profile.' }
 
 $project = Split-Path -Parent $PSScriptRoot
 $localTools = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FamiliIA\toolchains'
@@ -61,10 +62,10 @@ if ($CheckOnly) { return }
 
 Push-Location $project
 try {
-    $buildScript = if ($SemanticTest) { 'build:semantic-test' } else { 'build' }
-    $gradleVariant = if ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
-    $apkVariant = if ($SemanticTest) { 'semanticTest' } else { 'debug' }
-    $apkName = if ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
+    $buildScript = if ($VisionTest) { 'build:vision-test' } elseif ($SemanticTest) { 'build:semantic-test' } else { 'build' }
+    $gradleVariant = if ($VisionTest) { 'VisionTest' } elseif ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
+    $apkVariant = if ($VisionTest) { 'visionTest' } elseif ($SemanticTest) { 'semanticTest' } else { 'debug' }
+    $apkName = if ($VisionTest) { 'app-visionTest.apk' } elseif ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
     & npm.cmd run $buildScript
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed; APK build stopped.' }
     # `cap sync` réécrit gradle-wrapper.properties (Gradle 9.7.1 avec l'empreinte de 8.14.3) ; `cap copy` ne copie que le web.
@@ -87,7 +88,7 @@ if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Gradle finished 
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 $badging = @(& (Join-Path $buildTools 'aapt.exe') dump badging $apk)
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read the packaged Android manifest.' }
-$expectedApplicationId = if ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
+$expectedApplicationId = if ($VisionTest) { "$($config.appId).visiontest" } elseif ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
 $expectedPackage = "^package: name='$([regex]::Escape($expectedApplicationId))'"
 if (-not ($badging -match $expectedPackage)) { throw 'APK package does not match capacitor.config.json appId.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

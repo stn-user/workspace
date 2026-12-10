@@ -99,7 +99,7 @@ function photoCoordinateFields(document) {
 }
 
 function photoDescriptionFields(document) {
-  return (document.photoFacts?.facts ?? [])
+  const metadataFields = (document.photoFacts?.facts ?? [])
     .filter(fact =>
       ["caption", "keyword"].includes(fact.kind) &&
       fact.status !== "rejected" &&
@@ -110,6 +110,22 @@ function photoDescriptionFields(document) {
       source: "extracted",
       proof: { excerpt: fact.value.text, location: null }
     }));
+  const modelAnnotations = document.photoModelAnnotations;
+  if (!modelAnnotations) return metadataFields;
+  if (typeof modelAnnotations.caption !== "string" ||
+      !Array.isArray(modelAnnotations.keywords) ||
+      modelAnnotations.keywords.some(keyword => typeof keyword !== "string")) {
+    throw new TypeError("Annotations visuelles du modèle invalides");
+  }
+  const modelFields = [
+    ...(modelAnnotations.caption.trim()
+      ? [{ name: "caption", value: modelAnnotations.caption.trim(), source: "auto-estimate", estimated: true }]
+      : []),
+    ...modelAnnotations.keywords
+      .filter(keyword => keyword.trim())
+      .map(keyword => ({ name: "keyword", value: keyword.trim(), source: "auto-estimate", estimated: true }))
+  ];
+  return [...metadataFields, ...modelFields];
 }
 
 function extractedDocumentFields(context) {

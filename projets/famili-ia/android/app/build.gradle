@@ -74,6 +74,12 @@ android {
             versionNameSuffix '-semantic-test'
             matchingFallbacks = ['debug']
         }
+        visionTest {
+            initWith getByName('debug')
+            applicationIdSuffix '.visiontest'
+            versionNameSuffix '-vision-test'
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

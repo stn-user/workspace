@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#d8eff5"/><stop offset="1" stop-color="#f8f3df"/></linearGradient>
+    <radialGradient id="fruit"><stop stop-color="#ffc84c"/><stop offset=".72" stop-color="#f28b19"/><stop offset="1" stop-color="#d86014"/></radialGradient>
+  </defs>
+  <rect width="768" height="768" fill="url(#wall)"/>
+  <rect y="520" width="768" height="248" fill="#c99562"/>
+  <path d="M0 548 Q200 510 390 550 T768 535 V590 H0Z" fill="#dfb27e"/>
+  <ellipse cx="386" cy="585" rx="178" ry="38" fill="#785037" opacity=".22"/>
+  <circle cx="386" cy="390" r="152" fill="url(#fruit)"/>
+  <path d="M389 240 Q392 205 423 184" fill="none" stroke="#67472d" stroke-width="18" stroke-linecap="round"/>
+  <path d="M411 202 Q493 164 519 219 Q469 250 411 220Z" fill="#4a8f48"/>
+  <path d="M414 211 Q465 209 503 220" fill="none" stroke="#b4d46d" stroke-width="7"/>
+  <ellipse cx="340" cy="338" rx="28" ry="18" fill="#ffd675" opacity=".72"/>
+  <path d="M270 525 Q386 552 500 524" fill="none" stroke="#f7be55" stroke-width="13" opacity=".7"/>
+</svg>
