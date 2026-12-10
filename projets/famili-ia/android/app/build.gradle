@@ -80,6 +80,12 @@ android {
             versionNameSuffix '-vision-test'
             matchingFallbacks = ['debug']
         }
+        siglip2Test {
+            initWith getByName('debug')
+            applicationIdSuffix '.siglip2test'
+            versionNameSuffix '-siglip2-test'
+            matchingFallbacks = ['debug']
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

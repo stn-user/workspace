@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8ff">
+  <title>POC SigLIP 2 — Famili-IA</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { margin: 0; padding: 1rem; background: #f5f8ff; color: #172033; }
+    main { max-width: 62rem; margin: auto; }
+    h1 { font-size: 1.6rem; }
+    button { padding: .7rem 1rem; font: inherit; }
+    button:disabled { opacity: .6; }
+    #status, #metrics { padding: .7rem; background: #fff; border-radius: .5rem; }
+    #results { padding: 0; list-style: none; }
+    #results li { margin-block: .7rem; padding: .8rem; background: #fff; border-radius: .5rem; }
+    #results h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
+    #results p { margin: .25rem 0; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #161a22; color: #eef2ff; }
+      #status, #metrics, #results li { background: #252b36; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>POC SigLIP 2 — recherche visuelle locale</h1>
+    <p>Corpus exclusivement synthétique. Les embeddings restent en mémoire pendant le calcul ; aucun vecteur ni résultat n’est persisté. Aucun service externe n’est appelé.</p>
+    <button id="start" type="button">Lancer les 3 passes de test</button>
+    <p id="status" role="status" aria-live="polite">Prêt. Le modèle sera chargé depuis les fichiers locaux de ce profil de test.</p>
+    <p id="metrics"></p>
+    <ol id="results" aria-label="Classement temporaire des photos synthétiques"></ol>
+  </main>
+  <script type="module" src="./siglip2-poc.js"></script>
+</body>
+</html>

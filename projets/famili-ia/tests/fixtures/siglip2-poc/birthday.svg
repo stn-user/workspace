@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 384">
+  <defs><linearGradient id="wall" y2="1"><stop stop-color="#fff3d8"/><stop offset="1" stop-color="#f3c6d6"/></linearGradient></defs>
+  <rect width="512" height="384" fill="url(#wall)"/><path d="M37 67q34 52 69 0t69 0 69 0 69 0 69 0 69 0" fill="none" stroke="#9362a2" stroke-width="7"/>
+  <path d="M73 87q-32 40 0 79 32-39 0-79m151-28q-32 40 0 79 32-39 0-79m149-5q-32 40 0 79 32-39 0-79" fill="#e56d8e" stroke="#bf4e76" stroke-width="4"/>
+  <path d="M73 166v41m151-69v54m149-54v54" stroke="#8f6675" stroke-width="3"/>
+  <rect x="84" y="270" width="131" height="82" rx="6" fill="#5c9dcc"/><path d="M147 270v82m-63-45h131" stroke="#f8dc6c" stroke-width="12"/><path d="M147 270q-48-33-36-44t36 18q24-51 39-22t-39 48" fill="#ed6d8b"/>
+  <rect x="282" y="231" width="143" height="121" rx="6" fill="#e7a24e"/><path d="M353 231v121m-71-60h143" stroke="#f8dc6c" stroke-width="12"/><path d="M353 231q-44-35-32-47t32 22q24-49 39-20t-39 45" fill="#cf6c8c"/>
+  <path d="M31 221l8 17 18 2-14 12 4 18-16-9-16 9 4-18-14-12 18-2z" fill="#e4b33f"/>
+</svg>

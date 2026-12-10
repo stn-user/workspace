@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 384">
+  <defs><radialGradient id="bg"><stop stop-color="#fff4dd"/><stop offset="1" stop-color="#d9e3eb"/></radialGradient></defs>
+  <rect width="512" height="384" fill="url(#bg)"/><ellipse cx="256" cy="305" rx="178" ry="37" fill="#9cabb2"/>
+  <ellipse cx="256" cy="253" rx="158" ry="98" fill="#f6eee0"/><ellipse cx="256" cy="246" rx="130" ry="75" fill="#a85e35"/>
+  <ellipse cx="256" cy="233" rx="116" ry="59" fill="#e9a549"/>
+  <path d="M155 199l204 80m-229-34 154 61m-98-97 201 78m-179-86 132 88m-150-56 200 4m-187-47 116 96" stroke="#f5d28f" stroke-width="12"/>
+  <circle cx="204" cy="224" r="17" fill="#b63853"/><circle cx="261" cy="207" r="18" fill="#6c8b49"/><circle cx="311" cy="244" r="18" fill="#b63853"/><circle cx="231" cy="272" r="16" fill="#6c8b49"/>
+</svg>

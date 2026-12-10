@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8ff">
+    <title>Pilote SigLIP 2 — Famili-IA</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #12285c; background: #f5f8ff; }
+      body { max-width: 860px; margin: 0 auto; padding: 24px; }
+      h1 { font-size: 1.7rem; }
+      p, li { line-height: 1.5; }
+      button { padding: 12px 18px; border: 0; border-radius: 8px; color: white; background: #245be8; font: inherit; font-weight: 650; }
+      button:disabled { opacity: .6; }
+      #status { min-height: 1.5em; margin: 18px 0; }
+      #metrics { padding: 16px; border-radius: 8px; background: white; }
+      #results li { margin: 12px 0; }
+      .note { padding: 12px; border-left: 4px solid #245be8; background: #eaf1ff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pilote final de recherche visuelle SigLIP 2</h1>
+      <p class="note">Corpus synthétique local uniquement. Les vecteurs d’images sont enregistrés dans IndexedDB sur cet appareil. Aucun texte n’est généré, aucun score n’est une certitude et aucune donnée n’est envoyée à un service externe.</p>
+      <p>Le pilote mesure l’indexation persistée d’un vecteur par image, puis l’encodage de requêtes texte et leur classement. Le corpus contient uniquement les sept concepts autorisés et leurs variantes, avec les distracteurs du POC précédent.</p>
+      <button id="start" type="button">Lancer le pilote complet</button>
+      <p id="status" role="status" aria-live="polite">Prêt.</p>
+      <section id="metrics" aria-label="Mesures du pilote"></section>
+      <ol id="results" aria-label="Résultats de recherche visuelle"></ol>
+    </main>
+    <script type="module" src="/siglip2-pilot.js"></script>
+  </body>
+</html>

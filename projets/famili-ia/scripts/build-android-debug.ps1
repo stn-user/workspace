@@ -1,8 +1,13 @@
-param([switch]$CheckOnly, [switch]$SemanticTest, [switch]$VisionTest)
+param([switch]$CheckOnly, [switch]$SemanticTest, [switch]$VisionTest, [switch]$Siglip2Test, [switch]$Siglip2Pilot)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if ($SemanticTest -and $VisionTest) { throw 'Choose only one Android test profile.' }
+$selectedProfiles = @()
+if ($SemanticTest) { $selectedProfiles += 'semantic' }
+if ($VisionTest) { $selectedProfiles += 'vision' }
+if ($Siglip2Test) { $selectedProfiles += 'siglip2' }
+if ($Siglip2Pilot) { $selectedProfiles += 'siglip2-pilot' }
+if ($selectedProfiles.Count -gt 1) { throw 'Choose only one Android test profile.' }
 
 $project = Split-Path -Parent $PSScriptRoot
 $localTools = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'FamiliIA\toolchains'
@@ -62,10 +67,15 @@ if ($CheckOnly) { return }
 
 Push-Location $project
 try {
-    $buildScript = if ($VisionTest) { 'build:vision-test' } elseif ($SemanticTest) { 'build:semantic-test' } else { 'build' }
-    $gradleVariant = if ($VisionTest) { 'VisionTest' } elseif ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
-    $apkVariant = if ($VisionTest) { 'visionTest' } elseif ($SemanticTest) { 'semanticTest' } else { 'debug' }
-    $apkName = if ($VisionTest) { 'app-visionTest.apk' } elseif ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
+    $buildScript = if ($Siglip2Pilot) { 'build:siglip2-pilot' } elseif ($Siglip2Test) { 'build:siglip2-test' } elseif ($VisionTest) { 'build:vision-test' } elseif ($SemanticTest) { 'build:semantic-test' } else { 'build' }
+    $gradleVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'Siglip2Test' } elseif ($VisionTest) { 'VisionTest' } elseif ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
+    $apkVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'siglip2Test' } elseif ($VisionTest) { 'visionTest' } elseif ($SemanticTest) { 'semanticTest' } else { 'debug' }
+    $apkName = if ($Siglip2Test -or $Siglip2Pilot) { 'app-siglip2Test.apk' } elseif ($VisionTest) { 'app-visionTest.apk' } elseif ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
+    if ($Siglip2Test -or $Siglip2Pilot) {
+        $env:VITE_SIGLIP2_ANDROID_TEST = '1'
+    } else {
+        Remove-Item Env:VITE_SIGLIP2_ANDROID_TEST -ErrorAction SilentlyContinue
+    }
     & npm.cmd run $buildScript
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed; APK build stopped.' }
     # `cap sync` réécrit gradle-wrapper.properties (Gradle 9.7.1 avec l'empreinte de 8.14.3) ; `cap copy` ne copie que le web.
@@ -88,7 +98,7 @@ if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Gradle finished 
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 $badging = @(& (Join-Path $buildTools 'aapt.exe') dump badging $apk)
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read the packaged Android manifest.' }
-$expectedApplicationId = if ($VisionTest) { "$($config.appId).visiontest" } elseif ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
+$expectedApplicationId = if ($Siglip2Test -or $Siglip2Pilot) { "$($config.appId).siglip2test" } elseif ($VisionTest) { "$($config.appId).visiontest" } elseif ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
 $expectedPackage = "^package: name='$([regex]::Escape($expectedApplicationId))'"
 if (-not ($badging -match $expectedPackage)) { throw 'APK package does not match capacitor.config.json appId.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

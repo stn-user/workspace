@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 384">
+  <defs><linearGradient id="wall" y2="1"><stop stop-color="#dce8f1"/><stop offset="1" stop-color="#f8e7d6"/></linearGradient></defs>
+  <rect width="512" height="384" fill="url(#wall)"/><rect x="46" y="52" width="157" height="153" rx="8" fill="#aad8ee"/><path d="M125 52v153m-79-75h157" stroke="#fff" stroke-width="9"/>
+  <rect x="0" y="270" width="512" height="114" fill="#986e5a"/><rect x="33" y="245" width="447" height="63" rx="28" fill="#d19472"/><rect x="53" y="288" width="410" height="67" rx="22" fill="#be785d"/>
+  <ellipse cx="274" cy="245" rx="88" ry="87" fill="#777d82"/><path d="M208 187l-10-73 57 42m15 0 55-42-9 77" fill="#73797e" stroke="#545a5f" stroke-width="8"/>
+  <path d="M222 182l-5-38 34 24m29 0 34-24-5 41" fill="#cf8b89"/><ellipse cx="247" cy="224" rx="8" ry="10" fill="#d5c66e"/><ellipse cx="302" cy="224" rx="8" ry="10" fill="#d5c66e"/>
+  <path d="M265 247l10 8 10-8-10-8z" fill="#cf7779"/><path d="M275 256q-20 23-39 3m39-3q20 23 39 3" fill="none" stroke="#393739" stroke-width="5"/>
+  <path d="M218 251l-51-6m51 19-54 9m167-22 52-6m-52 19 54 9" stroke="#f1e7de" stroke-width="4"/>
+</svg>
