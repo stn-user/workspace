@@ -2,11 +2,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assignAlert,
+  alertSuppressionId,
   getAlertAssigneeId,
   hashLegacyRecord,
   reconcileDocumentAlerts,
   removeUnmodifiedLegacyRecords
 } from "../state.js";
+
+test("l'empreinte d'une suppression distingue document, date et preuve", async () => {
+  const alert = { source: "document", docId: "doc-1", dueDate: "2027-01-15", sourceExcerpt: "Fin : 15/01/2027" };
+  const id = await alertSuppressionId(alert);
+  assert.match(id, /^alert-suppression:[0-9a-f]{64}$/);
+  assert.equal(await alertSuppressionId({ ...alert, status: "resolved", assigneeId: "membre" }), id);
+  assert.equal(await alertSuppressionId({ ...alert, dueDate: "15/01/2027", sourceExcerpt: "  Fin : 15/01/2027  " }), id);
+  for (const change of [{ docId: "doc-2" }, { dueDate: "2027-01-16" }, { sourceExcerpt: "Autre preuve" }]) {
+    assert.notEqual(await alertSuppressionId({ ...alert, ...change }), id);
+  }
+  await assert.rejects(alertSuppressionId({ ...alert, docId: null }), /incomplète/);
+});
 
 test("le responsable d'une alerte est unique, le profil courant par défaut, et rien n'est stocké pour lui", () => {
   const members = ["u-camille", "u-alex"];

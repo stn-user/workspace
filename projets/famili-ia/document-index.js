@@ -248,7 +248,9 @@ export async function createDocumentIndexRecord(document, { previous = document?
     }
     const userConfirmedExpiry = document.expiryDateSource === "user" &&
       normalizeAlertDate(document.expiryDate) !== null;
-    const expiryEvidence = (userConfirmedExpiry ? document.expiryDateEvidence : null) ||
+    const expiryEvidence = (userConfirmedExpiry && document.expiryDateCorrectedManually
+      ? `Échéance corrigée manuellement : ${document.expiryDate}`
+      : userConfirmedExpiry ? document.expiryDateEvidence : null) ||
       parsed.expiryDateEvidence ||
       (typeof document.expiryDateEvidence === "string" &&
         extractedText.split(/\r?\n/).some(line => line.trim() === document.expiryDateEvidence.trim())

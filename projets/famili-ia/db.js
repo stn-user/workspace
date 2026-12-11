@@ -102,6 +102,41 @@ export const remove = async (storeName, id) => {
   });
 };
 
+export async function removeAlertWithSuppression(alert, suppression) {
+  const db = await initDB();
+  try {
+    const stored = await new Promise((resolve, reject) => {
+      const request = db.transaction('alerts', 'readonly').objectStore('alerts').get(alert.id);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const decoded = stored?.iv && stored?.data ? await decryptData(stored) : stored;
+    if (JSON.stringify(decoded) !== JSON.stringify(alert)) {
+      throw new Error("Le rappel a changé ; actualisez avant de le supprimer.");
+    }
+    const encoded = suppression ? { ...await encryptData(suppression), id: suppression.id } : null;
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(['alerts', 'source_sync'], 'readwrite');
+      let failure;
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(failure || transaction.error || new Error("Suppression annulée."));
+      const alerts = transaction.objectStore('alerts');
+      const request = alerts.get(alert.id);
+      request.onsuccess = () => {
+        if (JSON.stringify(request.result) !== JSON.stringify(stored)) {
+          failure = new Error("Le rappel a changé pendant la suppression ; réessayez.");
+          transaction.abort();
+          return;
+        }
+        if (encoded) transaction.objectStore('source_sync').put(encoded);
+        alerts.delete(alert.id);
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function putConfirmedDocumentAlert(document, alert, expectedDocument, expectedAlert) {
   const db = await initDB();
   try {

@@ -19,7 +19,7 @@ import { parseDocument } from "./document-parser.js";
 import { clearFamilyState, loadFamilyState } from "./family-storage.js";
 import {
   initState, getCurrentUser, getFamilyMembers, getEquipmentByCategory, getEquipmentDetail, getAlerts,
-  getDocuments, addDocument, confirmDocumentAlert, confirmDocumentDeadline, deleteDocument, calculateAlertType, updateAlert,
+  getDocuments, addDocument, confirmDocumentAlert, confirmDocumentDeadline, correctDocumentAlert, deleteDocument, deleteAlert, calculateAlertType, updateAlert,
   updateAlertNotificationPreferences, getAlertAssigneeId, setAlertAssignee, updateUserProfile, updateDisplayName, getNameInitial, getFullState,
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
@@ -4306,6 +4306,7 @@ function initEquipmentDetailView(eqId) {
             <p>Échéance enregistrée : ${date ? escapeHtml(new Date(date + 'T12:00:00').toLocaleDateString('fr-FR')) : 'date à vérifier'}</p>
             <p>Document associé : ${escapeHtml(doc?.name || 'copie indisponible')}</p>
             ${alert.sourceExcerpt ? `<blockquote>${escapeHtml(alert.sourceExcerpt)}</blockquote>` : '<p class="household-note">Extrait de preuve non renseigné.</p>'}
+            ${alert.dateCorrectedManually ? '<p class="household-note">Date corrigée manuellement ; l’extrait d’origine ne confirme pas nécessairement cette date.</p>' : ''}
             ${alert.source !== 'document' ? '<p class="household-note">Source du rappel non vérifiée.</p>' : ''}
             ${alert.sourceReview ? '<p class="household-note"><strong>Source à vérifier.</strong> La date enregistrée doit être réexaminée dans Alertes.</p>' : ''}
             ${filter === 'reportées' ? '<p class="household-note">Rappel reporté : consultez le report dans Alertes.</p>' : ''}
@@ -4492,7 +4493,8 @@ function alertsForExport(singleAlertId = null) {
   const currentUserId = getCurrentUser().id;
   return exportableAlerts(getAlerts().filter(alert => singleAlertId
     ? alert.id === singleAlertId
-    : alertMemberFilter === "all" || getAlertAssigneeId(alert, memberIds, currentUserId) === alertMemberFilter));
+    : alertMemberFilter === "all" || getAlertAssigneeId(alert, memberIds, currentUserId) === alertMemberFilter)
+    .map(alert => ({ ...alert, type: calculateAlertType(alert.dueDate, alert.type, alert.documentType) })));
 }
 
 function reportAlertExport(message) {
@@ -4734,8 +4736,12 @@ function renderAlerts(filter, restoreFocus = false) {
         : `${showsResume ? 'Reprise' : 'Échéance'} ${daysUntil === 0 ? 'aujourd’hui' : `dans ${daysUntil} jour${daysUntil > 1 ? 's' : ''}`}`;
     const resumeDate = normalizeAlertDate(alert.snoozedUntil);
     const alertSource = alert.sourceId ? sourceName(alert.sourceId) : "Document";
-    const sourceExcerpt = alert.sourceExcerpt
-      ? `<div class="proof"><small>Extrait correspondant</small><q>« ${escapeHtml(alert.sourceExcerpt)} »</q></div>`
+    const sourceExcerpt = alert.dateCorrectedManually &&
+      (alert.sourceExcerpt === "Échéance confirmée manuellement." ||
+        alert.sourceExcerpt?.startsWith("Échéance corrigée manuellement :"))
+      ? '<p class="alert-provenance">Aucun extrait de preuve d’origine disponible.</p>'
+      : alert.sourceExcerpt
+      ? `<div class="proof"><small>${alert.dateCorrectedManually ? "Preuve d'origine (date corrigée ci-dessous)" : "Extrait correspondant"}</small><q>« ${escapeHtml(alert.sourceExcerpt)} »</q></div>`
       : alert.source === 'document' ? '<p class="alert-provenance">Extrait de l\'échéance non renseigné.</p>' : "";
     const snoozeNotice = isSnoozed
       ? `<p class="alert-snooze-note">${resumeDate ? `Reportée jusqu'au ${escapeHtml(new Date(`${resumeDate}T00:00:00`).toLocaleDateString("fr-FR"))}.` : 'Date de reprise à vérifier.'}</p>`
@@ -4796,6 +4802,7 @@ function renderAlerts(filter, restoreFocus = false) {
           ${snoozeNotice}
           ${sourceExcerpt || alert.source === "document" ? '<h4 class="alert-source-title">Document source</h4>' : ''}
           ${sourceExcerpt}
+          ${alert.dateCorrectedManually ? '<p class="household-note">Date d’échéance corrigée manuellement par vous ; l’extrait d’origine ne confirme pas nécessairement cette date.</p>' : ''}
           ${alert.source === "document" ? `<p class="note">${auroreIcon('shield').outerHTML}Copie locale · accès à l'original non garanti.</p>` : ''}
           ${sourceDocument?.expiryDateEstimated ? '<p class="household-note">Date estimée à partir de la date d’achat et de la durée de garantie, puis confirmée par vous.</p>' : ''}
           ${reviewMessage ? `<p class="alert-source-review"><strong>Source à vérifier.</strong> ${escapeHtml(reviewMessage)} Notifications suspendues pour cette alerte jusqu'à confirmation.</p>` : ''}
@@ -4809,8 +4816,9 @@ function renderAlerts(filter, restoreFocus = false) {
             <button class="ui-button ui-button--secondary alert-status-action" type="button" data-toggle-alert-read aria-pressed="false">Marquer comme lue</button>
           </div>
           ${correctionForm}
-          ${alert.source === "document" && exportableAlerts([alert]).length ? '<button class="ui-button ui-button--secondary" type="button" data-alert-export>Exporter ce rappel (.ics)</button>' : ''}
+          ${alert.source === "document" && exportableAlerts([alert]).length ? '<p class="household-note">L’envoi est ponctuel, non synchronisé et non révocable.</p><button class="ui-button ui-button--secondary" type="button" data-alert-export>Exporter ce rappel (.ics)</button>' : ''}
           ${alert.source === "document" ? `<button class="ui-button ui-button--secondary" type="button" data-open-view="recherche">Réexaminer les preuves dans Recherche</button>` : ''}
+          <button class="ui-button ui-button--danger" type="button" data-delete-alert>Supprimer le rappel</button>
         </details>
         </div>
       </article>
@@ -4876,6 +4884,30 @@ function renderAlerts(filter, restoreFocus = false) {
     });
   });
 
+  alertList.querySelectorAll("[data-delete-alert]").forEach(button => {
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      const id = button.closest("[data-alert-card]")?.dataset.alertId;
+      const confirmed = await askConfirmation({
+        eyebrow: "SUPPRESSION LOCALE",
+        title: "Supprimer le rappel ?",
+        paragraphs: ["Ce rappel sera supprimé de cet appareil. Une nouvelle date ou preuve pourra créer un nouveau rappel."],
+        notes: ["Le document source et sa preuve restent inchangés. Un export déjà envoyé ne peut pas être retiré."],
+        confirmLabel: "Supprimer le rappel",
+        destructive: true
+      });
+      if (!confirmed) return;
+      try {
+        await deleteAlert(id);
+        renderAlerts(filter, true);
+        showDemoNotice("Rappel supprimé sur cet appareil.");
+      } catch (error) {
+        console.error("Impossible de supprimer le rappel.", error);
+        showDemoNotice("Le rappel n'a pas pu être supprimé.");
+      }
+    });
+  });
+
   alertList.querySelectorAll("[data-alert-assignee]").forEach(select => {
     select.addEventListener("change", async event => {
       event.stopPropagation();
@@ -4930,16 +4962,7 @@ function renderAlerts(filter, restoreFocus = false) {
       }
 
       try {
-        const correctedDate = new Date(`${dueDate}T00:00:00`).toLocaleDateString("fr-FR");
-        await addDocument({
-          ...document,
-          alertType: alert.documentType || document.alertType || document.type,
-          expiryDate: dueDate,
-          expiryDateEvidence: `Échéance corrigée manuellement : ${correctedDate}`,
-          expiryDateSource: "user",
-          expiryDateEstimated: false
-        });
-        await confirmDocumentAlert(document.id);
+        await correctDocumentAlert(alert.id, dueDate);
         renderAlerts(filter, true);
       } catch (error) {
         console.error("Impossible d'enregistrer la correction de date.", error);

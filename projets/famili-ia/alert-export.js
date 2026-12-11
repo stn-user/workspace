@@ -23,8 +23,8 @@ function categoryLabel(alert) {
   return CATEGORY_LABELS[alert.documentType] || "Échéance";
 }
 
-function escapeIcsText(value) {
-  return String(value).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+export function escapeIcsText(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 }
 
 // RFC 5545 : lignes de 75 octets au plus, suite précédée d'un espace, sans couper un caractère UTF-8.
@@ -50,7 +50,10 @@ function foldIcsLine(line) {
 
 function icsDate(isoDate, dayOffset = 0) {
   const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day + dayOffset));
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day + dayOffset);
+  if (date.getUTCFullYear() > 9999) throw new RangeError("La fin de cet événement dépasse l'année 9999.");
   return `${String(date.getUTCFullYear()).padStart(4, "0")}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
@@ -58,7 +61,7 @@ function icsTimestamp(now) {
   return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
-// Identifiant stable (un nouvel import met à jour l'événement au lieu de le dupliquer) sans exposer l'identifiant local.
+// Identifiant stable sans exposer l'identifiant local ; le comportement au réimport dépend de l'agenda.
 async function eventUid(alert) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`famili-ia-alert:${alert.id}`));
   const hex = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");

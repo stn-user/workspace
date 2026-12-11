@@ -2,8 +2,8 @@
  * state.js - Gestion de l'état global de l'application Famili-IA avec IndexedDB
  */
 
-import { get, getAll, put, putConfirmedDocumentAlert, initDB, remove, purgeDatabase } from './db.js';
-import { generateAlertForDoc, getAlertLevelForDate, normalizeAlertNotificationPreferences, refreshAlerts } from './alert-engine.js';
+import { get, getAll, put, putConfirmedDocumentAlert, removeAlertWithSuppression, initDB, remove, purgeDatabase } from './db.js';
+import { generateAlertForDoc, getAlertLevelForDate, normalizeAlertDate, normalizeAlertNotificationPreferences, refreshAlerts } from './alert-engine.js';
 import { createPhotoMetadata, mergePhotoMetadata, normalizePhotoDocument } from './photo-metadata.js';
 import { reconcilePhotoFactSet, removePhotoFactsAndDependents } from './photo-facts.js';
 import { normalizeOptionalBirthDate } from './family-members.js';
@@ -18,6 +18,17 @@ import {
   assertDocumentAlertSource, documentAlertConfirmationSnapshot, prepareDocumentAlertAction
 } from './document-alert-action.js';
 import { removePhotoEmbedding } from './visual-embeddings.js';
+
+export async function alertSuppressionId(alert) {
+  const dueDate = normalizeAlertDate(alert.dueDate);
+  if (alert.source !== "document" || !alert.docId || !dueDate) {
+    throw new Error("L'identité de cette échéance est incomplète.");
+  }
+  const excerpt = typeof alert.sourceExcerpt === "string" ? alert.sourceExcerpt.trim() : "";
+  const input = JSON.stringify([alert.docId, dueDate, excerpt || "Échéance confirmée manuellement."]);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return `alert-suppression:${[...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export function reconcileDocumentAlerts(existingAlerts, generatedAlerts, documents = null) {
   const generatedById = new Map(generatedAlerts.map(alert => [alert.id, alert]));
@@ -67,10 +78,14 @@ async function synchronizeDocumentAlerts(documents) {
       ? { ...document, expiryDate: null }
       : document);
   }
-  const generated = refreshAlerts(verifiedDocuments).map(alert => ({
+  const candidates = refreshAlerts(verifiedDocuments).map(alert => ({
     ...alert,
     sourceId: getInventorySource(verifiedDocuments.find(document => document.id === alert.docId))
   }));
+  const generated = [];
+  for (const alert of candidates) {
+    if (!await get('source_sync', await alertSuppressionId(alert))) generated.push(alert);
+  }
   const { alerts: synchronizedAlerts } = reconcileDocumentAlerts(
     state.alerts,
     generated,
@@ -653,6 +668,40 @@ export async function confirmDocumentAlert(documentId) {
   return confirmed;
 }
 
+export function correctDocumentAlert(alertId, dueDate) {
+  return serializePhotoMutation(async () => {
+    const previous = state.alerts.find(entry => entry.id === alertId);
+    const copies = state.documents.filter(document => document.id === previous?.docId);
+    if (!previous || previous.source !== "document" || copies.length !== 1) {
+      throw new Error("Le rappel ou sa copie source est absent ou ambigu.");
+    }
+    if (normalizeAlertDate(dueDate) !== dueDate) throw new Error("La date d'échéance est invalide.");
+    const current = copies[0];
+    const content = await restoreContentSegments(current);
+    if (content.status === "invalid") throw new Error("La preuve de la copie n'est plus vérifiable.");
+    const document = { ...current, alertType: previous.documentType || current.alertType || current.type,
+      expiryDate: dueDate, expiryDateSource: "user", expiryDateCorrectedManually: true,
+      expiryDateEstimated: false };
+    document.indexRecord = await createDocumentIndexRecord(document);
+    const generated = generateAlertForDoc(document, new Date(), { includeUpcoming: true });
+    if (!generated) throw new Error("Cette date ne peut pas produire de rappel.");
+    const changedDate = previous.dueDate !== dueDate;
+    const alert = { ...previous, ...generated, sourceId: getInventorySource(document),
+      sourceAccountRef: getInventoryAccountRef(document), sourceReview: null,
+      status: previous.status || "active", snoozedUntil: previous.snoozedUntil,
+      notificationSentFor: changedDate ? undefined : previous.notificationSentFor,
+      notificationSentAt: changedDate ? undefined : previous.notificationSentAt };
+    if (state.documents.find(entry => entry.id === current.id) !== current ||
+        state.alerts.find(entry => entry.id === alertId) !== previous) {
+      throw new Error("La copie ou le rappel a changé ; aucune correction enregistrée.");
+    }
+    await putConfirmedDocumentAlert(document, alert, current, previous);
+    state.documents[state.documents.indexOf(current)] = document;
+    state.alerts[state.alerts.indexOf(previous)] = alert;
+    return alert;
+  });
+}
+
 export function confirmDocumentDeadline(proposal) {
   return serializePhotoMutation(async () => {
     const copies = state.documents.filter(document => document.id === proposal.itemId);
@@ -696,7 +745,7 @@ export function confirmDocumentDeadline(proposal) {
     }
     const document = { ...current, alertType: proposal.documentType,
       expiryDate: proposal.dueDate, expiryDateEvidence: proposal.proof.excerpt,
-      expiryDateSource: "user", expiryDateEstimated: Boolean(proposal.estimated),
+      expiryDateSource: "user", expiryDateCorrectedManually: false, expiryDateEstimated: Boolean(proposal.estimated),
       alertSourceId: proposal.sourceId };
     document.indexRecord = await createDocumentIndexRecord(document);
     const generated = generateAlertForDoc(document, now);
@@ -726,6 +775,17 @@ export async function updateAlert(alert) {
     state.alerts[index] = alert;
   }
   return state.alerts;
+}
+
+export function deleteAlert(alertId) {
+  return serializePhotoMutation(async () => {
+    const alert = state.alerts.find(entry => entry.id === alertId);
+    if (!alert) throw new Error("Ce rappel n'existe plus.");
+    const suppression = alert.source === "document" && alert.docId && normalizeAlertDate(alert.dueDate)
+      ? { id: await alertSuppressionId(alert) } : null;
+    await removeAlertWithSuppression(alert, suppression);
+    state.alerts = state.alerts.filter(entry => entry.id !== alertId);
+  });
 }
 
 // Responsable d'une alerte : un seul membre, le profil courant par défaut (rien n'est stocké dans ce cas).

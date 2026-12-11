@@ -140,6 +140,7 @@ export function generateAlertForDoc(doc, now = new Date(), { includeUpcoming = f
     documentType: String(documentType).toLocaleLowerCase("fr"),
     source: "document",
     sourceExcerpt: evidence || "Échéance confirmée manuellement.",
+    dateCorrectedManually: doc.expiryDateCorrectedManually === true,
     confidence: isUserConfirmed ? "confirmed" : "high",
     sourceContentHash: doc.contentProvenance?.hash || null,
     sourceAccountFingerprint: doc.oneDriveAccountFingerprint || null,

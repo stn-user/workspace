@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
-import { buildAlertsIcs, buildAlertsSummary, exportableAlerts } from "../alert-export.js";
+import ICAL from "ical.js";
+import { buildAlertsIcs, buildAlertsSummary, escapeIcsText, exportableAlerts } from "../alert-export.js";
 
 const sensitive = "Chaudière Viessmann facture-4521.pdf";
 const alerts = [
@@ -78,4 +80,58 @@ test("le résumé texte ne contient que catégorie, date et niveau", () => {
   assert.match(summary, /• 31 décembre 2026 — Garantie \(à anticiper\)/);
   for (const forbidden of ["Viessmann", "4521", "1 234", "998877", "Camille"]) assert.ok(!summary.includes(forbidden));
   assert.match(buildAlertsSummary([], now), /Aucun rappel en cours\./);
+});
+
+test("un parseur iCalendar indépendant lit les événements, dates et alarmes sans conversion horaire", async () => {
+  const ics = await buildAlertsIcs(alerts, now);
+  const calendar = new ICAL.Component(ICAL.parse(ics));
+  assert.equal(calendar.name, "vcalendar");
+  assert.equal(calendar.getFirstPropertyValue("version"), "2.0");
+  assert.ok(calendar.getFirstPropertyValue("prodid"));
+  const events = calendar.getAllSubcomponents("vevent");
+  assert.equal(events.length, 2);
+  const expected = [["2026-12-20", "2026-12-21"], ["2026-12-31", "2027-01-01"]];
+  for (const [index, event] of events.entries()) {
+    const start = event.getFirstPropertyValue("dtstart");
+    const end = event.getFirstPropertyValue("dtend");
+    assert.equal(start.isDate, true);
+    assert.equal(end.isDate, true);
+    assert.equal(start.toString(), expected[index][0]);
+    assert.equal(end.toString(), expected[index][1]);
+    assert.equal(event.getFirstPropertyValue("dtstamp").toString(), "2026-11-29T10:00:00Z");
+    assert.ok(event.getFirstPropertyValue("uid"));
+    const alarm = event.getFirstSubcomponent("valarm");
+    assert.equal(alarm.getFirstPropertyValue("action"), "DISPLAY");
+    assert.equal(alarm.getFirstPropertyValue("trigger").toString(), "-P3D");
+  }
+  const again = new ICAL.Component(ICAL.parse(await buildAlertsIcs(alerts, new Date("2026-12-01T10:00:00Z"))));
+  assert.deepEqual(events.map(event => event.getFirstPropertyValue("uid")),
+    again.getAllSubcomponents("vevent").map(event => event.getFirstPropertyValue("uid")));
+});
+
+test("échappe les caractères TEXT réservés et garde la date calendaire pour les années anciennes", async () => {
+  const text = "virgule, point-virgule; barre\\ ligne\r\nsuite";
+  const encoded = escapeIcsText(text);
+  assert.equal(encoded, "virgule\\, point-virgule\\; barre\\\\ ligne\\nsuite");
+  const parsed = new ICAL.Component(ICAL.parse(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//FR\r\nBEGIN:VEVENT\r\nUID:test\r\nDTSTAMP:20261129T100000Z\r\nDESCRIPTION:${encoded}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`));
+  assert.equal(parsed.getFirstSubcomponent("vevent").getFirstPropertyValue("description"), "virgule, point-virgule; barre\\ ligne\nsuite");
+  const ancient = await buildAlertsIcs([{ ...alerts[0], dueDate: "0099-12-31" }], now);
+  assert.match(ancient, /DTSTART;VALUE=DATE:00991231\r\nDTEND;VALUE=DATE:01000101/);
+  await assert.rejects(buildAlertsIcs([{ ...alerts[0], dueDate: "9999-12-31" }], now), /9999/);
+});
+
+test("les journées entières gardent leur date dans plusieurs fuseaux et au changement d'heure", () => {
+  const moduleUrl = new URL("../alert-export.js", import.meta.url).href;
+  const script = `import { buildAlertsIcs } from ${JSON.stringify(moduleUrl)};
+    process.stdout.write(await buildAlertsIcs([
+      { id: "dst", source: "document", documentType: "garantie", dueDate: "2027-03-28" }
+    ], new Date("2026-11-29T10:00:00Z")));`;
+  for (const TZ of ["Pacific/Kiritimati", "America/Los_Angeles", "Europe/Paris"]) {
+    const ics = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+      encoding: "utf8", env: { ...process.env, TZ }
+    });
+    const event = new ICAL.Component(ICAL.parse(ics)).getFirstSubcomponent("vevent");
+    assert.equal(event.getFirstPropertyValue("dtstart").toString(), "2027-03-28", TZ);
+    assert.equal(event.getFirstPropertyValue("dtend").toString(), "2027-03-29", TZ);
+  }
 });

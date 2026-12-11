@@ -10,7 +10,7 @@ export function documentAlertSourceSnapshot(document) {
 
 export function documentAlertConfirmationSnapshot(document) {
   return JSON.stringify([document.alertType, document.expiryDate,
-    document.expiryDateEvidence, document.expiryDateSource]);
+    document.expiryDateEvidence, document.expiryDateSource, document.expiryDateCorrectedManually]);
 }
 
 export function matchesDocumentAlertIdentity(document, proposal) {

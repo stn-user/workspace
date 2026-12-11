@@ -59,6 +59,16 @@ test("only creates source-backed alerts for supported dates and document types",
   );
 });
 
+test("une date corrigée conserve l'extrait d'origine distinct de la correction", () => {
+  const alert = generateAlertForDoc(documentCase("garantie", "2027-01-16", {
+    expiryDateEvidence: "Fin d'origine : 2027-01-10",
+    expiryDateSource: "user", expiryDateCorrectedManually: true
+  }), today);
+  assert.equal(alert.sourceExcerpt, "Fin d'origine : 2027-01-10");
+  assert.equal(alert.dueDate, "2027-01-16");
+  assert.equal(alert.dateCorrectedManually, true);
+});
+
 test("document parsing only promotes explicitly labeled due dates to alert candidates", () => {
   const parsed = parseDocument(
     "CERTIFICAT DE GARANTIE\nDate de début : 4 mai 2023\nDurée de garantie : 5 ans\nFin de garantie : 4 mai 2028",

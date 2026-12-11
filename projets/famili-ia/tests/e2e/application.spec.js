@@ -557,6 +557,109 @@ test("chaque rappel a un responsable unique, filtrable par membre, conservé au 
   await expect(page.locator("[data-alert-card]")).toHaveCount(1);
 });
 
+test("parcours local : report, correction avec preuve, suppression et nouvelle échéance", async ({ page }) => {
+  await useIsolatedProfile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dateAfter = days => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
+  const originalDate = dateAfter(14);
+  const correctedDate = dateAfter(18);
+  const proof = `Fin de garantie : ${originalDate}`;
+  await importFictionalFile(page, {
+    name: "garantie-parcours-fictif.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`CERTIFICAT DE GARANTIE\n${proof}\nDocument fictif.`)
+  });
+  await page.evaluate(async () => {
+    await (await import("/state.js")).addFamilyMember({ id: "membre-fictif", name: "Camille", role: "Member", access: "limited" });
+  });
+  await page.goto("/#/alertes");
+  const card = page.locator("[data-alert-card]");
+  await expect(card).toHaveCount(1);
+  await card.getByText("Gérer cette alerte").click();
+  await card.locator("[data-alert-assignee]").selectOption("membre-fictif");
+  await page.locator("#alert-member-filter").selectOption("membre-fictif");
+  await expect(card).toContainText("Pour : Camille");
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Ignorer" }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Autres filtres" }).click();
+  await page.locator('.alert-filter-tab[data-filter="historique"]').click();
+  await expect(card).toContainText("Ignorée");
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Réactiver", exact: true }).click();
+  await page.getByRole("button", { name: /^À venir/ }).click();
+  await expect(card).toHaveCount(1);
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Reporter 1 jour" }).click();
+  await expect(card).toContainText("Reportée");
+  let storedAlert = await page.evaluate(async () => (await import("/state.js")).getAlerts()[0]);
+  expect(storedAlert.snoozedUntil).toBe(dateAfter(1));
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(card).toContainText("Pour : Camille");
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Réactiver maintenant" }).click();
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Reporter 7 jours" }).click();
+  storedAlert = await page.evaluate(async () => (await import("/state.js")).getAlerts()[0]);
+  expect(storedAlert.snoozedUntil).toBe(dateAfter(7));
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Réactiver maintenant" }).click();
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByText("Corriger la date").click();
+  await card.locator('input[name="dueDate"]').fill(correctedDate);
+  await card.getByRole("button", { name: "Enregistrer la date" }).click();
+  await expect(card).toContainText("Date d’échéance corrigée manuellement");
+  await expect(card).toContainText(proof);
+  await expect(card.getByRole("button", { name: /Voir la copie/ })).toBeVisible();
+  await card.getByRole("button", { name: /Voir la copie/ }).click();
+  await expect(page.locator("#source-dialog")).toBeVisible();
+  await expect(page.locator("#source-dialog")).toContainText("garantie-parcours-fictif.txt");
+  await page.locator("#close-dialog").click();
+  const documentBefore = await page.evaluate(async () => (await import("/state.js")).getDocuments()[0]);
+  expect(documentBefore.expiryDateEvidence).toBe(proof);
+  expect(documentBefore.expiryDate).toBe(correctedDate);
+  expect((await page.evaluate(async () => (await import("/state.js")).getAlerts()[0])).assigneeId).toBe("membre-fictif");
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(card).toContainText("Date d’échéance corrigée manuellement");
+  await expect(card).toContainText(proof);
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Supprimer le rappel" }).click();
+  await page.getByRole("dialog", { name: "Supprimer le rappel ?" }).getByRole("button", { name: "Annuler" }).click();
+  await expect(card).toHaveCount(1);
+  await card.getByRole("button", { name: "Supprimer le rappel" }).click();
+  await page.getByRole("dialog", { name: "Supprimer le rappel ?" }).getByRole("button", { name: "Supprimer le rappel" }).click();
+  await expect(card).toHaveCount(0);
+  expect(await page.evaluate(async () => (await import("/state.js")).getDocuments()[0])).toEqual(documentBefore);
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(card).toHaveCount(0);
+  await page.evaluate(async newDate => {
+    const state = await import("/state.js");
+    await state.addDocument({ ...state.getDocuments()[0], expiryDate: newDate });
+  }, dateAfter(19));
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(card).toHaveCount(1);
+  await card.getByText("Gérer cette alerte").click();
+  await card.getByRole("button", { name: "Supprimer le rappel" }).click();
+  await page.getByRole("dialog", { name: "Supprimer le rappel ?" }).getByRole("button", { name: "Supprimer le rappel" }).click();
+  await expect(card).toHaveCount(0);
+  await page.evaluate(async () => {
+    const state = await import("/state.js");
+    await state.addDocument({ ...state.getDocuments()[0], expiryDateEvidence: "Nouvelle preuve fictive" });
+  });
+  await page.reload();
+  await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Nouvelle preuve fictive");
+});
+
 test("Envoyer mes rappels produit un agenda .ics et un résumé sans aucun détail de document", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }));
@@ -568,7 +671,7 @@ test("Envoyer mes rappels produit un agenda .ics et un résumé sans aucun déta
     const { put } = await import("/db.js");
     await put("alerts", {
       id: "alert-doc-prive", docId: "doc-prive", source: "document", sourceId: "local", documentType: "garantie",
-      title: "Garantie : Chaudière Viessmann facture-4521.pdf", detail: "Échéance à prévoir.", type: "amber", dueDate, status: "active",
+      title: "Garantie : Chaudière Viessmann facture-4521.pdf", detail: "Échéance à prévoir.", type: "red", dueDate, status: "active",
       sourceExcerpt: "Contrat n° 998877, montant 1 234,56 euros", confidence: "high"
     });
   }, dueIso);
