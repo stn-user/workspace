@@ -274,6 +274,23 @@
               <button id="moments-life-next-page" class="ui-button ui-button--secondary" type="button" hidden>Photos suivantes</button>
             </nav>
           </section>
+          <section class="ui-card visual-search-panel" id="visual-search-panel" aria-labelledby="visual-search-title" hidden>
+            <h2 id="visual-search-title">Recherche visuelle locale (SigLIP 2)</h2>
+            <p class="visual-search-explanation">Les correspondances visuelles sont des indices de classement seulement. Elles ne constituent ni une preuve ni une annotation ; les résultats par métadonnées et annotations restent distincts et prioritaires. Seules les vignettes déjà présentes dans le cache local sont utilisées.</p>
+            <p id="visual-search-status" role="status" aria-live="polite" aria-atomic="true">La recherche visuelle est désactivée. La recherche par métadonnées et annotations reste disponible.</p>
+            <div class="visual-search-progress-wrap">
+              <progress id="visual-search-progress" max="100" hidden aria-label="Progression de la recherche visuelle"></progress>
+              <p id="visual-search-progress-label" role="status" aria-live="polite"></p>
+            </div>
+            <div class="visual-search-actions" role="group" aria-label="Contrôles de recherche visuelle">
+              <button class="ui-button ui-button--secondary" type="button" id="visual-search-qualify">Vérifier la compatibilité</button>
+              <button class="ui-button ui-button--primary" type="button" id="visual-search-download" hidden>Charger / télécharger SigLIP 2 (environ 532 Mo)</button>
+              <button class="ui-button ui-button--secondary" type="button" id="visual-search-cancel" hidden>Annuler</button>
+              <button class="ui-button ui-button--secondary" type="button" id="visual-search-disable" hidden>Désactiver</button>
+              <button class="ui-button ui-button--danger" type="button" id="visual-search-delete-model" hidden>Supprimer les poids SigLIP 2</button>
+            </div>
+            <ol id="visual-search-ranked-results" class="visual-search-ranked-results" aria-label="Suggestions classées par correspondance visuelle" hidden></ol>
+          </section>
           <section class="ui-card semantic-search-panel" id="semantic-search-panel" aria-labelledby="semantic-search-title" hidden>
             <h2 id="semantic-search-title">Pistes sémantiques à vérifier</h2>
             <p class="semantic-search-explanation">Seuil exploratoire provisoire : score brut ≥ <strong id="semantic-search-threshold">0,30</strong>, observé uniquement sur le corpus synthétique de test. Ce score ne constitue pas une preuve ni une qualification générale ; vérifiez chaque segment dans sa copie.</p>
@@ -282,11 +299,10 @@
           </section>
         </section>
 
-        <div class="aurore-kit"><p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Copies sur cet appareil. Accès aux originaux non vérifié. Photos : métadonnées et annotations explicites, sans reconnaissance visuelle.</p>
+        <div class="aurore-kit"><p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Copies sur cet appareil. Accès aux originaux non vérifié. Les résultats visuels optionnels sont des indices de classement, sans génération ni annotation automatique.</p>
         <button type="button" class="assistant" data-open-view="assistant"><span class="sp"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><b>Assistant documentaire</b><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></div>
         </div></div>
       </section>
-
       <section class="view aurore-kit" id="view-maison" data-view="maison" aria-labelledby="house-title" hidden>
         <header>
           <p class="eyebrow mono">Espace local</p>

@@ -38,6 +38,7 @@ import { getAlertsToNotify, getDaysUntilDate, normalizeAlertDate, normalizeAlert
 import { BackgroundSyncWorker } from "./background-sync.js";
 import { IndexSession, INDEX_SOURCES } from "./index-session.js";
 import { SEMANTIC_SEARCH_MIN_SCORE } from "./semantic-search.js";
+import { initVisualSearch } from "./visual-search.js";
 import {
   addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
@@ -95,6 +96,7 @@ let localImportStopRequested = false;
 let suspendPhotoThumbnailRendering = () => {};
 let resumePhotoThumbnailRendering = () => {};
 let renderUnifiedPhotoResults = () => {};
+let visualSearchController = null;
 let replayOnboarding = false;
 let onboarding;
 let demoReturnContext = null;
@@ -224,6 +226,18 @@ setTimeout(dismissAppSplash, 10000);
     initPhotoAnnotationsDialog();
     initPhotoDetailsDialog();
     renderUnifiedPhotoResults = initUnifiedPhotoResults();
+    visualSearchController = initVisualSearch({
+      getPhotos: () => mergeInventoryDocuments(uploadedDocuments, getDocuments()).filter(isPhotoDocument),
+      getRevision: () => experimentalIndex.getRevision(),
+      renderResults: renderVisualSearchSuggestions,
+      confirmDelete: () => askConfirmation({
+        eyebrow: "SUPPRESSION LOCALE",
+        title: "Supprimer le modèle SigLIP 2 ?",
+        paragraphs: ["Les poids du modèle (environ 532 Mo) seront supprimés du cache local. Les photos originales et leurs vignettes ne seront pas supprimées."],
+        confirmLabel: "Supprimer les poids",
+        destructive: true
+      })
+    });
     console.log('[DEBUG] Async init - dialogs initialized');
 
     // Initialiser l'onboarding wizard si ce n'est pas déjà fait
@@ -1103,9 +1117,57 @@ function queueSemanticSearch(request) {
   void drainSemanticSearchQueue();
 }
 
+function renderVisualSearchSuggestions(items) {
+  const results = document.querySelector("#visual-search-ranked-results");
+  if (!results) return;
+  results.replaceChildren();
+  for (const [index, item] of items.entries()) {
+    const row = document.createElement("li");
+    row.className = "visual-search-result";
+    const photo = item.photo;
+    const thumbnail = getPhotoThumbnailDataUrl(photo.photoThumbnail);
+    if (thumbnail) {
+      const image = document.createElement("img");
+      image.src = thumbnail;
+      image.alt = `Aperçu de ${photo.name || photo.originalName || "la photo"}`;
+      image.loading = "lazy";
+      image.decoding = "async";
+      row.append(image);
+    }
+    const title = document.createElement("strong");
+    title.textContent = `${index + 1}. ${photo.name || photo.originalName || "Photo sans nom"}`;
+    row.append(title);
+    const score = document.createElement("span");
+    score.className = "visual-search-result-score";
+    score.textContent = `Indice de similarité : ${item.similarity.toFixed(3)} — classement indicatif, non probant.`;
+    row.append(score);
+    const details = document.createElement("button");
+    details.type = "button";
+    details.className = "ui-button ui-button--secondary";
+    details.textContent = "Détail";
+    details.setAttribute("aria-label", `Voir le détail de ${photo.name || photo.originalName || "la photo"}`);
+    details.addEventListener("click", () => openPhotoDetailsDialog(photo));
+    row.append(details);
+    results.append(row);
+  }
+  results.hidden = items.length === 0;
+}
+
+function clearVisualSearchSuggestions() {
+  const panel = document.querySelector("#visual-search-panel");
+  const results = document.querySelector("#visual-search-ranked-results");
+  if (panel) panel.hidden = !experimentalQuery.trim();
+  if (results) {
+    results.replaceChildren();
+    results.hidden = true;
+  }
+}
+
 function refreshExperimentalIndex() {
   const currentSemanticGeneration = ++semanticSearchGeneration;
   pendingSemanticSearch = null;
+  visualSearchController?.clearResults();
+  clearVisualSearchSuggestions();
   semanticSearchPanel.hidden = true;
   semanticSearchStatus.textContent = "";
   semanticSearchResults.replaceChildren();
@@ -1173,6 +1235,33 @@ function refreshExperimentalIndex() {
     const documentMatches = matches.filter(match =>
       !isPhotoDocument(documentsByMatch.get(matchKey(match)))
     );
+    const visualSearchTypeConflict = filters.type !== undefined && filters.type !== "photo";
+    if (visualSearchController && experimentalQuery.trim() && !contractsOnly() && !visualSearchTypeConflict) {
+      const visualQuery = typeof request.query === "string" && request.query.trim()
+        ? request.query
+        : experimentalQuery;
+      const visualPhotoMatches = experimentalIndex.search("", { ...filters, type: "photo" });
+      const visualPhotoKeys = new Set(visualPhotoMatches.map(matchKey));
+      const allVisualPhotos = mergeInventoryDocuments(uploadedDocuments, getDocuments())
+        .filter(isPhotoDocument);
+      const visualPhotos = allVisualPhotos
+        .filter(photo => {
+          const sourceId = INDEX_SOURCES[getInventorySource(photo)];
+          const identity = {
+            sourceId,
+            accountRef: getInventoryAccountRef(photo),
+            itemId: photo.id
+          };
+          return visualPhotoKeys.has(matchKey(identity)) &&
+            (!request.importDateRange || isWithinDateRange(photo.importedAt, request.importDateRange));
+        });
+      void visualSearchController.rank(visualQuery, visualPhotos, {
+        revision: experimentalIndex.getRevision(),
+        photosToIndex: allVisualPhotos
+      });
+    } else {
+      renderVisualSearchSuggestions([]);
+    }
     renderUnifiedPhotoResults(photoMatches, request, documentsByMatch);
     const matchedKeys = new Set(documentMatches.map(matchKey));
     const duplicateDocuments = uploadedDocuments

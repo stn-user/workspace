@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GoogleDriveAuthorizationPlugin.class);
         registerPlugin(LocalLlmPlugin.class);
         registerPlugin(FaceVaultPlugin.class);
+        registerPlugin(VisualDevicePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

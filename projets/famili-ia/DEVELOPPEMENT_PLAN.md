@@ -16,8 +16,9 @@ pour livrer chaque fonctionnalité ; ils ne sont pas la campagne globale.
 
 Ordre de priorité : terminer l'import et l'indexation autorisés, compléter les
 fonctions documentaires et familiales, intégrer la recherche sémantique et
-finaliser la recherche photo par métadonnées et annotations humaines (Phase 4
-réorientée après les POC), finir les parcours mobiles et l'Assistant enrichi,
+finaliser la recherche photo par métadonnées et annotations humaines et intégrer
+la recherche visuelle SigLIP 2 conditionnelle (Phase 4 révisée après les POC),
+finir les parcours mobiles et l'Assistant enrichi,
 traiter le chantier transverse d'utilisabilité IA Android, puis geler les
 fonctionnalités et mener la campagne globale.
 
@@ -29,7 +30,7 @@ fonctionnalités et mener la campagne globale.
 | Lecture et OCR | Extraction PDF et OCR local des pages PDF scannées. | Cas réels représentatifs, écritures manuscrites, mises en page complexes, limites de performance et couverture mobile. |
 | Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 sur Android, avec citations et repli local. | Stabilisation documentaire Web/Android atteinte en Phase 2. Qwen Android fonctionne mais reste trop lent pour un usage quotidien sur Tab A8 ; aucun modèle alternatif n'est retenu. Optimisation positionnée en Phase 7bis, sans modifier la Phase 3 ; iOS à la Phase 6, recherche sémantique non intégrée. La qualité globale des modèles n'est pas qualifiée. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
-| Photos | Recherche intégrée par métadonnées disponibles et annotations humaines (personnes, événements, lieu/date saisis). | Florence-2 et SmolVLM restent rejetés. Le pilote final SigLIP 2 par embeddings est terminé et rejeté pour le lancement après échec des critères Android de latence/réactivité et un PSS maximal trop élevé ; aucune autre évaluation n'est prévue. |
+| Photos | Recherche intégrée par métadonnées et annotations humaines ; intégration produit SigLIP 2 par embeddings en cours, activation après qualification locale fail-closed. | Florence-2 et SmolVLM restent rejetés. La Phase 4 reste ouverte jusqu'aux validations Web et Android réelles ; aucun autre modèle ou benchmark comparatif n'est prévu. |
 | Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications réelles Web/Android restantes. iOS est reporté à la Phase 6. |
 | Reconnaissance faciale | Profil Android `face-test` dédié : coffre local, gabarits et associations uniquement après confirmation humaine ; standard/production désactivés. | Vérification technique sur appareil et gates distinctes. E.4 reste ouverte ; aucune qualification ni FAR n'est revendiqué et aucune donnée réelle n'est autorisée par FACE-031. |
 | Offre et lancement | Aucun achat ou système de facturation n'est implémenté. | Décider si le lancement est payant ; préparer la distribution et sa validation seulement après décision. |
@@ -68,17 +69,18 @@ suivantes en traduisent les conséquences fonctionnelles et techniques.**
   mais son implémentation et sa validation sont reportées à la Phase 6 ; aucun
   critère des Phases 1 à 5 n'en dépend.
 - **Fonctions requises au lancement :** recherche photo par métadonnées disponibles
-  et annotations humaines, Assistant enrichi et monétisation. La compréhension
-  automatique des pixels est retirée du périmètre de lancement ; aucun modèle de
-  vision n'est retenu.
+  et annotations humaines, Assistant enrichi et monétisation. SigLIP 2 est retenu
+  comme recherche visuelle locale facultative, activée uniquement après
+  qualification de l'appareil.
 - **Accès et connecteurs :** maintenir les portées et le mode de fonctionnement
   actuels ; pas de scan en arrière-plan ni de jeton conservé.
 - **Partage :** rester sur les données locales et l'export manuel ; pas de
   synchronisation multi-appareils.
 - **Recherche photo :** couvrir les métadonnées effectivement disponibles dans
   l'inventaire et les annotations saisies par l'utilisateur. Les sources cloud
-  peuvent ne fournir que des métadonnées ; aucune analyse des pixels, nouvelle
-  permission ou promesse de couverture exhaustive n'est requise au lancement.
+  peuvent ne fournir que des métadonnées ; la recherche visuelle utilise
+  uniquement les vignettes déjà présentes dans le cache local, sans nouvelle
+  permission, récupération d'original ni promesse de couverture exhaustive.
 - **Assistant enrichi :** local uniquement ; aucun fournisseur distant au lancement.
 - **Reconnaissance faciale :** cible de production automatique après les gates
   E.4/E.5/E.6 et les revues requises. Le profil de test FACE-031 reste synthétique,
@@ -94,7 +96,7 @@ limites restantes documentées comme conservées ou explicitement révisées.
 | Accès aux fichiers locaux | Sélection explicite de fichiers ; choix de dossier sur les plateformes Web compatibles ; accès Android natif limité au répertoire Documents de l'application. Pas d'accès global ni de scan récurrent en arrière-plan. | **A — Maintenir :** sélection actuelle, permissions minimales, mais sélection répétée. **B — Dossier choisi :** mémoriser uniquement un ou plusieurs dossiers accordés par l'utilisateur lorsque l'API de la plateforme le permet ; rendre l'accès révocable, sans tâche en arrière-plan. **C — Scan automatique/arrière-plan :** demande des autorisations, de la persistance et d'un cycle de vie supplémentaires ; mission et revue dédiées nécessaires. |
 | Connecteurs cloud | Google Drive utilise le sélecteur et `drive.file` (fichiers choisis). OneDrive (`Files.Read`) et Dropbox (`files.metadata.read`/`files.content.read`) peuvent parcourir le compte autorisé via « Tout indexer ». Aucun jeton n'est conservé ; le scan s'arrête lorsque l'application passe en arrière-plan. Photos cloud : métadonnées seulement pour le moment. Les capacités dépendent aussi des identifiants présents au build. Voir le [guide des sources](./docs/guide/connexion-sources.md). | **A — Maintenir :** conserver les portées et scans actuels, sans jeton persistant. **B — Réduire le périmètre parcouru :** choisir des fichiers ou dossiers dans l'application lorsque l'API le permet ; vérifier que la portée OAuth du fournisseur ne reste pas plus large que ce parcours. **C — Scan récurrent/arrière-plan :** conserver un accès réutilisable et traiter après fermeture ; nécessite une décision explicite sur les jetons, permissions, révocation, erreurs et sécurité. |
 | Partage familial | Profils et rappels stockés sur l'appareil ; les champs `role`/`access` ne protègent pas les données. L'envoi manuel `.ics`/résumé ne partage qu'un rappel ponctuel et ne peut pas être révoqué ; pas de compte, synchronisation ou notification push. Voir l'[étude des alertes](./docs/architecture/alertes-partage.md). | **A — Maintenir :** données locales et export manuel, sans promesse de confidentialité entre personnes utilisant le même appareil. **B — Dossier cloud partagé :** s'appuyer sur un compte/dossier tiers ; conflits, accès et révocation restent dépendants du fournisseur. **C — Synchronisation Famili-IA :** comptes/invitations, backend, chiffrement, droits par membre, gestion des conflits, suppression/révocation et coûts ; chantier d'architecture et revue sécurité dédiés. |
-| Photos | Recherche intégrée par métadonnées et annotations humaines ; les photos cloud peuvent être limitées aux métadonnées disponibles. | **Phase 4 clôturée après le dernier pilote :** conserver cette recherche locale et explicable. Pas de recherche automatique par embeddings, de génération, d'élargissement OAuth ni d'analyse en arrière-plan ; aucune autre évaluation de modèle visuel. |
+| Photos | Recherche intégrée par métadonnées et annotations humaines ; les photos cloud peuvent être limitées aux métadonnées disponibles. | **Phase 4 révisée :** intégrer les embeddings SigLIP 2 locaux avec activation conditionnelle, sans génération, élargissement OAuth ni analyse en arrière-plan ; voir [l'architecture de recherche visuelle](./docs/architecture/recherche-visuelle.md). |
 | Assistant enrichi | L'Assistant documentaire existant travaille localement avec Qwen et des extraits vérifiés. Comparaisons de modèles et fournisseur distant non intégrés ; aucun service distant n'est choisi. | **A — Local uniquement :** réponses, comparaisons et propositions d'action à partir de preuves, avec validation déterministe et confirmation utilisateur. **B — Local par défaut + distant facultatif :** aperçu précis des éléments transmis et consentement explicite à chaque requête ; ajouter contrat, coûts, conservation et passerelle sécurisée. Voir la [conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md). |
 | Reconnaissance faciale | `face-test` Android seulement, fixtures synthétiques, coffre non validé sur appareil et confirmation humaine avant persistance. Aucune donnée réelle ; E.4 est ouverte, sans qualification ni FAR ; E.6 reste un brouillon préparatoire. | **A — Garder test uniquement :** aucune capacité biométrique au lancement. **B — Étudier une intégration réelle après les gates :** E.4/E.5/E.6, revue sécurité et décisions applicables terminées d'abord ; traitement local, accord par tâche distinct de l'autorisation individuelle, contrôle des mineurs et purge. Le comportement d'association devra être arbitré : FACE-031 exige une confirmation dans le build de test, tandis que FACE-015 décrit une association automatique après qualification. |
 
@@ -275,17 +277,34 @@ Premier lot implémenté et validé :
 **Sortie :** la recherche sémantique fonctionne localement sur des sources
 autorisées, reste explicable et ne dégrade pas la recherche existante.
 
-### Phase 4 — Finaliser la recherche photo par métadonnées et annotations humaines
+### Phase 4 — Recherche photo et intégration visuelle conditionnelle
 
-- [x] Phase atteinte — clôturée le 11 décembre 2026 après le dernier pilote SigLIP 2 autorisé.
+- [ ] Phase atteinte — intégration produit en cours ; clôture après les tests
+  ciblés, le build sans poids et les validations réelles Web/Android.
 
-**Décision produit : ❌ clore la recherche visuelle automatique pour le lancement.**
-Florence-2 et SmolVLM-256M-Instruct restent rejetés pour la génération. Le pilote
-final SigLIP 2 a validé le classement sur Web et a terminé son parcours Android,
-mais n'a pas satisfait l'exigence de réactivité Android et a observé un pic mémoire
-incompatible avec une intégration sûre sur l'appareil cible. Aucun autre modèle,
-benchmark ou pilote n'est prévu. La valeur produit reste la recherche photo locale
-par métadonnées et annotations humaines.
+**Décision produit : SigLIP 2 est retenu pour une recherche locale facultative,
+activée seulement après qualification matérielle et runtime.** Florence-2 et
+SmolVLM-256M-Instruct restent définitivement rejetés ; aucun autre modèle ni
+benchmark comparatif n'est autorisé. Les résultats visuels demeurent des indices
+séparés, sans générer texte, mots-clés ou annotations, et ne modifient jamais
+l'ordre des résultats exacts, métadonnées ou annotations humaines.
+
+L'implémentation se limite aux vignettes déjà présentes dans le cache local. Elle
+ne lit ni ne télécharge d'originaux cloud, n'ajoute aucune permission et ne lance
+aucune tâche en arrière-plan. Un premier usage exécute une préqualification sans
+modèle, puis demande une action explicite avant tout téléchargement des poids.
+Qualification, encodage, vecteurs et classement restent locaux. Les appareils
+pour lesquels les mesures requises sont indisponibles ou dépassent les seuils
+restent Non compatibles ; la recherche existante demeure disponible.
+
+Les seuils, mesures par plateforme, états utilisateur et critères de clôture
+figurent dans [l'architecture de recherche visuelle](./docs/architecture/recherche-visuelle.md).
+Ils sont des valeurs initiales configurables et ne certifient pas un modèle
+particulier d'appareil.
+
+**Mesures historiques du pilote SigLIP 2** — elles décrivent l'ancien parcours
+synthétique et motivent l'activation conditionnelle ; elles ne constituent pas
+les seuils définitifs de l'architecture produit ci-dessus.
 
 **Résultats du dernier pilote SigLIP 2**
 
@@ -322,9 +341,9 @@ comme suffisamment sûr. La recherche texte à 11,51 s sur Tab A8 n'est pas réa
 Le checkpoint ONNX combiné exige les entrées image et texte à chaque exécution.
 Le pilote fournit donc une entrée neutre pour la modalité non utilisée et écarte
 son embedding : les données et le classement suivent bien les deux étapes prévues,
-mais l'exécution ne bénéficie pas du coût d'un encodeur réellement séparé. Ce
-surcoût et la mémoire observée ne justifient pas une intégration produit.
-Les résultats exacts de Recherche n'ont pas été modifiés : le pilote était isolé.
+mais l'exécution ne bénéficie pas du coût d'un encodeur réellement séparé. Cette
+limite et les coûts Android motivent le garde-fou matériel et le benchmark local ;
+ils ne sont plus une décision de rejet de SigLIP 2.
 
 **Fonctionnalités déjà atteintes sans modèle de vision**
 
@@ -336,51 +355,41 @@ Les résultats exacts de Recherche n'ont pas été modifiés : le pilote était 
   humaines et indexés séparément des métadonnées.
 - Les requêtes photo existantes interprètent personne, événement, lieu, date et
   filtres d'import ; les résultats donnent accès au détail, aux annotations et à
-  leur provenance. Une photo sans métadonnée descriptive ni annotation humaine
-  n'est pas reconnue par son contenu visuel.
+  leur provenance. La recherche visuelle intégrée ajoute des suggestions
+  distinctes uniquement quand l'appareil est qualifié.
 - Les sources cloud peuvent ne donner accès qu'aux métadonnées ; la phase ne
-  promet pas l'analyse des pixels ni une couverture exhaustive de ces sources.
+  promet pas une couverture exhaustive. Les embeddings n'utilisent que les
+  vignettes déjà présentes localement.
 
 Ces capacités sont couvertes par les tests ciblés d'annotations, de faits photo,
 d'index et d'interprétation de requêtes ; le 10 décembre 2026, 76 tests ciblés
 ont réussi. Le build standard a également été vérifié sans poids ONNX, worker ou
 artefact du POC vision.
 
-**Adaptation minimale :** aucune nouvelle fonctionnalité ou permission n'est
-nécessaire pour conserver cette valeur utilisateur. Le plan de lancement conserve
-la recherche par métadonnées et annotations humaines. Le profil SigLIP 2 demeure
-un outil de validation isolé ; il n'est pas activé dans le build standard.
+**Lots d'intégration**
 
-**À exclure du lancement :** recherche par embeddings d'image, descriptions et
-mots-clés inférés depuis les pixels, détection de scènes/objets, cycle de vie et
-persistance d'annotations générées, et toute nouvelle évaluation de modèle visuel.
-Aucun de ces éléments ne bloque le lancement sous le périmètre révisé.
+1. Ajouter les seuils configurables et la préqualification fail-closed, avec les
+   mesures natives Android et les mesures navigateur disponibles.
+2. Après action explicite, télécharger les poids dans un cache local dédié ;
+   benchmarker deux fois le chargement à froid, l'encodage image/texte, la
+   mémoire et la stabilité avec des entrées synthétiques.
+3. Indexer incrémentalement une seule vignette déjà en cache par photo ; stocker
+   le vecteur, son hash, la référence source/compte/photo et la version du modèle
+   dans IndexedDB.
+4. Ajouter les suggestions classées dans un panneau distinct de la Recherche ;
+   préserver strictement les résultats exacts, les métadonnées et les
+   annotations humaines.
+5. Ajouter l'annulation, la désactivation, la requalification et la suppression
+   confirmée des poids ; supprimer aussi le vecteur lorsqu'une photo est
+   supprimée de Famili-IA.
+6. Valider les tests ciblés, les builds Web/Android sans poids, l'absence de
+   réseau avant action explicite et les parcours sur navigateurs et appareil
+   Android réels.
 
-La définition produit, l'architecture et les critères de sortie ci-dessous
-décrivent le cadrage initial à titre de référence ; ils sont remplacés par la
-réorientation et les critères de clôture ciblés consignés après les résultats
-de POC.
-
-**Objectif :** retrouver les photos depuis la Recherche existante grâce à des
-descriptions et mots-clés produits localement, sans créer de démonstrateur ni
-de nouvelle destination produit.
-
-**Décisions produit**
-
-- Traitement local uniquement. Aucun octet photo, description ou mot-clé ne part
-  vers Ollama, Qwen ou un service d'inférence distant.
-- Analyser uniquement les photos dont les octets sont accessibles par les
-  parcours et portées actuellement approuvés : fichiers locaux sélectionnés,
-  fichiers Google Drive choisis, et photos accessibles par « Tout indexer »
-  OneDrive/Dropbox au premier plan. Ne pas élargir OAuth, conserver un jeton,
-  parcourir en arrière-plan ou promettre la couverture d'une source dont les
-  octets ne sont pas disponibles.
-- La tâche est lancée depuis Recherche après récapitulatif du périmètre et accord
-  explicite. Afficher progression, arrêt, erreurs, reprise et nombre de photos
-  effectivement analysées ; une interruption ne valide pas les photos restantes.
-- Aucune identification de personne, détection/reconnaissance faciale,
-  association de profil, OCR de document ou dépendance au code/aux gates FACE.
-  Le modèle ne crée aucune action ni annotation humaine.
+La génération de descriptions, de mots-clés et d'annotations automatiques reste
+hors périmètre. Aucun accès, permission, transfert de photo ou tâche en arrière-
+plan n'est ajouté. Les appareils qui n'exposent pas de mesures mémoire fiables
+restent désactivés ; iOS n'est pas déclaré validé sans projet natif et essai réel.
 
 **Candidats vérifiés dans la stack actuelle**
 
@@ -394,20 +403,21 @@ consolidées figurent après les critères de sortie.
 |---|---|---|---|
 | Florence-2-base-ft, ONNX Q4 | 230 M paramètres ; exécution testée sur WASM CPU dans Chromium et WebView Android. [Dépôt ONNX](https://huggingface.co/onnx-community/Florence-2-base-ft). | MIT ; les sorties observées sont principalement en anglais. [Fiche Microsoft](https://huggingface.co/microsoft/Florence-2-base-ft). | **POC exécuté, modèle rejeté** : qualité, langue et latence ne satisfont pas les critères produit. |
 | SmolVLM-256M-Instruct, ONNX Q4 | 256 M paramètres ; architecture Transformers.js et poids ONNX Q4 évalués dans le même profil isolé sur WASM CPU Web et WebView Android. | Apache-2.0 ; la fiche modèle déclare l'anglais, donc le français n'est pas garanti. Révision et SHA-256 épinglés pour le POC. [Fiche et licence](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct). | **POC exécuté, modèle rejeté** : qualité et performances hors critères sur Web ; aucun résultat dans le seuil froid Android. |
-| SigLIP 2 base patch16 224, ONNX Q4F16 | Embeddings image et texte, sans génération ; Transformers.js 4.3.2 et ONNX Runtime Web 1.31.1 sur WASM CPU, modèle épinglé à la révision `dedd1e35000301332db9d8d769b3c0f9d5af72ad`. | Pilote final limité au corpus synthétique, au profil local et au stockage IndexedDB existant. | **Pilote final exécuté, approche rejetée pour le lancement** : Recall@3 96,4 %, mais premier résultat froid complet Android 311,23 s, requête texte 11,51 s et PSS maximal app + renderer de 2 242 700 kB. |
+| SigLIP 2 base patch16 224, ONNX Q4F16 | Embeddings image et texte, sans génération ; Transformers.js 4.3.2 et ONNX Runtime Web 1.31.1 sur WASM CPU, modèle épinglé à la révision `dedd1e35000301332db9d8d769b3c0f9d5af72ad`. | Pilote final historique et base de l'intégration locale conditionnelle. | **Retenu sous activation conditionnelle** : les mesures historiques Android échouent aux seuils d'expérience ; l'appareil est donc désactivé si son propre benchmark échoue. |
 | ViT-GPT2 image-captioning, ONNX | Exemple `image-to-text` Transformers.js déjà exporté en ONNX ; non évalué dans ce lot. [Dépôt ONNX](https://huggingface.co/Xenova/vit-gpt2-image-captioning). | Mentionné comme référence historique uniquement ; aucune évaluation prévue. | Non retenu ; aucune expérimentation ne sera lancée. |
 
 Les variantes WebGPU n'ont pas été évaluées. Florence-2 et SmolVLM restent rejetés
-pour la génération de texte ; le pilote final SigLIP 2 est lui aussi rejeté pour
-le lancement. Il n'y aura ni comparaison supplémentaire ni autre essai de modèle.
-Ces résultats synthétiques ne constituent pas une qualification générale d'un modèle.
+pour la génération de texte. SigLIP 2 est l'unique approche retenue pour
+l'intégration ; il n'y aura ni comparaison supplémentaire ni autre essai de
+modèle. Les résultats synthétiques du pilote ne qualifient pas tous les appareils.
 
 **Architecture historique de génération — abandonnée**
 
 Cette architecture décrivait la génération de descriptions et de mots-clés.
 Elle est conservée uniquement comme historique des POC Florence-2/SmolVLM et
-ne constitue plus une feuille de route. La décision actuelle sur SigLIP 2 figure
-dans la clôture Phase 4 ci-dessus.
+ne constitue plus une feuille de route. Ne pas implémenter ses traitements ou
+ses critères ; la stratégie actuelle est documentée plus haut et dans
+[l'architecture de recherche visuelle](./docs/architecture/recherche-visuelle.md).
 
 1. Construire un POC isolé `vision-test` avec le seul jeu de poids choisi et les
    mêmes vues Recherche que l'application. Le profil de test est un mécanisme de
@@ -552,25 +562,35 @@ ci-dessus. Aucun autre modèle ne sera évalué.
   vecteurs et son suivi Android était incomplet. Son statut exploratoire a été
   remplacé par le pilote final documenté dans la décision de Phase 4 ci-dessus.
 
-**Critères de clôture de la Phase 4 réorientée**
+**Critères de clôture de la Phase 4**
 
-1. Sur fixtures synthétiques, une recherche par métadonnée et une recherche par
-   annotation explicitement saisie retrouvent chacune la photo attendue.
-2. Chaque résultat conserve sa provenance jusqu'à la photo source ; les
-   métadonnées et annotations humaines restent clairement distinguées.
-3. Le parcours produit standard ne lance ni ne persiste de génération modèle.
-   L'indexation temporaire des sorties du POC reste limitée au profil de test ;
-   ses poids et worker sont absents du build standard.
-4. Les tests ciblés ne régressent pas la recherche documentaire ; le build
-   standard n'embarque ni poids `.onnx`, ni worker/artefact du POC vision.
-   Aucun élargissement OAuth ni envoi d'image à un service externe.
+1. Les tests ciblés couvrent la qualification, chaque palier, les mesures
+   manquantes, l'échec, l'annulation, la désactivation et la suppression du
+   modèle.
+2. Des tests confirment l'indexation incrémentale des seules vignettes locales,
+   l'invalidation par hash/version et la suppression d'un vecteur avec sa photo.
+3. La recherche visuelle apparaît dans son panneau distinct ; les résultats
+   exacts, leurs filtres, les métadonnées et les annotations humaines ne sont
+   jamais dégradés ou écrasés.
+4. Les builds standard Web et Android réussissent sans poids SigLIP embarqués ;
+   aucune requête réseau ne part avant le téléchargement explicitement demandé,
+   et les opérations après cache s'exécutent localement.
+5. Le parcours complet est validé sur Web et sur Android WebView réel. iOS ne
+   peut pas être annoncé comme validé sans projet natif et essai réel ; des
+   mesures manquantes doivent y maintenir l'état Non compatible.
 
-Les critères révisés sont satisfaits par les parcours et tests existants ; les
-76 tests ciblés photo/index ont réussi le 10 décembre 2026. La campagne globale
-pré-lancement reste à la fin du plan et n'est pas remplacée par cette clôture
-fonctionnelle. Le build standard du 10 décembre 2026 a réussi (`npm run build`) ;
-les 72 fichiers de `dist` ont été contrôlés sans poids ONNX, worker ou artefact
-du POC visuel.
+**État : critères non encore clôturés.** L'intégration et les tests ciblés sont
+en cours. Les 25 tests unitaires ciblés et les deux tests Playwright visuels
+passent ; ils vérifient notamment l'absence de requête Hugging Face avant action
+explicite, le panneau séparé, la réutilisation/invalidation par hash et la
+suppression du vecteur associé. `npm run android:debug` réussit et le build
+standard `dist` ne contient aucun poids ONNX, safetensors ou `.bin`. Ces tests
+n'exécutent pas l'inférence avec le modèle réel et ne valident pas les requêtes
+après cache. Le parcours réel Web et le parcours complet sur Android WebView,
+y compris les mesures mémoire natives, restent à valider ; la compilation du
+plugin Android n'est pas une validation sur appareil. Les mesures historiques
+du pilote et les tests de l'ancienne recherche photo ne remplacent pas ces
+preuves. La campagne globale pré-lancement reste réservée à la fin du plan.
 
 ### Phase 5 — Achever les fonctions du foyer et des rappels
 

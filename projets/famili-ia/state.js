@@ -17,6 +17,7 @@ import { getInventoryAccountRef, getInventorySource } from './data-inventory.js'
 import {
   assertDocumentAlertSource, documentAlertConfirmationSnapshot, prepareDocumentAlertAction
 } from './document-alert-action.js';
+import { removePhotoEmbedding } from './visual-embeddings.js';
 
 export function reconcileDocumentAlerts(existingAlerts, generatedAlerts, documents = null) {
   const generatedById = new Map(generatedAlerts.map(alert => [alert.id, alert]));
@@ -605,6 +606,7 @@ export async function clearDropboxIndexCheckpoints() {
 
 async function deleteDocumentUnlocked(id, { invalidateDropboxCheckpoint = true } = {}) {
   const document = state.documents.find(existing => existing.id === id);
+  if (document && isPhotoDocument(document)) await removePhotoEmbedding(document);
   if (invalidateDropboxCheckpoint && document?.dropboxSource && document.dropboxAccountFingerprint) {
     await clearDropboxIndexCheckpoint(document.dropboxAccountFingerprint);
   }
