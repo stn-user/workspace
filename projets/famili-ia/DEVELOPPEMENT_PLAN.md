@@ -731,7 +731,7 @@ phase reste décochée tant que tous les lots ne sont pas clôturés.
   statuts dans l'interface relève de A-05.
 
 ### A-03 — Ajouter les comparaisons multi-documents
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** comparer plusieurs pièces personnelles sans masquer leurs
   contradictions.
@@ -747,6 +747,13 @@ phase reste décochée tant que tous les lots ne sont pas clôturés.
 - **Critère d'acceptation :** une comparaison à deux sources cite chacune des
   affirmations et rend visibles les conflits ; aucune source manquante n'est
   remplacée par une supposition.
+- **Statut (12 décembre 2026) : livré.** `buildAssistantComparison()`
+  (`assistant-evidence.js`) produit `response.assistant.comparison` : une ligne par
+  document (valeur vérifiée liée à sa preuve, ou `null`), verdict `concordant`,
+  `divergent` ou `incomplete`, sources manquantes listées. Une divergence donne le
+  statut `conflict` sans valeur retenue ; l'Assistant l'affiche en liste côte à
+  côte. Aucune génération Qwen n'est lancée sur des sources en conflit. Tests :
+  `tests/assistant-service.test.js` ; E2E Assistant ciblés.
 
 ### A-04 — Garantir le repli déterministe
 - [ ] À faire

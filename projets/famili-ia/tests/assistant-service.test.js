@@ -267,3 +267,26 @@ test("ambiguous sources, stale revisions and clarifications never yield a factua
   const response = (await setup().service.ask(QUESTION)).response;
   assert.equal(normalizeAssistantAnswer(response, { isCurrent: () => false }).status, "stale");
 });
+
+test("a multi-document comparison shows every value, conflicts and missing sources", async () => {
+  const docs = (...contents) => contents.map((content, index) => ({
+    id: `pool-${index}`, name: `Devis piscine ${index + 1}.txt`, isLocal: true, content }));
+  const compare = async documents => (await setup({ documents }).service.ask(QUESTION)).response.assistant;
+
+  const divergent = await compare(docs("Montant total : 100 euros", "Montant total : 200 euros"));
+  assert.equal(divergent.status, "conflict");
+  assert.equal(divergent.comparison.verdict, "divergent");
+  assert.deepEqual(divergent.comparison.rows.map(row => row.value), ["Montant total : 100 euros", "Montant total : 200 euros"]);
+  assert.ok(divergent.comparison.rows.every(row => divergent.evidence.some(item => item.id === row.evidenceId)));
+
+  const concordant = await compare(docs("Montant total : 100 euros", "Montant total : 100 euros"));
+  assert.equal(concordant.status, "answered");
+  assert.equal(concordant.comparison.verdict, "concordant");
+
+  const incomplete = await compare(docs("Montant total : 100 euros", "Devis piscine sans montant indiqué"));
+  assert.equal(incomplete.comparison.verdict, "incomplete");
+  assert.deepEqual(incomplete.comparison.missing, ["Devis piscine 2.txt"]);
+  assert.equal(incomplete.comparison.rows[1].value, null);
+
+  assert.equal((await setup().service.ask(QUESTION)).response.assistant.comparison, null);
+});

@@ -7080,6 +7080,23 @@ function addAIMessage(response, container) {
     (response.status === 'supported' && response.matches[0]?.exactFact
       ? response.matches[0].exactFact : response.answer);
   addTextElement(bubble, "p", "assistant-answer", answer);
+  const comparison = response.assistant?.comparison;
+  if (comparison) {
+    const verdictLabels = {
+      divergent: "Valeurs différentes selon les documents : aucune n'est retenue.",
+      concordant: "Les documents comparés indiquent la même valeur.",
+      incomplete: "Comparaison incomplète : au moins une source n'a pas de valeur établie."
+    };
+    const group = addTextElement(bubble, "section", "assistant-comparison", "");
+    group.setAttribute("aria-label", "Comparaison des documents");
+    addTextElement(group, "p", "assistant-proof-label", verdictLabels[comparison.verdict]);
+    const list = addTextElement(group, "ul", "assistant-comparison-list", "");
+    for (const row of comparison.rows) {
+      addTextElement(list, "li", "", row.value === null
+        ? `${row.name} : aucune valeur établie dans le texte vérifié.`
+        : `${row.name} : « ${row.value} »`);
+    }
+  }
   for (const match of response.matches) {
     const source = addTextElement(bubble, "div", "assistant-source src", "");
     if (Number.isFinite(match.semanticScore)) {

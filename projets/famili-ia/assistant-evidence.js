@@ -1,4 +1,7 @@
 import { isPhotoDocument } from "./photo-annotations.js";
+import { normalizeText } from "./search-utils.js";
+
+const MAX_COMPARED_SOURCES = 6;
 
 export const ASSISTANT_ANSWER_STATUSES = Object.freeze([
   "answered", "clarification", "no-evidence", "conflict", "stale", "error"
@@ -61,6 +64,37 @@ export function collectAssistantEvidence(response, modelEvidence = null) {
   return items;
 }
 
+function sameSource(left, right) {
+  return left.sourceId === right.sourceId && left.accountRef === right.accountRef && left.itemId === right.itemId;
+}
+
+/**
+ * Compare côte à côte les valeurs vérifiées de chaque document retenu. Une source sans
+ * valeur établie reste listée comme manquante : aucune valeur n'est supposée et aucune
+ * priorité n'est inférée entre les pièces.
+ */
+export function buildAssistantComparison(response, evidence) {
+  const matches = (response?.context?.matches ?? []).slice(0, MAX_COMPARED_SOURCES);
+  if (matches.length < 2) return null;
+  const rows = matches.map(match => {
+    const proof = evidence.find(item => sameSource(item, match) && item.text === (match.exactFact || match.evidence));
+    const fact = match.exactFact && proof?.kind !== "excerpt" ? proof : null;
+    return {
+      name: match.document?.name ?? match.name ?? null,
+      sourceLink: describeSourceLink(match),
+      evidenceId: fact?.id ?? null,
+      value: fact?.text ?? null
+    };
+  });
+  const values = rows.filter(row => row.value !== null);
+  const distinct = new Set(values.map(row => normalizeText(row.value)));
+  const missing = rows.filter(row => row.value === null).map(row => row.name);
+  let verdict = "incomplete";
+  if (values.length >= 2 && distinct.size > 1) verdict = "divergent";
+  else if (values.length >= 2 && !missing.length) verdict = "concordant";
+  return { verdict, rows, missing };
+}
+
 function collectCitations(generated, evidence) {
   const byId = new Map(evidence.map(item => [item.id, item]));
   const citations = [];
@@ -81,7 +115,7 @@ function collectCitations(generated, evidence) {
  */
 export function normalizeAssistantAnswer(response, { modelEvidence = null, generated = null, isCurrent = () => true } = {}) {
   const evidence = Array.isArray(response?.evidence) ? response.evidence : collectAssistantEvidence(response, modelEvidence);
-  const base = { evidence, citations: [] };
+  const base = { evidence, citations: [], comparison: response?.context ? buildAssistantComparison(response, evidence) : null };
   const context = response?.context;
 
   if (context && !isCurrent(context)) return { ...base, status: "stale" };
