@@ -18,6 +18,13 @@ import {
   assertDocumentAlertSource, documentAlertConfirmationSnapshot, prepareDocumentAlertAction
 } from './document-alert-action.js';
 import { removePhotoEmbedding } from './visual-embeddings.js';
+import {
+  MEMORY_GROUP_STORE,
+  createMemoryGroupId,
+  normalizeMemoryGroup,
+  removeMemberFromMemoryGroups,
+  restoreMemoryGroups
+} from './family-memory-groups.js';
 
 export async function alertSuppressionId(alert) {
   const dueDate = normalizeAlertDate(alert.dueDate);
@@ -118,6 +125,7 @@ const defaultState = {
     }
   },
   family: [],
+  memoryGroups: [],
   homeEquipment: [],
   alerts: [],
   documents: [],
@@ -230,6 +238,7 @@ function createDefaultState() {
       privacy: { ...defaultState.currentUser.privacy }
     },
     family: [],
+    memoryGroups: [],
     homeEquipment: [],
     alerts: [],
     documents: []
@@ -339,6 +348,10 @@ export async function initState() {
     documentIndexMigrationInProgress = false;
 
     state.family = family;
+    const restoredGroups = restoreMemoryGroups(await getAll(MEMORY_GROUP_STORE), family.map(member => member.id));
+    for (const group of restoredGroups.repaired) await put(MEMORY_GROUP_STORE, group);
+    if (restoredGroups.invalid.length > 0) console.error('Groupes de mémoire familiale invalides ignorés.');
+    state.memoryGroups = restoredGroups.groups;
     state.homeEquipment = equipment;
     state.alerts = alerts;
 
@@ -369,6 +382,42 @@ export function getFullState() {
 
 export function getFamilyMembers() {
   return state.family;
+}
+
+export function getMemoryGroups() {
+  return state.memoryGroups;
+}
+
+/** Crée un groupe local ; les membres doivent exister dans Famille. */
+export function addMemoryGroup({ label, memberIds = [] }) {
+  return serializePhotoMutation(async () => {
+    const group = normalizeMemoryGroup(
+      { id: createMemoryGroupId(), label, memberIds },
+      state.family.map(member => member.id)
+    );
+    await put(MEMORY_GROUP_STORE, group);
+    state.memoryGroups.push(group);
+    return group;
+  });
+}
+
+export function updateMemoryGroup(group) {
+  return serializePhotoMutation(async () => {
+    const index = state.memoryGroups.findIndex(entry => entry.id === group?.id);
+    if (index === -1) throw new Error("Ce groupe n'existe plus.");
+    const updated = normalizeMemoryGroup(group, state.family.map(member => member.id));
+    await put(MEMORY_GROUP_STORE, updated);
+    state.memoryGroups[index] = updated;
+    return updated;
+  });
+}
+
+export function deleteMemoryGroup(id) {
+  return serializePhotoMutation(async () => {
+    await remove(MEMORY_GROUP_STORE, id);
+    state.memoryGroups = state.memoryGroups.filter(group => group.id !== id);
+    return state.memoryGroups;
+  });
 }
 
 export function getEquipmentByCategory(category = 'tout') {
@@ -442,7 +491,10 @@ async function deleteFamilyMemberUnlocked(id) {
     .filter(alert => alert.assigneeId === id)
     .map(({ assigneeId, ...alert }) => alert);
   for (const alert of unassignedAlerts) await put('alerts', alert);
+  const updatedGroups = removeMemberFromMemoryGroups(state.memoryGroups, id);
+  for (const group of updatedGroups) await put(MEMORY_GROUP_STORE, group);
   await remove('family', id);
+  state.memoryGroups = state.memoryGroups.map(group => updatedGroups.find(entry => entry.id === group.id) || group);
   for (const updatedDocument of updatedDocuments) {
     const index = state.documents.findIndex(document => document.id === updatedDocument.id);
     if (index !== -1) state.documents[index] = updatedDocument;

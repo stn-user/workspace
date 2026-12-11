@@ -807,7 +807,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 ## Lot B — Mémoire familiale intelligente
 
 ### B-01 — Définir les contrats et la persistance locale des groupes
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** fournir aux parcours une identité stable pour les personnes et
   groupes de mémoire.
@@ -821,6 +821,18 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Effort estimé :** S (1–2 j.p.).
 - **Critère d'acceptation :** migration IndexedDB conserve les données existantes ;
   groupes et liens de membres survivent au redémarrage et rejettent les IDs absents.
+- **Statut (12 décembre 2026) : livré.** `family-memory-groups.js` définit le
+  contrat (`id`, `libellé`, `memberIds`, aucun autre champ) ; `db.js` passe en
+  version 6 avec le magasin `family_memory_groups` (inclus dans la purge) ;
+  `state.js` expose `getMemoryGroups`, `addMemoryGroup`, `updateMemoryGroup`,
+  `deleteMemoryGroup`, répare au chargement les membres disparus et retire un
+  membre supprimé des groupes. Les groupes figurent dans l'export existant
+  (`getFullState`). Preuve : `tests/family-memory-groups.test.js` (4 cas) et
+  `tests/e2e/family-memory-groups-storage.spec.js` (migration réelle v5 → v6 dans
+  Chromium, redémarrage, rejet d'un ID absent). Écart : `tests/db.test.js` n'a pas
+  été créé, la migration étant vérifiée sur un vrai IndexedDB plutôt qu'avec un
+  faux en Node. Limites : pas d'interface (B-03) ; Chromium uniquement, pas
+  d'essai Android.
 
 ### B-02 — Livrer le cycle de vie des personnes et la fusion
 - [ ] À faire
