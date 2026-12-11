@@ -1,6 +1,6 @@
 # Famili-IA — plan de développement jusqu'au lancement
 
-**Plan actif — révisé le 11 décembre 2026.**
+**Plan actif — révisé le 12 décembre 2026.**
 
 La version détaillée précédente, avec son historique et ses preuves, est conservée dans
 [DEVELOPPEMENT_PLAN_old_2026-12-08.md](./DEVELOPPEMENT_PLAN_old_2026-12-08.md).
@@ -18,9 +18,10 @@ Ordre de priorité : terminer l'import et l'indexation autorisés, compléter le
 fonctions documentaires et familiales, intégrer la recherche sémantique et
 finaliser la recherche photo par métadonnées et annotations humaines et intégrer
 la recherche visuelle SigLIP 2 conditionnelle (Phase 4 révisée après les POC),
-finir les parcours mobiles et l'Assistant enrichi,
-traiter le chantier transverse d'utilisabilité IA Android, puis geler les
-fonctionnalités et mener la campagne globale.
+finir les parcours mobiles, puis intégrer les trois piliers de la Phase 7 :
+Assistant enrichi, monétisation et mémoire familiale intelligente. Traiter ensuite
+le chantier transverse d'utilisabilité IA Android, puis geler les fonctionnalités
+et mener la campagne globale.
 
 ## État de départ
 
@@ -68,10 +69,12 @@ suivantes en traduisent les conséquences fonctionnelles et techniques.**
 - **Plateformes du lancement initial : Web et Android.** iOS reste en cible,
   mais son implémentation et sa validation sont reportées à la Phase 6 ; aucun
   critère des Phases 1 à 5 n'en dépend.
-- **Fonctions requises au lancement :** recherche photo par métadonnées disponibles
-  et annotations humaines, Assistant enrichi et monétisation. SigLIP 2 est retenu
+- **Fonctions requises au lancement :** mémoire familiale locale (recherche photo
+  par métadonnées disponibles, annotations humaines et parcours de personnes,
+  événements et périodes), Assistant enrichi et monétisation. SigLIP 2 est retenu
   comme recherche visuelle locale facultative, activée uniquement après
-  qualification de l'appareil.
+  qualification de l'appareil. Le rapprochement facial reste soumis à ses gates
+  indépendantes et ne peut pas être annoncé comme actif avant leur clôture.
 - **Accès et connecteurs :** maintenir les portées et le mode de fonctionnement
   actuels ; pas de scan en arrière-plan ni de jeton conservé.
 - **Partage :** rester sur les données locales et l'export manuel ; pas de
@@ -613,6 +616,11 @@ preuves. La campagne globale pré-lancement reste réservée à la fin du plan.
 **Sortie :** gestion locale cohérente et parcours d'export ponctuel utilisable sur
 les plateformes incluses dans le lancement.
 
+**Validation terrain partielle :** parcours local Android et imports Google Agenda
+Web / Outlook Web essayés sur tablette ; Google Agenda Android, les détails de
+l'import Outlook et l'essai sur téléphone réel restent à vérifier. Observations et
+limites : [alertes et partage](docs/architecture/alertes-partage.md#9-validation-terrain-partielle--tablette-android-et-web).
+
 ### Phase 6 — Compléter les parcours et capacités mobiles retenus
 
 - [ ] Phase atteinte
@@ -629,46 +637,519 @@ les plateformes incluses dans le lancement.
 **Sortie :** aucune capacité mobile n'est annoncée pour une plateforme sans build et
 parcours correspondants.
 
-### Phase 7 — Terminer l'Assistant enrichi et la monétisation ; cadrer le facial
+### Phase 7 — Backlog d'implémentation commercialisable
 
 - [ ] Phase atteinte
 
-**Priorité : obligatoire avant la campagne globale, puisque ces fonctions sont
-requises au lancement.**
+Web et Android sont prioritaires. Le traitement des photos, souvenirs et requêtes
+familiales reste local ; aucune photo, donnée biométrique, preuve ou requête n'est
+envoyée à un fournisseur IA. Aucun contenu n'est traité pour le compte de l'éditeur.
+Export et suppression restent accessibles, y compris après expiration d'un
+abonnement. Toute action qui modifie les données exige une validation humaine.
+Les prérequis E.4, E.5 et E.6 restent pilotés indépendamment et ne sont pas rouverts
+par ce backlog.
 
-#### Assistant enrichi
+#### Arbitrages ouverts — recommandation pour poursuivre sans bloquer les autres lots
 
-Compléter le parcours cible décrit dans
-[la conception de l'Assistant enrichi](./docs/architecture/assistant-enrichi.md) :
-réponses documentaires, comparaisons, inconnues et propositions d'action avec
-preuves vérifiables. La décision de phase 0 retient un traitement local uniquement.
-Choisir et évaluer le modèle d'inférence sur les plateformes retenues — Web et
-Android d'abord, puis iOS après son intégration en Phase 6. Aucun fournisseur
-distant ni transmission de contenu ne fait partie du lancement. Aucun modèle ne
-déclenche seul une action.
+- **Écriture d'une association faciale :** la règle de cette mission (validation
+  humaine avant toute écriture) entre en conflit avec FACE-015 (association
+  automatique après qualification). Recommandation : traiter l'association comme
+  une écriture, montrer une suggestion et exiger sa confirmation explicite avant
+  persistance ; garder l'écriture automatique désactivée jusqu'à arbitrage. Cela
+  ne modifie ni ne rouvre E.4/E.5/E.6.
+- **Offre et prix :** recommandation de départ : gratuit pour fonctions
+  documentaires, profils locaux, annotations manuelles et recherche explicite ;
+  Premium pour l'Assistant enrichi et l'exploration en langage naturel de la
+  mémoire. Les prix mensuel/annuel et les limites Premium sont à fixer avant
+  publication du catalogue ; les services et écrans peuvent avancer avec un
+  catalogue configurable.
+- **Droits Web/Android :** recommandation pour la première version : achats et
+  restaurations propres à chaque plateforme, sans entitlement partagé ni compte
+  Famili-IA. Android utilise Google Play Billing. Pour le Web, retenir un paiement
+  hébergé et un service d'entitlement ne traitant que des métadonnées de facturation,
+  jamais le contenu local. Un compte ou transfert de droit entre plateformes
+  nécessiterait une décision distincte ; les adaptateurs peuvent être développés
+  sans l'activer.
 
-#### Monétisation
+#### Format d'estimation
 
-La monétisation est requise au lancement. Définir offres, prix et coûts, droits,
-annulation, remboursement, canaux et règles des boutiques, puis implémenter le
-parcours d'achat/restauration correspondant. Ne pas ajouter de paiement avant ces
-décisions, ne pas vendre de données et préserver export et suppression après
-expiration ou résiliation.
+Efforts en jours-personne (j.p.), développement et tests ciblés compris, hors
+délais de validation des boutiques : S = 1–2, M = 3–5, L = 6–10. Les nouveaux
+fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
 
-#### Reconnaissance faciale
+## Lot A — Assistant enrichi
 
-Conserver le build Android `face-test` isolé et désactivé dans les builds standard.
-Le build de test reste synthétique et soumis à confirmation humaine. La cible
-produit retenue est l'association automatique après qualification, conformément à
-FACE-015 ; elle ne pourra être activée qu'après la clôture indépendante des
-préalables E.4/E.5/E.6, des décisions applicables et des validations de sécurité
-et de cycle de vie. E.4 reste ouverte : aucune qualification biométrique et aucun
-FAR ne sont revendiqués ; FACE-030 reste inchangée. Le choix de cible n'autorise
-pas l'usage de données réelles avant ces préalables. Voir le
-[registre des décisions](./docs/architecture/face-decision-register.md), les
-[protocoles E.4](./docs/validation/face-e4-protocol.md) et
-[E.5](./docs/validation/face-e5-protocol.md), et le
-[cycle de vie E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
+### A-01 — Créer le service et l'orchestration unique
+
+- **Objectif :** centraliser une requête Assistant sans dupliquer les moteurs de
+  Recherche ou de mémoire.
+- **Description :** créer `assistant-service.js` avec une entrée unique
+  `ask()`/`cancel()`, un état de requête versionné et des adaptateurs injectés pour
+  l'index documentaire, la mémoire familiale et le modèle local. Une requête ne
+  change ni les filtres ni les résultats des autres vues.
+- **Fichiers impactés :** `assistant-service.js` (nouveau), `assistant-context.js`,
+  `app.js`, `tests/assistant-service.test.js` (nouveau).
+- **Dépendances :** aucune ; fondation du Lot A.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** tests démontrent un seul chemin d'orchestration pour
+  les requêtes documentaires, les requêtes mémoire, l'annulation, l'état obsolète
+  et l'erreur technique.
+
+### A-02 — Normaliser preuves, citations et inconnues
+
+- **Objectif :** garantir que chaque réponse factuelle correspond à une preuve
+  locale consultable.
+- **Description :** définir les statuts `answered`, `clarification`, `no-evidence`,
+  `conflict`, `stale` et `error`; associer à chaque preuve un identifiant,
+  provenance, révision et lien de source. Les photos fournissent seulement des
+  annotations et faits explicitement enregistrés, jamais une description visuelle
+  inventée par le LLM.
+- **Fichiers impactés :** `assistant-service.js`, `assistant-context.js`,
+  `assistant-local-qwen.js`, `tests/assistant-local-qwen.test.js`,
+  `tests/assistant-service.test.js`.
+- **Dépendances :** A-01.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** citation absente, non littérale, révision périmée,
+  source ambiguë ou fait non établi donne un état explicite sans réponse factuelle.
+
+### A-03 — Ajouter les comparaisons multi-documents
+
+- **Objectif :** comparer plusieurs pièces personnelles sans masquer leurs
+  contradictions.
+- **Description :** sélectionner les passages vérifiés de chaque document,
+  présenter les valeurs concordantes et divergentes côte à côte, et demander une
+  précision si les pièces ou le champ comparé sont ambigus. Ne pas inférer une
+  priorité ou une conclusion non écrite.
+- **Fichiers impactés :** `assistant-service.js`, `assistant-context.js`,
+  `assistant-local-qwen.js`, `tests/assistant-service.test.js`,
+  `tests/assistant-response-evaluation.test.js`.
+- **Dépendances :** A-01, A-02.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** une comparaison à deux sources cite chacune des
+  affirmations et rend visibles les conflits ; aucune source manquante n'est
+  remplacée par une supposition.
+
+### A-04 — Garantir le repli déterministe
+
+- **Objectif :** maintenir une réponse utile et honnête quand le modèle local est
+  absent, incompatible, annulé ou invalide.
+- **Description :** réutiliser les règles déterministes et résultats locaux ;
+  distinguer l'absence de modèle, l'erreur et l'absence de preuve. Le repli ne
+  prétend jamais être une synthèse générative réussie.
+- **Fichiers impactés :** `assistant-service.js`, `assistant-local-qwen.js`,
+  `search-utils.js`, `app.js`, `tests/assistant-service.test.js`.
+- **Dépendances :** A-01, A-02.
+- **Effort estimé :** S (1–2 j.p.).
+- **Critère d'acceptation :** tests couvrent modèle absent, délai, annulation,
+  sortie invalide, aucun extrait admissible et réponse déterministe explicite.
+
+### A-05 — Terminer l'interface Assistant
+
+- **Objectif :** livrer le parcours de question, réponse, preuve, inconnue et
+  action proposée sur Web et Android.
+- **Description :** relier la vue existante au service unique ; afficher les
+  preuves ouvrables, l'origine des réponses, les conflits, l'état dégradé et les
+  propositions d'action. Toute écriture reste en brouillon jusqu'à confirmation
+  humaine.
+- **Fichiers impactés :** `index.html`, `app.js`, `styles.css`,
+  `tests/e2e/assistant-phase7.spec.js` (nouveau).
+- **Dépendances :** A-01 à A-04.
+- **Effort estimé :** M (4–6 j.p.).
+- **Critère d'acceptation :** parcours E2E Web et Android vérifie question,
+  citation ouvrable, abstention, conflit, erreur du modèle, annulation et refus
+  d'action sans confirmation.
+
+**Clôture du Lot A :** A-01 à A-05 passent leurs tests ciblés ; toutes les réponses
+factuelles sont traçables ; le modèle n'écrit jamais dans les données.
+
+## Lot B — Mémoire familiale intelligente
+
+### B-01 — Définir les contrats et la persistance locale des groupes
+
+- **Objectif :** fournir aux parcours une identité stable pour les personnes et
+  groupes de mémoire.
+- **Description :** conserver les IDs des profils familiaux existants pour les
+  personnes ; ajouter un magasin IndexedDB de groupes nommés contenant seulement
+  un ID, un libellé et des IDs de membres. Les groupes restent locaux, exportables
+  selon le mécanisme de données existant, sans comptes ni partage.
+- **Fichiers impactés :** `db.js`, `state.js`, `family-memory-groups.js` (nouveau),
+  `tests/family-memory-groups.test.js` (nouveau), `tests/db.test.js` (nouveau).
+- **Dépendances :** aucune ; fondation du Lot B.
+- **Effort estimé :** S (1–2 j.p.).
+- **Critère d'acceptation :** migration IndexedDB conserve les données existantes ;
+  groupes et liens de membres survivent au redémarrage et rejettent les IDs absents.
+
+### B-02 — Livrer le cycle de vie des personnes et la fusion
+
+- **Objectif :** gérer création, correction, fusion et suppression sans perdre les
+  associations liées.
+- **Description :** réutiliser les profils de Famille. Ajouter une fusion confirmée
+  avec profil cible, aperçu des champs conflictuels, remappage des annotations
+  photo et responsables de rappels dans une mutation cohérente. Ne pas fusionner
+  les autorisations faciales ni transférer de gabarit ; exiger une nouvelle
+  autorisation du profil cible. Préserver la suppression actuelle et son nettoyage.
+- **Fichiers impactés :** `state.js`, `db.js`, `app.js`, `index.html`, `styles.css`,
+  `tests/family-member-state.test.js` (nouveau), `tests/e2e/family.spec.js` (nouveau).
+- **Dépendances :** B-01.
+- **Effort estimé :** L (6–10 j.p.).
+- **Critère d'acceptation :** fusion confirmée remappe chaque référence prévue une
+  seule fois ; annulation ne modifie rien ; conflit non résolu bloque la fusion ;
+  suppression préserve les photos et preuves originales et purge seulement les
+  dérivés appartenant au profil supprimé.
+
+### B-03 — Créer et gérer les groupes familiaux
+
+- **Objectif :** permettre de rechercher un ensemble de personnes récurrent.
+- **Description :** ajouter créer, renommer, modifier les membres et supprimer un
+  groupe local ; la suppression du groupe ne supprime ni personnes ni photos.
+- **Fichiers impactés :** `family-memory-groups.js`, `state.js`, `app.js`,
+  `index.html`, `styles.css`, `tests/family-memory-groups.test.js`,
+  `tests/e2e/family-memory-groups.spec.js` (nouveau).
+- **Dépendances :** B-01, B-02.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** groupe modifiable et supprimable depuis Famille ;
+  suppression de membre nettoie les références au groupe sans effacer les autres
+  membres.
+
+### B-04 — Sélectionner les photos locales à indexer
+
+- **Objectif :** relier l'indexation au corpus que l'utilisateur a effectivement
+  importé et dont les octets sont présents localement.
+- **Description :** remplacer le sélecteur autonome du build expérimental par une
+  sélection dans l'inventaire local. Exclure explicitement les entrées en
+  métadonnées seules ou sans octets photo accessibles ; n'élargir aucun scope
+  fournisseur et ne lire aucune photo avant l'accord de tâche.
+- **Fichiers impactés :** `face-photo-source.js`, `face-indexing-controller.js`,
+  `face-experimental-integration.js`, `family-memory-indexing.js` (nouveau),
+  `app.js`, `index.html`, `tests/face-indexing-controller.test.js`.
+- **Dépendances :** B-02 ; adapter local disponible.
+- **Effort estimé :** M (4–6 j.p.).
+- **Critère d'acceptation :** l'utilisateur sélectionne uniquement les copies
+  locales disponibles ; les photos sans octets sont signalées non indexables ;
+  aucun contenu n'est lu avant le consentement propre à la tâche.
+
+### B-05 — Intégrer progression, annulation et consentements
+
+- **Objectif :** rendre l'indexation compréhensible et contrôlable dans
+  l'application standard.
+- **Description :** afficher périmètre, étapes réellement exécutées, compteurs,
+  erreurs par photo, annulation et fin. Réutiliser worker, décodeur borné et
+  coffre Android existants ; garder l'accord par tâche distinct de l'autorisation
+  individuelle et connecter la révocation au nettoyage sérialisé.
+- **Fichiers impactés :** `family-memory-indexing.js`,
+  `face-experimental-integration.js`, `face-indexing-controller.js`,
+  `face-consent.js`, `face-revocation.js`, `face-purge.js`, `app.js`,
+  `index.html`, `styles.css`, `tests/face-revocation.test.js`,
+  `tests/e2e/face-indexing-app.spec.js`.
+- **Dépendances :** B-04.
+- **Effort estimé :** L (6–10 j.p.).
+- **Critère d'acceptation :** progression dérivée du worker, annulation empêche
+  toute nouvelle photo, erreurs visibles, révocation invalide le profil puis
+  purge ses dérivés ; aucune annotation manuelle n'est effacée par la purge.
+
+### B-06 — Relier les rapprochements aux personnes avec confirmation
+
+- **Objectif :** transformer les candidats en associations locales consultables,
+  sans confondre suggestion et donnée confirmée.
+- **Description :** créer/adopter un port de stockage face-match distinct des
+  annotations manuelles ; présenter personne candidate, origine et photo ; garder
+  le rejet d'une association afin qu'une réindexation ne la réintroduise pas.
+  Suivre la règle actuelle de confirmation humaine avant persistance. La
+  divergence avec FACE-015 est signalée ci-dessus : garder l'écriture
+  automatique désactivée jusqu'à arbitrage explicite.
+- **Fichiers impactés :** `face-match-review.js`, `face-match-review-view.js`,
+  `face-vault.js`, `face-vault-android.js`, `family-memory-indexing.js`,
+  `tests/face-match-review.test.js`, `tests/face-revocation.test.js`.
+- **Dépendances :** B-05 et arbitrage sur FACE-015 ; code d'interface découplé
+  derrière le flag en attendant.
+- **Effort estimé :** M (4–6 j.p.).
+- **Critère d'acceptation :** candidat non confirmé absent des résultats ; après
+  confirmation, association `face-match` visible avec provenance ; correction ou
+  retrait est persistant et ne modifie pas les annotations manuelles. Aucun
+  gabarit, score ou photo n'est exporté ou envoyé.
+
+### B-07 — Construire le service de recherche de mémoire
+
+- **Objectif :** exposer une recherche unifiée et réutilisable par Recherche et
+  l'Assistant.
+- **Description :** créer `family-memory-service.js` avec adaptateurs en lecture
+  pour annotations, profils, groupes et associations face-match autorisées.
+  Distinguer provenance manuelle, métadonnée et face-match ; ne pas recopier les
+  gabarits ou fusionner les magasins. Inclure la couverture réellement indexée.
+- **Fichiers impactés :** `family-memory-service.js` (nouveau),
+  `moments-life-search.js`, `photo-annotations.js`, `face-match-review.js`,
+  `state.js`, `tests/family-memory-service.test.js` (nouveau).
+- **Dépendances :** B-01, B-02, B-06.
+- **Effort estimé :** M (4–6 j.p.).
+- **Critère d'acceptation :** mêmes filtres et résultats quel que soit l'appelant ;
+  provenance exacte conservée ; profil révoqué/supprimé absent ; aucun résultat
+  biométrique sans activation autorisée.
+
+### B-08 — Ajouter les recherches multi-personnes, groupes, événements et périodes
+
+- **Objectif :** répondre aux recherches de souvenirs formulées par critères
+  familiaux compréhensibles.
+- **Description :** étendre l'interpréteur à plusieurs personnes (toutes présentes
+  pour « ensemble »), groupe nommé, tags d'événements et intervalles de dates ;
+  conserver demandes de précision sur les noms et événements ambigus. Un
+  anniversaire n'est retourné que s'il existe une annotation d'événement
+  explicite, pas sur la seule base d'une date de naissance.
+- **Fichiers impactés :** `moments-life-query.js`, `moments-life-search.js`,
+  `family-memory-service.js`, `tests/moments-life-query.test.js`,
+  `tests/moments-life-search.test.js`, `tests/moments-life-corpus.test.js`.
+- **Dépendances :** B-03, B-07.
+- **Effort estimé :** L (6–10 j.p.).
+- **Critère d'acceptation :** cas automatisés vérifient personne seule, intersection
+  de deux personnes, groupe, événement annoté, année/période, ambiguïté et
+  couverture vide ; les résultats correspondent au corpus annoté, sans identité
+  ou événement inventé.
+
+### B-09 — Finaliser timeline, détails et accès aux sources
+
+- **Objectif :** rendre les résultats mémoire explorables et corrigeables.
+- **Description :** réutiliser le regroupement existant par jour/mois/événement ;
+  ajouter accès au groupe/personne et à l'annotation depuis le résultat, conserver
+  provenance, date corrigée et limites d'accès à l'original.
+- **Fichiers impactés :** `photo-timeline.js`, `app.js`, `index.html`,
+  `styles.css`, `tests/e2e/moments-life.spec.js` (nouveau).
+- **Dépendances :** B-07, B-08.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** les groupes de résultats sont exacts, la copie locale
+  s'ouvre, les annotations sont corrigeables et l'interface ne promet pas l'accès
+  à l'original lorsqu'il n'est pas vérifié.
+
+**Clôture du Lot B :** cycle de vie personne/groupe fonctionnel ; recherche locale
+multi-personnes, événement et période opérationnelle ; annotations et associations
+restent séparées par provenance ; indexation est annulable et contrôlée.
+
+## Lot C — Monétisation
+
+### C-01 — Implémenter le catalogue Gratuit/Premium
+
+- **Objectif :** centraliser les produits, périodes et droits utilisés par
+  l'interface et les services.
+- **Description :** créer une configuration versionnée avec produits mensuel et
+  annuel, fonctionnalités par entitlement et états de disponibilité. Recommandation
+  de droits : fonctions de base et annotations manuelles gratuites ; Assistant
+  enrichi et recherche mémoire en langage naturel Premium. Ne pas conditionner
+  export, suppression ou accès aux données déjà locales.
+- **Fichiers impactés :** `premium-products.js` (nouveau),
+  `tests/premium-products.test.js` (nouveau), `index.html`, `app.js`.
+- **Dépendances :** arbitrage des prix et droits ; le contrat et les tests peuvent
+  être codés avant publication des valeurs commerciales.
+- **Effort estimé :** S (1–2 j.p.).
+- **Critère d'acceptation :** l'offre et les droits sont lus depuis un catalogue
+  unique ; scénario Free/Premium et mensuel/annuel couvert par tests ; données
+  existantes jamais masquées ou supprimées.
+
+### C-02 — Créer le service d'entitlements locaux
+
+- **Objectif :** traduire l'état de la boutique en droits applicatifs cohérents.
+- **Description :** créer un `entitlement-service.js` avec états `free`,
+  `active`, `grace`, `expired`, `pending`, `error`; cache local explicite,
+  horodatage de dernière vérification, expiration et événements d'actualisation.
+  La source de vérité d'achat reste l'adaptateur de boutique, pas une valeur UI
+  modifiable.
+- **Fichiers impactés :** `entitlement-service.js` (nouveau),
+  `premium-products.js`, `db.js`, `state.js`,
+  `tests/entitlement-service.test.js` (nouveau).
+- **Dépendances :** C-01.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** restauration/expiration met à jour les droits sans
+  supprimer ni verrouiller consultation, export ou suppression des données.
+
+### C-03 — Intégrer Google Play Billing
+
+- **Objectif :** permettre l'achat Android mensuel/annuel, la restauration et la
+  lecture de l'état d'abonnement.
+- **Description :** ajouter un `google-play-billing-adapter.js` derrière une
+  interface commune ; gérer attente, succès, annulation, erreur, renouvellement,
+  restauration et lien vers la gestion de l'abonnement Google Play. Ajouter le
+  pont Capacitor retenu et ses produits Play ; n'envoyer au service de facturation
+  que les jetons et métadonnées de transaction nécessaires, jamais le contenu
+  local.
+- **Fichiers impactés :** `google-play-billing-adapter.js` (nouveau),
+  `package.json`, `package-lock.json`, `capacitor.config.json`,
+  `android/app/build.gradle`, `android/app/src/main/java/fr/familiia/app/MainActivity.java`,
+  `tests/google-play-billing-adapter.test.js` (nouveau).
+- **Dépendances :** C-01, C-02, choix du pont Capacitor compatible avec la version
+  du projet ; tests d'achat dans l'environnement Play prévu.
+- **Effort estimé :** L (6–10 j.p.).
+- **Critère d'acceptation :** achat et query/restore Play donnent l'entitlement
+  attendu ; abandon et erreurs sont explicites ; expiration ne supprime aucune
+  donnée ; aucune photo/document n'apparaît dans les requêtes de facturation.
+
+### C-04 — Livrer la stratégie d'abonnement Web
+
+- **Objectif :** proposer l'achat et le renouvellement Premium dans la version Web.
+- **Description :** créer un `web-billing-adapter.js` et le raccordement à un
+  paiement hébergé ; prévoir une API de facturation isolée pour créer la session,
+  recevoir l'état de paiement et délivrer un entitlement vérifiable. Aucun contenu
+  Famili-IA ne rejoint ce service. Recommandation : fournisseur Web hébergé et
+  droit limité à ce canal au lancement ; pas de transfert Web/Android sans compte
+  de facturation explicitement approuvé.
+- **Fichiers impactés :** `web-billing-adapter.js` (nouveau),
+  `api/billing/checkout.js` (nouveau), `api/billing/webhook.js` (nouveau),
+  `entitlement-service.js`, `package.json`, `tests/web-billing-adapter.test.js`
+  (nouveau).
+- **Dépendances :** C-01, C-02 et arbitrage fournisseur/hébergement. Le reste des
+  lots continue sans ce choix.
+- **Effort estimé :** L (6–10 j.p.).
+- **Critère d'acceptation :** paiement réussi, refusé, annulé, renouvelé et expiré
+  sont représentés sans ambiguïté ; preuve de paiement/entitlement vérifiable ;
+  les seules données transmises sont celles de la transaction.
+
+### C-05 — Créer l'écran d'offres et d'achat
+
+- **Objectif :** expliquer les offres et démarrer un achat depuis les points
+  Premium.
+- **Description :** remplacer le texte actuel « offres non définies » par
+  comparaison Gratuit/Premium, prix fournis par la boutique, périodes, limites,
+  avantages famille et action d'achat. Afficher la portée plateforme de
+  l'abonnement et l'indisponibilité lorsque la boutique échoue.
+- **Fichiers impactés :** `index.html`, `app.js`, `styles.css`,
+  `premium-products.js`, `tests/e2e/premium-offers.spec.js` (nouveau).
+- **Dépendances :** C-01, C-03 et C-04.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** prix et période affichés viennent du store actif ;
+  aucune offre ne semble achetée avant retour confirmé de la boutique.
+
+### C-06 — Créer l'écran Abonnement, restauration et expiration
+
+- **Objectif :** gérer le droit actif et le cycle de vie après l'achat.
+- **Description :** montrer l'état, la plateforme, la période et la date
+  d'expiration connue ; proposer restaurer et ouvrir la gestion/résiliation de la
+  boutique. À expiration, suspendre uniquement les nouvelles fonctions Premium ;
+  préserver données, consultation, export et suppression.
+- **Fichiers impactés :** `index.html`, `app.js`, `styles.css`,
+  `entitlement-service.js`, adaptateurs Android/Web,
+  `tests/e2e/premium-subscription.spec.js` (nouveau).
+- **Dépendances :** C-02 à C-05.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** cas achat, restauration, expiration, résiliation
+  demandée et erreur sont visibles ; résilier n'efface rien ; le délai de fin de
+  droit suit la réponse de la boutique.
+
+**Clôture du Lot C :** offre et produits configurés ; achat, restauration et cycle
+de vie prouvés séparément sur Play et Web ; entitlements cohérents ; droits d'accès
+aux données conservés indépendamment de l'abonnement.
+
+## Lot D — Intégration finale
+
+### D-01 — Relier Assistant et mémoire
+
+- **Objectif :** rendre la mémoire interrogeable en langage naturel sans créer une
+  deuxième recherche.
+- **Description :** fournir à `assistant-service.js` le contrat de
+  `family-memory-service.js` ; convertir les résultats et annotations en preuves
+  locales typées. Pour les photos, répondre sur personne, tag, période et
+  provenance uniquement ; renvoyer les photos à consulter plutôt que prétendre
+  décrire leur contenu.
+- **Fichiers impactés :** `assistant-service.js`, `family-memory-service.js`,
+  `assistant-context.js`, `app.js`, `tests/assistant-service.test.js`,
+  `tests/e2e/assistant-memory.spec.js` (nouveau).
+- **Dépendances :** A-01 à A-04, B-07 à B-09.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** questions sur une personne, plusieurs personnes,
+  événement annoté et période produisent les mêmes résultats qu'en Recherche ;
+  ambiguïté et absence de couverture restent explicites.
+
+### D-02 — Raccorder Premium aux fonctionnalités
+
+- **Objectif :** appliquer Free/Premium sans couper l'accès aux données locales.
+- **Description :** vérifier l'entitlement avant lancement de l'Assistant enrichi,
+  des fonctions mémoire Premium et de l'indexation qualifiée ; afficher le motif
+  du verrouillage et un accès aux offres. Ne pas verrouiller profils, annotations
+  manuelles, consultation, export ou suppression.
+- **Fichiers impactés :** `entitlement-service.js`, `premium-products.js`,
+  `assistant-service.js`, `family-memory-service.js`, `family-memory-indexing.js`,
+  `app.js`, `index.html`, tests unitaires associés.
+- **Dépendances :** A-05, B-09, C-01 à C-06.
+- **Effort estimé :** S (1–2 j.p.).
+- **Critère d'acceptation :** tests Free, Premium actif, boutique hors ligne et
+  abonnement expiré vérifient chaque capacité ; aucune transition n'efface ou ne
+  rend illisible une donnée déjà locale.
+
+### D-03 — Traiter les appareils incompatibles et états dégradés
+
+- **Objectif :** conserver une expérience utilisable sans modèle ou matériel
+  compatible.
+- **Description :** relier l'état de qualification locale existant ; désactiver
+  seulement l'inférence/indexation indisponible, expliquer la limite et préserver
+  recherche manuelle, annotations et timeline. Ne jamais basculer vers un service
+  distant.
+- **Fichiers impactés :** `local-ai.js`, `local-ai-policy.js`,
+  `assistant-service.js`, `family-memory-indexing.js`, `app.js`, `index.html`,
+  `tests/e2e/assistant-memory.spec.js`.
+- **Dépendances :** A-04, B-05, D-01.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** modèle absent, appareil non qualifié, manque de
+  mémoire et erreur de coffre affichent un état explicite ; les fonctions non
+  dépendantes du modèle restent utilisables.
+
+### D-04 — Vérifier les parcours intégrés de Phase 7
+
+- **Objectif :** confirmer les critères de clôture sur les fonctionnalités livrées,
+  sans lancer une campagne globale.
+- **Description :** exécuter les tests unitaires ciblés des services modifiés,
+  E2E assistant/mémoire/achat et builds Web/Android concernés. Utiliser uniquement
+  données synthétiques ; les essais Play se font dans l'environnement de test de
+  la boutique. Ne pas relancer E.4, E.5 ou E.6.
+- **Fichiers impactés :** `tests/assistant-service.test.js`,
+  `tests/family-memory-service.test.js`, tests ciblés `tests/e2e/`,
+  `package.json` (scripts ciblés si nécessaire), configuration de build Android.
+- **Dépendances :** A-05, B-09, C-06, D-01 à D-03.
+- **Effort estimé :** M (3–5 j.p.).
+- **Critère d'acceptation :** les tests ciblés et builds déclarés pour chaque
+  plateforme passent ; tout échec ou prérequis externe non satisfait reste
+  explicitement bloquant, sans être masqué par un résultat simulé.
+
+**Clôture du Lot D :** mêmes contrats de résultats et droits sur Assistant,
+Recherche et achats ; états dégradés compréhensibles ; tests ciblés Web/Android
+passants, sans élargissement au corpus de tests global.
+
+## Ordre d'exécution, chemin critique et clôture
+
+**Ordre optimal :** A-01 et B-01 en parallèle ; A-02 à A-04 puis A-05 ; B-02,
+B-03 et B-04 après B-01 ; B-05 après B-04 ; B-06 après B-05 et l'arbitrage
+FACE-015 ; B-07 après B-01/B-02/B-06 ; B-08 puis B-09 ; C-01/C-02 en parallèle
+avec A/B, puis C-03/C-04 et C-05/C-06 ; enfin D-01 à D-04.
+
+**Chemin critique :** B-01 → B-02 → B-04 → B-05 → B-06 → B-07 → B-08 → B-09
+→ D-01 → D-02/D-03 → D-04. En parallèle : A-01 → A-02/A-03/A-04 → A-05 ;
+C-01 → C-02 → C-03/C-04 → C-05 → C-06. Le raccordement au moteur face-match
+peut rester derrière le feature flag si son arbitrage ou ses prérequis indépendants
+ne sont pas clos ; cela ne bloque pas la mémoire manuelle.
+
+**Développement parallélisable :** un contributeur peut avancer sur A-01 à A-04,
+un autre sur B-01 à B-05 après accord des contrats de données, et un troisième
+sur C-01/C-02. B-06 et D-01 doivent attendre leurs interfaces stables. C-03 et
+C-04 peuvent être réalisés séparément derrière le même contrat d'entitlement.
+
+**Critères objectifs de clôture de la Phase 7 :**
+
+1. Assistant Web/Android répond à partir des sources locales et preuves valides,
+   expose inconnues et conflits, compare plusieurs documents et ne modifie rien
+   sans confirmation.
+2. Mémoire locale gère personnes, fusion, groupes, annotations, indexation
+   contrôlée, recherches par une ou plusieurs personnes, période et événement,
+   ainsi que la timeline et l'accès à la copie.
+3. Les associations faciales restent séparées, locales et masquées si le flag ou
+   les gates les désactivent ; aucun gabarit n'est exporté ou transmis.
+4. Achats et restauration mensuels/annuels fonctionnent sur chaque canal retenu ;
+   expiration/résiliation préservent les données, l'export et la suppression.
+5. Free/Premium, appareils incompatibles et erreurs de boutique ont des états UI
+   explicites ; tests ciblés et builds Web/Android réussissent.
+6. Aucun prérequis E.4/E.5/E.6 n'a été requalifié ni présenté comme terminé par
+   la Phase 7. La campagne globale reste dans sa phase finale.
+
+**Reste à réaliser après backlog :** estimation initiale de 83–137 jours-personne,
+tests ciblés inclus, hors délais de boutiques et décisions de prix/fournisseur.
+Environ 30 % de la Phase 7 est déjà présent (Assistant documentaire local,
+profils/annotations/recherche/timeline manuels) ; environ 70 % reste à intégrer.
+Pour une seule personne à temps plein, ordre de grandeur 17–28 semaines ; deux
+personnes peuvent réduire le calendrier à environ 10–18 semaines si les interfaces
+A/B/C sont stabilisées et les tâches parallèles réellement séparées.
 
 ### Phase 7bis — Adapter l'IA locale aux capacités réelles sur Android
 

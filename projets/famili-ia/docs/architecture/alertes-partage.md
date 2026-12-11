@@ -1,6 +1,6 @@
 # Alertes familiales : état actuel, scénarios de partage et architecture
 
-Document du chantier 5 du [plan](../../DEVELOPPEMENT_PLAN.md), actualisé d'après le code ([alert-engine.js](../../alert-engine.js), [state.js](../../state.js), [db.js](../../db.js), [app.js](../../app.js)). L'attribution locale et l'export manuel ponctuel sont implémentés ; les imports réels restent à valider. Les scénarios et architectures des sections 2 à 6 sont historiques : aucune synchronisation ni aucun partage collaboratif n'est engagé.
+Document du chantier 5 du [plan](../../DEVELOPPEMENT_PLAN.md), actualisé d'après le code ([alert-engine.js](../../alert-engine.js), [state.js](../../state.js), [db.js](../../db.js), [app.js](../../app.js)). L'attribution locale et l'export manuel ponctuel sont implémentés ; la validation réelle est partielle (section 9). Les scénarios et architectures des sections 2 à 6 sont historiques : aucune synchronisation ni aucun partage collaboratif n'est engagé.
 
 ## 1. Cartographie de l'existant (étape 5.1)
 
@@ -100,4 +100,20 @@ Tant que cette mission n'est pas engagée, les alertes restent affichées comme 
 - **Où :** Rappels, repli « Envoyer mes rappels » (tous les rappels en cours, limités au membre filtré le cas échéant) et « Exporter ce rappel (.ics) » dans « Gérer cette alerte ». Le repli indique combien de rappels seront inclus et prévient qu'un envoi ne peut être ni retiré ni mis à jour.
 - **Contenu :** pour chaque alerte de document active et datée : catégorie, date (journée entière), niveau dans le résumé, statut provisoire dans l'agenda si la source est à vérifier, alarme demandée 3 jours avant. **Jamais** le titre, l'extrait, le nom de fichier, l'identifiant du document ni le responsable. L'identifiant d'événement est un condensat stable, mais le réimport peut mettre à jour ou dupliquer selon l'agenda : ce comportement doit être vérifié. Code : [alert-export.js](../../alert-export.js).
 - **Envoi :** navigateur de bureau : partage de fichier si le navigateur le permet, sinon téléchargement. **Android :** la WebView n'a ni `navigator.share` ni téléchargement de blob (vérifié sur émulateur) ; le fichier est donc écrit dans le cache privé de l'application (`Filesystem`) puis passé au menu de partage système (`@capacitor/share`). Aucune permission ajoutée. Le résumé texte est copié dans le presse-papiers.
-- **Limites :** aucun suivi ni révocation ; pas de mise à jour automatique d'un agenda déjà importé ; import dans Google Agenda, Outlook et Apple Agenda et partage depuis un téléphone physique non vérifiés ; iOS non testé ; le fichier reste dans le cache privé Android jusqu'à l'export suivant (même nom) ou son nettoyage par le système.
+- **Limites :** aucun suivi ni révocation ; pas de mise à jour automatique d'un agenda déjà importé. La validation sur appareil et dans les agendas est partielle (section 9) ; iOS n'est pas testé. Le fichier reste dans le cache privé Android jusqu'à l'export suivant (même nom) ou son nettoyage par le système.
+
+## 9. Validation terrain partielle — tablette Android et Web
+
+Essais sur Galaxy Tab A8 sous Android 14, avec un document et un profil fictifs. L'application Android a indexé le document ; affectation et filtre par profil, reports de 1 et 7 jours et reprise ont été vérifiés. Après correction de l'échéance, la preuve d'origine et la copie source restent accessibles ; la correction et la preuve persistent au rechargement. La suppression confirmée du rappel reste effective après rechargement et la copie source reste accessible. La création du fichier fictif a utilisé une injection dans le contrôle WebView, pas le sélecteur natif.
+
+L'export individuel Android a ouvert le partage système. Le fichier produit contient une échéance fictive en journée entière au 25 décembre 2026 et une alarme demandée trois jours avant. Une copie de ce fichier a été déposée dans Téléchargements par ADB pour les imports ci-dessous ; ce n'est pas une validation d'import direct depuis le partage système.
+
+| Cible | Observation |
+| --- | --- |
+| **Google Agenda Web sur la tablette** | Selon l'utilisateur, import réussi, journée entière au 25 décembre 2026, alarme J-3 présente et second import mettant à jour l'événement. |
+| **Outlook Web sur la tablette** | Selon l'utilisateur, premier et second imports réussis ; date, alarme et éventuelle duplication au second import ne sont pas confirmées. |
+| **Google Agenda Android** | Non installé et non testé ; l'utilisateur ne souhaite pas ou ne peut pas l'installer pour cet essai. |
+| **Outlook Android** | Non proposé à l'ouverture du fichier `.ics` ; aucun import dans son agenda n'a été vérifié. Le partage Android propose une activité de rédaction Outlook, ce qui ne démontre pas un import calendrier. |
+| **Chrome Android, Famili-IA Web** | Rappel fictif et preuve affichés. L'utilisateur confirme le téléchargement individuel et la copie du résumé. Lors d'un essai automatisé par connexion de débogage, un téléchargement a été annulé ; ce résultat ne remplace pas l'observation manuelle. |
+
+Ces observations ne prouvent pas le comportement d'autres agendas, appareils ou fuseaux horaires. Le test prévu sur téléphone réel n'est pas réalisé. La Phase 5 reste ouverte : Google Agenda Android et les détails de l'import Outlook Web restent à vérifier, ainsi que les autres critères encore non démontrés.
