@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 local-models/embeddinggemma/
+local-models/siglip2/
 local-models/vision/
 android/app/build/
 tests/fixtures/photo-exif/device-corpus/
