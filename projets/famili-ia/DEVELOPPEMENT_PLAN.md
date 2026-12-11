@@ -676,10 +676,14 @@ par ce backlog.
 Efforts en jours-personne (j.p.), développement et tests ciblés compris, hors
 délais de validation des boutiques : S = 1–2, M = 3–5, L = 6–10. Les nouveaux
 fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
+Chaque tâche porte une case de suivi : `[ ]` signifie à faire et `[x]` validée
+selon son critère d'acceptation et les preuves notées dans la tâche. La case de
+phase reste décochée tant que tous les lots ne sont pas clôturés.
 
 ## Lot A — Assistant enrichi
 
 ### A-01 — Créer le service et l'orchestration unique
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** centraliser une requête Assistant sans dupliquer les moteurs de
   Recherche ou de mémoire.
@@ -701,6 +705,7 @@ fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
   `tests/assistant-service.test.js` et E2E Assistant/sémantique ciblés.
 
 ### A-02 — Normaliser preuves, citations et inconnues
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** garantir que chaque réponse factuelle correspond à une preuve
   locale consultable.
@@ -716,8 +721,17 @@ fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** citation absente, non littérale, révision périmée,
   source ambiguë ou fait non établi donne un état explicite sans réponse factuelle.
+- **Statut (12 décembre 2026) : livré.** `assistant-evidence.js` normalise chaque
+  réponse en `response.assistant` : statut (`answered`, `clarification`,
+  `no-evidence`, `conflict`, `stale`, `error`), preuves (id, texte, provenance,
+  révision, lien de source) et citations. `answered` exige des preuves complètes ;
+  une citation non littérale ou hors preuves fait refuser la réponse Qwen et garde
+  la réponse locale. Les réponses mémoire doivent fournir leurs preuves. Tests :
+  `tests/assistant-service.test.js` ; E2E Assistant ciblés. L'affichage dédié des
+  statuts dans l'interface relève de A-05.
 
 ### A-03 — Ajouter les comparaisons multi-documents
+- [ ] À faire
 
 - **Objectif :** comparer plusieurs pièces personnelles sans masquer leurs
   contradictions.
@@ -735,6 +749,7 @@ fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
   remplacée par une supposition.
 
 ### A-04 — Garantir le repli déterministe
+- [ ] À faire
 
 - **Objectif :** maintenir une réponse utile et honnête quand le modèle local est
   absent, incompatible, annulé ou invalide.
@@ -749,6 +764,7 @@ fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
   sortie invalide, aucun extrait admissible et réponse déterministe explicite.
 
 ### A-05 — Terminer l'interface Assistant
+- [ ] À faire
 
 - **Objectif :** livrer le parcours de question, réponse, preuve, inconnue et
   action proposée sur Web et Android.
@@ -770,6 +786,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 ## Lot B — Mémoire familiale intelligente
 
 ### B-01 — Définir les contrats et la persistance locale des groupes
+- [ ] À faire
 
 - **Objectif :** fournir aux parcours une identité stable pour les personnes et
   groupes de mémoire.
@@ -785,6 +802,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   groupes et liens de membres survivent au redémarrage et rejettent les IDs absents.
 
 ### B-02 — Livrer le cycle de vie des personnes et la fusion
+- [ ] À faire
 
 - **Objectif :** gérer création, correction, fusion et suppression sans perdre les
   associations liées.
@@ -803,6 +821,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   dérivés appartenant au profil supprimé.
 
 ### B-03 — Créer et gérer les groupes familiaux
+- [ ] À faire
 
 - **Objectif :** permettre de rechercher un ensemble de personnes récurrent.
 - **Description :** ajouter créer, renommer, modifier les membres et supprimer un
@@ -817,6 +836,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   membres.
 
 ### B-04 — Sélectionner les photos locales à indexer
+- [ ] À faire
 
 - **Objectif :** relier l'indexation au corpus que l'utilisateur a effectivement
   importé et dont les octets sont présents localement.
@@ -834,6 +854,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   aucun contenu n'est lu avant le consentement propre à la tâche.
 
 ### B-05 — Intégrer progression, annulation et consentements
+- [ ] À faire
 
 - **Objectif :** rendre l'indexation compréhensible et contrôlable dans
   l'application standard.
@@ -853,6 +874,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   purge ses dérivés ; aucune annotation manuelle n'est effacée par la purge.
 
 ### B-06 — Relier les rapprochements aux personnes avec confirmation
+- [ ] À faire
 
 - **Objectif :** transformer les candidats en associations locales consultables,
   sans confondre suggestion et donnée confirmée.
@@ -874,6 +896,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   gabarit, score ou photo n'est exporté ou envoyé.
 
 ### B-07 — Construire le service de recherche de mémoire
+- [ ] À faire
 
 - **Objectif :** exposer une recherche unifiée et réutilisable par Recherche et
   l'Assistant.
@@ -891,6 +914,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   biométrique sans activation autorisée.
 
 ### B-08 — Ajouter les recherches multi-personnes, groupes, événements et périodes
+- [ ] À faire
 
 - **Objectif :** répondre aux recherches de souvenirs formulées par critères
   familiaux compréhensibles.
@@ -910,6 +934,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   ou événement inventé.
 
 ### B-09 — Finaliser timeline, détails et accès aux sources
+- [ ] À faire
 
 - **Objectif :** rendre les résultats mémoire explorables et corrigeables.
 - **Description :** réutiliser le regroupement existant par jour/mois/événement ;
@@ -930,6 +955,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
 ## Lot C — Monétisation
 
 ### C-01 — Implémenter le catalogue Gratuit/Premium
+- [ ] À faire
 
 - **Objectif :** centraliser les produits, périodes et droits utilisés par
   l'interface et les services.
@@ -948,6 +974,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   existantes jamais masquées ou supprimées.
 
 ### C-02 — Créer le service d'entitlements locaux
+- [ ] À faire
 
 - **Objectif :** traduire l'état de la boutique en droits applicatifs cohérents.
 - **Description :** créer un `entitlement-service.js` avec états `free`,
@@ -964,6 +991,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   supprimer ni verrouiller consultation, export ou suppression des données.
 
 ### C-03 — Intégrer Google Play Billing
+- [ ] À faire
 
 - **Objectif :** permettre l'achat Android mensuel/annuel, la restauration et la
   lecture de l'état d'abonnement.
@@ -985,6 +1013,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   donnée ; aucune photo/document n'apparaît dans les requêtes de facturation.
 
 ### C-04 — Livrer la stratégie d'abonnement Web
+- [ ] À faire
 
 - **Objectif :** proposer l'achat et le renouvellement Premium dans la version Web.
 - **Description :** créer un `web-billing-adapter.js` et le raccordement à un
@@ -1005,6 +1034,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   les seules données transmises sont celles de la transaction.
 
 ### C-05 — Créer l'écran d'offres et d'achat
+- [ ] À faire
 
 - **Objectif :** expliquer les offres et démarrer un achat depuis les points
   Premium.
@@ -1020,6 +1050,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   aucune offre ne semble achetée avant retour confirmé de la boutique.
 
 ### C-06 — Créer l'écran Abonnement, restauration et expiration
+- [ ] À faire
 
 - **Objectif :** gérer le droit actif et le cycle de vie après l'achat.
 - **Description :** montrer l'état, la plateforme, la période et la date
@@ -1042,6 +1073,7 @@ aux données conservés indépendamment de l'abonnement.
 ## Lot D — Intégration finale
 
 ### D-01 — Relier Assistant et mémoire
+- [ ] À faire
 
 - **Objectif :** rendre la mémoire interrogeable en langage naturel sans créer une
   deuxième recherche.
@@ -1060,6 +1092,7 @@ aux données conservés indépendamment de l'abonnement.
   ambiguïté et absence de couverture restent explicites.
 
 ### D-02 — Raccorder Premium aux fonctionnalités
+- [ ] À faire
 
 - **Objectif :** appliquer Free/Premium sans couper l'accès aux données locales.
 - **Description :** vérifier l'entitlement avant lancement de l'Assistant enrichi,
@@ -1076,6 +1109,7 @@ aux données conservés indépendamment de l'abonnement.
   rend illisible une donnée déjà locale.
 
 ### D-03 — Traiter les appareils incompatibles et états dégradés
+- [ ] À faire
 
 - **Objectif :** conserver une expérience utilisable sans modèle ou matériel
   compatible.
@@ -1093,6 +1127,7 @@ aux données conservés indépendamment de l'abonnement.
   dépendantes du modèle restent utilisables.
 
 ### D-04 — Vérifier les parcours intégrés de Phase 7
+- [ ] À faire
 
 - **Objectif :** confirmer les critères de clôture sur les fonctionnalités livrées,
   sans lancer une campagne globale.

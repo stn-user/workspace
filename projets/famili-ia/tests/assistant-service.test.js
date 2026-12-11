@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import test from "node:test";
 import { IndexSession } from "../index-session.js";
 import { createAssistantService } from "../assistant-service.js";
@@ -203,4 +203,67 @@ test("the service validates its dependencies and questions", async () => {
   assert.throws(() => createAssistantService({ session: new IndexSession(), getDocuments: () => [], memory: {} }), TypeError);
   const { service } = setup();
   await assert.rejects(() => service.ask("   "), TypeError);
+});
+
+test("every answer carries a normalized status and complete evidence", async () => {
+  const deterministic = await setup().service.ask(QUESTION);
+  const { assistant } = deterministic.response;
+  assert.equal(assistant.status, "answered");
+  assert.equal(assistant.evidence.length, 1);
+  assert.deepEqual(Object.keys(assistant.evidence[0]).sort(),
+    ["accountRef", "id", "itemId", "kind", "name", "provenance", "revision", "sourceId", "sourceLink", "text"]);
+  assert.equal(assistant.evidence[0].text, FACT);
+  assert.equal(assistant.evidence[0].sourceLink.kind, "copy");
+
+  const modelled = await setup({ qwen: { isSupported: () => true, generate: async () => answeredByModel } })
+    .service.ask(QUESTION);
+  assert.equal(modelled.response.assistant.status, "answered");
+  assert.deepEqual(modelled.response.assistant.citations.map(item => item.quote), [FACT]);
+
+  const abstained = await setup({
+    qwen: { isSupported: () => true, generate: async () => ({ status: "abstained", answer: "Non établi.", claims: [] }) }
+  }).service.ask(QUESTION);
+  assert.equal(abstained.response.assistant.status, "no-evidence");
+
+  const unknown = await setup().service.ask("Quel est le numéro de la mutuelle ?");
+  assert.equal(unknown.response.assistant.status, "no-evidence");
+});
+
+test("a model citation missing from the evidence is refused and the local answer is kept", async () => {
+  const { service } = setup({
+    qwen: {
+      isSupported: () => true,
+      generate: async () => ({ ...answeredByModel,
+        claims: [{ text: "x", citations: [{ evidenceId: "evidence-9", quote: FACT }] }] })
+    }
+  });
+  const result = await service.ask(QUESTION);
+  assert.equal(result.outcome, "answered");
+  assert.equal(result.response.modelAnswer, undefined);
+  assert.equal(result.response.assistant.status, "answered");
+});
+
+test("memory answers need complete evidence to be factual", async () => {
+  const proof = { id: "m-1", kind: "annotation", text: "Lucas à Noël 2025", name: "Noël.jpg", sourceId: "local",
+    accountRef: null, itemId: "p1", provenance: "Stockage local", revision: "abc",
+    sourceLink: { kind: "search", sourceId: "local", accountRef: null, itemId: "p1" } };
+  const answer = evidence => setup({ memory: { answer: async () => ({ answer: "1 photo", matches: [], status: "supported", evidence }) } })
+    .service.ask("Photos de Lucas ?");
+  assert.equal((await answer([proof])).response.assistant.status, "answered");
+  assert.equal((await answer([])).response.assistant.status, "no-evidence");
+  assert.equal((await answer([{ ...proof, revision: "" }])).response.assistant.status, "no-evidence");
+});
+
+test("ambiguous sources, stale revisions and clarifications never yield a factual status", async () => {
+  const documents = [
+    { id: "a", name: "Facture A piscine.txt", isLocal: true, content: "Montant total : 100 euros" },
+    { id: "b", name: "Facture B piscine.txt", isLocal: true, content: "Montant total : 200 euros" }
+  ];
+  const conflict = await setup({ documents }).service.ask(QUESTION);
+  assert.equal(conflict.response.assistant.status, "conflict");
+  const clarification = await setup().service.ask("Quel ?");
+  assert.equal(clarification.response.assistant.status, "clarification");
+  const { normalizeAssistantAnswer } = await import("../assistant-evidence.js");
+  const response = (await setup().service.ask(QUESTION)).response;
+  assert.equal(normalizeAssistantAnswer(response, { isCurrent: () => false }).status, "stale");
 });

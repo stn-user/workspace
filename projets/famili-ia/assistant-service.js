@@ -2,6 +2,7 @@ import {
   addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
 import { LOCAL_QWEN_LIMITS, LocalQwenError } from "./assistant-local-qwen.js";
+import { normalizeAssistantAnswer } from "./assistant-evidence.js";
 import { buildSearchResponse } from "./search-utils.js";
 
 export const ASSISTANT_SERVICE_VERSION = 1;
@@ -162,12 +163,15 @@ export function createAssistantService({
       const remembered = await memory.answer({ question, signal: request.controller.signal });
       if (request.controller.signal.aborted) return { outcome: "cancelled", statusMessage: CANCELLED_STATUS };
       if (remembered) {
-        return { outcome: "answered", response: { ...remembered, source: "memory" },
-          statusMessage: remembered.statusMessage ?? DEFAULT_STATUS };
+        const response = { ...remembered, source: "memory" };
+        response.assistant = normalizeAssistantAnswer(response);
+        return { outcome: "answered", response, statusMessage: remembered.statusMessage ?? DEFAULT_STATUS };
       }
     }
     let response = await buildDocumentResponse(question, request, notify);
     if (!response) return { outcome: "cancelled", statusMessage: CANCELLED_STATUS };
+    let modelEvidence = null;
+    let generated = null;
 
     const semanticNotice = response.semanticStatus === "unavailable"
       ? `Recherche sémantique locale indisponible : ${response.semanticError} Réponse fondée sur les résultats lexicaux.`
@@ -191,11 +195,17 @@ export function createAssistantService({
         request.context = response.context;
         notify("generating");
         try {
-          const generated = await model.generate({ question, evidence, signal: request.controller.signal });
+          const output = await model.generate({ question, evidence, signal: request.controller.signal });
           if (!isContextCurrent(response.context)) {
             throw new LocalQwenError("Une source a changé pendant la génération. Relancez la question pour actualiser les preuves.");
           }
-          response = withLocalQwenAnswer(response, evidence, generated);
+          const checked = normalizeAssistantAnswer(response, { modelEvidence: evidence, generated: output });
+          if (checked.status === "error") {
+            throw new LocalQwenError("Les preuves ou citations de la réponse Qwen sont incomplètes ; elle a été refusée.");
+          }
+          modelEvidence = evidence;
+          generated = output;
+          response = withLocalQwenAnswer(response, evidence, output);
           statusMessage = "Réponse Qwen3 locale affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.";
         } catch (error) {
           // Annulation et sources modifiées ont leur issue dédiée ; une panne du modèle garde la réponse locale.
@@ -210,6 +220,7 @@ export function createAssistantService({
     if (semanticNotice && !statusMessage.includes("Recherche sémantique locale indisponible")) {
       statusMessage += ` ${semanticNotice}`;
     }
+    response.assistant = normalizeAssistantAnswer(response, { modelEvidence, generated, isCurrent: isContextCurrent });
     return { outcome: "answered", response, statusMessage };
   }
 
