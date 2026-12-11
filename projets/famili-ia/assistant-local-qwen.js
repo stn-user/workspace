@@ -57,9 +57,10 @@ const responseSchema = {
 };
 
 export class LocalQwenError extends Error {
-  constructor(message) {
+  constructor(message, code = "unavailable") {
     super(message);
     this.name = "LocalQwenError";
+    this.code = code;
   }
 }
 
@@ -113,33 +114,33 @@ export function validateLocalQwenOutput(rawOutput, evidence) {
     try {
       output = JSON.parse(output);
     } catch {
-      throw new LocalQwenError("Qwen a renvoyé un JSON invalide ; la réponse a été refusée.");
+      throw new LocalQwenError("Qwen a renvoyé un JSON invalide ; la réponse a été refusée.", "invalid-output");
     }
   }
   if (!hasExactKeys(output, ["status", "answer", "claims"]) ||
       !statuses.includes(output.status) || !hasText(output.answer) || !Array.isArray(output.claims)) {
-    throw new LocalQwenError("La réponse de Qwen ne respecte pas le format attendu ; elle a été refusée.");
+    throw new LocalQwenError("La réponse de Qwen ne respecte pas le format attendu ; elle a été refusée.", "invalid-output");
   }
   if (["answered", "conflict"].includes(output.status) && output.claims.length === 0) {
-    throw new LocalQwenError("Qwen a renvoyé une réponse factuelle sans affirmation citée ; elle a été refusée.");
+    throw new LocalQwenError("Qwen a renvoyé une réponse factuelle sans affirmation citée ; elle a été refusée.", "invalid-output");
   }
 
   const citedEvidenceIds = new Set();
   for (const claim of output.claims) {
     if (!hasExactKeys(claim, ["text", "citations"]) || !hasText(claim.text) ||
         !Array.isArray(claim.citations) || claim.citations.length === 0) {
-      throw new LocalQwenError("Une affirmation de Qwen ne contient pas de citation valide ; la réponse a été refusée.");
+      throw new LocalQwenError("Une affirmation de Qwen ne contient pas de citation valide ; la réponse a été refusée.", "invalid-output");
     }
     for (const citation of claim.citations) {
       if (!hasExactKeys(citation, ["evidenceId", "quote"]) || !hasText(citation.evidenceId) ||
           !hasText(citation.quote) || !evidenceById.get(citation.evidenceId)?.includes(citation.quote)) {
-        throw new LocalQwenError("Une citation de Qwen n'est pas littérale dans les passages fournis ; la réponse a été refusée.");
+        throw new LocalQwenError("Une citation de Qwen n'est pas littérale dans les passages fournis ; la réponse a été refusée.", "invalid-output");
       }
       citedEvidenceIds.add(citation.evidenceId);
     }
   }
   if (output.status === "conflict" && citedEvidenceIds.size < 2) {
-    throw new LocalQwenError("Le conflit signalé par Qwen ne cite pas deux passages distincts ; la réponse a été refusée.");
+    throw new LocalQwenError("Le conflit signalé par Qwen ne cite pas deux passages distincts ; la réponse a été refusée.", "invalid-output");
   }
   return output;
 }
@@ -171,7 +172,7 @@ export async function requestLocalQwenRawOutput({ question, evidence, signal } =
   const abortRequest = () => controller.abort();
   if (signal?.aborted) {
     clearTimeout(timeout);
-    throw new LocalQwenError("La demande à Qwen local a été annulée.");
+    throw new LocalQwenError("La demande à Qwen local a été annulée.", "cancelled");
   }
   signal?.addEventListener("abort", abortRequest, { once: true });
 
@@ -193,8 +194,8 @@ export async function requestLocalQwenRawOutput({ question, evidence, signal } =
         signal: controller.signal
       });
     } catch (error) {
-      if (timedOut) throw new LocalQwenError("Qwen local n'a pas répondu dans le délai de 120 secondes.");
-      if (signal?.aborted) throw new LocalQwenError("La demande à Qwen local a été annulée.");
+      if (timedOut) throw new LocalQwenError("Qwen local n'a pas répondu dans le délai de 120 secondes.", "timeout");
+      if (signal?.aborted) throw new LocalQwenError("La demande à Qwen local a été annulée.", "cancelled");
       if (error instanceof TypeError) {
         throw new LocalQwenError("Ollama local est inaccessible ou refuse cette origine. Vérifiez son démarrage et OLLAMA_ORIGINS.");
       }

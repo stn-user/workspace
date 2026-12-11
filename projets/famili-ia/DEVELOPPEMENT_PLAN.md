@@ -756,7 +756,7 @@ phase reste décochée tant que tous les lots ne sont pas clôturés.
   `tests/assistant-service.test.js` ; E2E Assistant ciblés.
 
 ### A-04 — Garantir le repli déterministe
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** maintenir une réponse utile et honnête quand le modèle local est
   absent, incompatible, annulé ou invalide.
@@ -769,9 +769,15 @@ phase reste décochée tant que tous les lots ne sont pas clôturés.
 - **Effort estimé :** S (1–2 j.p.).
 - **Critère d'acceptation :** tests couvrent modèle absent, délai, annulation,
   sortie invalide, aucun extrait admissible et réponse déterministe explicite.
+- **Statut (12 décembre 2026) : livré.** `response.assistant.fallback` porte la
+  raison du repli : `model-absent`, `model-blocked`, `timeout`, `invalid-output`,
+  `model-error`, `question-too-long`, `no-admissible-evidence` (`null` si Qwen a
+  répondu) ; `LocalQwenError` expose un `code`. L'annulation garde l'issue
+  `cancelled`. L'Assistant précise « sans synthèse générée ». Tests :
+  `tests/assistant-service.test.js` ; E2E Assistant ciblés.
 
 ### A-05 — Terminer l'interface Assistant
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** livrer le parcours de question, réponse, preuve, inconnue et
   action proposée sur Web et Android.
@@ -786,6 +792,14 @@ phase reste décochée tant que tous les lots ne sont pas clôturés.
 - **Critère d'acceptation :** parcours E2E Web et Android vérifie question,
   citation ouvrable, abstention, conflit, erreur du modèle, annulation et refus
   d'action sans confirmation.
+- **Statut (12 décembre 2026) : livré.** Chaque réponse affiche son statut
+  normalisé et son origine (règles locales, Qwen3 local ou mémoire familiale),
+  la comparaison côte à côte, la note de repli, la citation avec « Voir la copie »
+  et l'action d'échéance soumise à confirmation. Preuve :
+  `tests/e2e/assistant-phase7.spec.js` — 6 scénarios Web et 4 scénarios en
+  émulation mobile Android (UA Android, viewport 390 px, sans Qwen). Limite : pas
+  d'essai sur appareil Android réel ; l'annulation et l'erreur du modèle ne sont
+  exercées qu'en Web, Qwen n'étant pas disponible sur mobile.
 
 **Clôture du Lot A :** A-01 à A-05 passent leurs tests ciblés ; toutes les réponses
 factuelles sont traçables ; le modèle n'écrit jamais dans les données.

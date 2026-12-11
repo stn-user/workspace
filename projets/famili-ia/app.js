@@ -482,6 +482,14 @@ function synchronizeStoredPhotoDocuments() {
   }
 }
 const experimentalIndex = new IndexSession();
+const ASSISTANT_STATUS_LABELS = Object.freeze({
+  answered: "Appuyée par une preuve",
+  clarification: "Précision nécessaire",
+  "no-evidence": "Information non établie",
+  conflict: "Sources en conflit : aucune valeur retenue",
+  stale: "Sources modifiées : relancez la question",
+  error: "Réponse indisponible"
+});
 const assistantResponseContexts = new Map();
 let assistantService = null;
 
@@ -7072,6 +7080,14 @@ function addAIMessage(response, container) {
   const bubble = msgDiv;
   addTextElement(bubble, "div", "who", "Famili-IA").prepend(auroreIcon("spark"));
   addTextElement(bubble, "p", "assistant-response-label", response.label);
+  const assistantStatus = response.assistant?.status;
+  if (assistantStatus) {
+    const origin = response.source === "memory" ? "Mémoire familiale locale"
+      : response.modelAnswer ? "Qwen3 local, citations contrôlées" : "Règles locales";
+    const badge = addTextElement(bubble, "p", "assistant-status-badge",
+      `${ASSISTANT_STATUS_LABELS[assistantStatus]} · Origine : ${origin}`);
+    badge.dataset.status = assistantStatus;
+  }
   if (response.context?.query) {
     addTextElement(bubble, "p", "household-note assistant-query",
       `Sujet recherché : ${response.context.query}. Périmètre : documents enregistrés, sans les filtres de Recherche.`);
@@ -7080,6 +7096,10 @@ function addAIMessage(response, container) {
     (response.status === 'supported' && response.matches[0]?.exactFact
       ? response.matches[0].exactFact : response.answer);
   addTextElement(bubble, "p", "assistant-answer", answer);
+  if (response.assistant?.fallback) {
+    addTextElement(bubble, "p", "household-note assistant-fallback",
+      `Réponse issue des règles locales, sans synthèse générée. ${response.assistant.fallback.message}`);
+  }
   const comparison = response.assistant?.comparison;
   if (comparison) {
     const verdictLabels = {

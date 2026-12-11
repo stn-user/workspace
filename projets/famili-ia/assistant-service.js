@@ -182,15 +182,17 @@ export function createAssistantService({
         ? "Aucune piste sémantique supplémentaire au seuil exploratoire ; résultats lexicaux conservés."
         : DEFAULT_STATUS);
 
+    let fallback = { reason: "model-absent", message: "Aucun modèle local n’est actif : réponse issue des règles locales." };
     if (model.isSupported()) {
-      const evidence = Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters
-        ? []
-        : prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
+      const tooLong = Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters;
+      const evidence = tooLong ? [] : prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
       const blocked = evidence.length ? model.getBlockedMessage() : null;
       if (!evidence.length) {
         statusMessage = describeModelSkip(question, response);
+        fallback = { reason: tooLong ? "question-too-long" : "no-admissible-evidence", message: statusMessage };
       } else if (blocked) {
         statusMessage = `${blocked} Réponse issue des règles locales.`;
+        fallback = { reason: "model-blocked", message: statusMessage };
       } else {
         request.context = response.context;
         notify("generating");
@@ -201,10 +203,11 @@ export function createAssistantService({
           }
           const checked = normalizeAssistantAnswer(response, { modelEvidence: evidence, generated: output });
           if (checked.status === "error") {
-            throw new LocalQwenError("Les preuves ou citations de la réponse Qwen sont incomplètes ; elle a été refusée.");
+            throw new LocalQwenError("Les preuves ou citations de la réponse Qwen sont incomplètes ; elle a été refusée.", "invalid-output");
           }
           modelEvidence = evidence;
           generated = output;
+          fallback = null;
           response = withLocalQwenAnswer(response, evidence, output);
           statusMessage = "Réponse Qwen3 locale affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.";
         } catch (error) {
@@ -214,13 +217,15 @@ export function createAssistantService({
           logger.error("Qwen3 local indisponible pour l'Assistant :", error);
           model.onFailure(error);
           statusMessage = `Qwen3 local n’a pas répondu : ${error.message} Réponse issue des règles locales.`;
+          fallback = { reason: error.code === "timeout" ? "timeout" : error.code === "invalid-output" ? "invalid-output" : "model-error",
+            message: statusMessage };
         }
       }
     }
     if (semanticNotice && !statusMessage.includes("Recherche sémantique locale indisponible")) {
       statusMessage += ` ${semanticNotice}`;
     }
-    response.assistant = normalizeAssistantAnswer(response, { modelEvidence, generated, isCurrent: isContextCurrent });
+    response.assistant = { ...normalizeAssistantAnswer(response, { modelEvidence, generated, isCurrent: isContextCurrent }), fallback };
     return { outcome: "answered", response, statusMessage };
   }
 

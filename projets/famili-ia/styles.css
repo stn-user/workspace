@@ -2991,6 +2991,11 @@ body.ui-theme.ui-warm {
 .assistant-view .assistant-response-label { color: var(--ui-accent); }
 .assistant-view .assistant-source { background: var(--ui-page); border-radius: 16px; }
 .assistant-proof-label { color: var(--ui-muted); font-size: 0.75rem; font-weight: 700; }
+.assistant-status-badge { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.25rem 0.625rem; border: 1px solid var(--ui-border); border-inline-start-width: 4px; border-radius: 8px; color: var(--ui-ink); font-size: 0.8rem; font-weight: 600; }
+.assistant-status-badge[data-status="conflict"], .assistant-status-badge[data-status="error"], .assistant-status-badge[data-status="stale"] { border-color: var(--ui-ink); border-style: dashed; border-inline-style: solid; }
+.assistant-comparison { margin: 0.5rem 0; padding: 0.625rem 0.875rem; border: 1px solid var(--ui-border); border-radius: 12px; }
+.assistant-comparison-list { margin: 0.375rem 0 0; padding-inline-start: 1.125rem; }
+.assistant-comparison-list li { overflow-wrap: anywhere; }
 .assistant-evidence { margin: 0.5rem 0 0.875rem; white-space: pre-wrap; }
 .assistant-evidence mark { color: var(--ui-ink); background: var(--ui-accent-tint); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .assistant-view .assistant-source-name { font-size: 0.85rem; }

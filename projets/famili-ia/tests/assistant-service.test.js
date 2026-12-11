@@ -2,7 +2,7 @@
 import test from "node:test";
 import { IndexSession } from "../index-session.js";
 import { createAssistantService } from "../assistant-service.js";
-import { LocalQwenError } from "../assistant-local-qwen.js";
+import { LocalQwenError, generateLocalQwenAnswer } from "../assistant-local-qwen.js";
 
 const QUESTION = "Quel est le montant de la piscine ?";
 const FACT = "Montant total : 321 euros TTC";
@@ -289,4 +289,32 @@ test("a multi-document comparison shows every value, conflicts and missing sourc
   assert.equal(incomplete.comparison.rows[1].value, null);
 
   assert.equal((await setup().service.ask(QUESTION)).response.assistant.comparison, null);
+});
+
+test("each fallback reason is distinguished and never presented as a generated answer", async () => {
+  const reasonOf = async (options, question = QUESTION) => {
+    const result = await setup(options).service.ask(question);
+    assert.equal(result.outcome, "answered");
+    assert.equal(result.response.modelAnswer, undefined);
+    assert.equal(result.response.assistant.status, "answered");
+    return result.response.assistant.fallback?.reason;
+  };
+  const failing = error => ({ qwen: { isSupported: () => true, generate: async () => { throw error; } } });
+
+  assert.equal(await reasonOf(), "model-absent");
+  assert.equal(await reasonOf({ qwen: { isSupported: () => true, getBlockedMessage: () => "Modèle bloqué.",
+    generate: async () => answeredByModel } }), "model-blocked");
+  assert.equal(await reasonOf(failing(new LocalQwenError("délai", "timeout"))), "timeout");
+  assert.equal(await reasonOf(failing(new LocalQwenError("Ollama inaccessible"))), "model-error");
+  assert.equal(await reasonOf({ qwen: { isSupported: () => true, generate: async input =>
+    generateLocalQwenAnswer(input, { requestRawOutput: async () => "pas du JSON" }) } }), "invalid-output");
+  assert.equal(await reasonOf({ qwen: { isSupported: () => true, generate: async () => answeredByModel } },
+    `${QUESTION}${" piscine".repeat(80)}`), "question-too-long");
+  const generated = await setup({ qwen: { isSupported: () => true, generate: async () => answeredByModel } }).service.ask(QUESTION);
+  assert.equal(generated.response.assistant.fallback, null);
+
+  const nothing = await setup({ qwen: { isSupported: () => true, generate: async () => answeredByModel } })
+    .service.ask("Quel est le numéro de la mutuelle ?");
+  assert.equal(nothing.response.assistant.status, "no-evidence");
+  assert.equal(nothing.response.assistant.fallback.reason, "no-admissible-evidence");
 });
