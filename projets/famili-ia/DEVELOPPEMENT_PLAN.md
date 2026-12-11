@@ -694,6 +694,11 @@ fichiers cités sont à créer ; les fichiers existants sont à faire évoluer.
 - **Critère d'acceptation :** tests démontrent un seul chemin d'orchestration pour
   les requêtes documentaires, les requêtes mémoire, l'annulation, l'état obsolète
   et l'erreur technique.
+- **Statut (12 décembre 2026) : livré.** `createAssistantService()` expose
+  `ask()`, `cancel()`, `abortIfStale()` ; adaptateurs injectés pour l'index, les
+  exemples, la recherche sémantique, la mémoire (`memory.answer()`, non branché
+  avant D-01) et Qwen. `app.js` ne conserve que le pilotage de l'interface. Tests :
+  `tests/assistant-service.test.js` et E2E Assistant/sémantique ciblés.
 
 ### A-02 — Normaliser preuves, citations et inconnues
 

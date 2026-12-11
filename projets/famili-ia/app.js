@@ -40,8 +40,9 @@ import { IndexSession, INDEX_SOURCES } from "./index-session.js";
 import { SEMANTIC_SEARCH_MIN_SCORE } from "./semantic-search.js";
 import { initVisualSearch } from "./visual-search.js";
 import {
-  addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
+  isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
+import { createAssistantService } from "./assistant-service.js";
 import {
   generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS
 } from "./assistant-local-qwen.js";
@@ -482,7 +483,26 @@ function synchronizeStoredPhotoDocuments() {
 }
 const experimentalIndex = new IndexSession();
 const assistantResponseContexts = new Map();
-let assistantQwenRequest = null;
+let assistantService = null;
+
+function getAssistantService() {
+  assistantService ??= createAssistantService({
+    session: experimentalIndex,
+    getDocuments: () => uploadedDocuments,
+    getSourceStatuses,
+    rankExamples: question => rankDocuments(question, documents),
+    semanticSearch: semanticSearchBuildEnabled
+      ? question => experimentalIndex.searchWithSemanticCandidates(question, {}, { limit: 3 })
+      : null,
+    qwen: {
+      isSupported: () => canUseLocalQwen(),
+      getBlockedMessage: () => androidQwen && localQwenState !== "ready" ? `${describeAndroidQwenBadge()}.` : null,
+      generate: input => generateQwenAnswer(input),
+      onFailure: () => { void refreshLocalQwenAvailability(); }
+    }
+  });
+  return assistantService;
+}
 
 // Qwen3 : Ollama sur PC, llama.cpp embarqué dans l'application Android ; iOS et les navigateurs mobiles n'ont pas de moteur.
 const isNativeAndroid = !visionPocBuildEnabled && isNativePlatform && Capacitor.getPlatform() === "android";
@@ -6950,95 +6970,46 @@ function initAssistantView() {
       return;
     }
 
-    let qwenController = null;
     try {
+      isSubmitting = true;
       refreshAssistantContext();
-      const useSemanticAssistant = semanticSearchBuildEnabled && uploadedDocuments.length > 0;
-      if (useSemanticAssistant) {
-        isSubmitting = true;
+      const lockForm = () => {
         reset.disabled = true;
         input.disabled = true;
         if (submitButton) submitButton.disabled = true;
-        typing.hidden = false;
-        status.textContent = 'Recherche sémantique locale dans les segments vérifiés…';
-      }
-      let aiResponse = await getAssistantResponse(question);
-      typing.hidden = true;
-      const semanticFallbackNotice = aiResponse.semanticStatus === "unavailable"
-        ? `Recherche sémantique locale indisponible : ${aiResponse.semanticError} Réponse fondée sur les résultats lexicaux.`
-        : null;
-      let statusMessage = semanticFallbackNotice
-        ?? (aiResponse.semanticCandidateCount
-          ? 'Pistes sémantiques ajoutées aux sources à vérifier ; le score ne constitue pas une preuve.'
-          : aiResponse.semanticStatus === "ready"
-            ? 'Aucune piste sémantique supplémentaire au seuil exploratoire ; résultats lexicaux conservés.'
-            : 'Réponse affichée dans la conversation.');
-      if (canUseLocalQwen()) {
-        if (Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters) {
-          statusMessage = `Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Réponse issue des règles locales.`;
-        } else {
-          const evidence = prepareLocalQwenEvidence(aiResponse, { allowVerifiedExcerpts: true });
-          if (!evidence.length) {
-            const ambiguous = aiResponse.status === "ambiguous" ||
-              aiResponse.context?.status === "clarification" ||
-              aiResponse.context?.matches?.some(match => match.ambiguous);
-            statusMessage = ambiguous
-              ? 'Qwen3 local n’a pas été sollicité : la recherche locale a détecté plusieurs réponses ou sujets possibles.'
-              : aiResponse.context?.matches?.some(match => typeof match.exactFact === "string" && match.exactFact.trim())
-              ? 'Qwen3 local n’a pas été sollicité : aucun passage vérifié admissible ne peut être traité sans transmettre le document complet ni dépasser les limites.'
-              : 'Qwen3 local n’a pas été sollicité : aucun extrait textuel vérifié et pertinent n’a été trouvé.';
-          } else if (androidQwen && localQwenState !== "ready") {
-            statusMessage = `${describeAndroidQwenBadge()}. Réponse issue des règles locales.`;
-          } else {
-            isSubmitting = true;
-            reset.disabled = true;
-            input.disabled = true;
-            if (submitButton) submitButton.disabled = true;
+      };
+      const result = await getAssistantService().ask(question, {
+        onPhase(phase) {
+          if (phase === 'semantic-search') {
+            lockForm();
+            typing.hidden = false;
+            status.textContent = 'Recherche sémantique locale dans les segments vérifiés…';
+          } else if (phase === 'generating') {
+            lockForm();
             if (qwenCancelButton) qwenCancelButton.hidden = false;
-            qwenController = new AbortController();
-            assistantQwenRequest = { controller: qwenController, context: aiResponse.context };
             typing.hidden = false;
             status.textContent = `Qwen3 local prépare la réponse : seuls la question et jusqu’à ${LOCAL_QWEN_LIMITS.evidencePassages} extraits vérifiés sont traités sur ${localQwenPlace}.`;
-            try {
-              const generated = await generateQwenAnswer({ question, evidence, signal: qwenController.signal });
-              if (!isAssistantContextCurrent(aiResponse.context)) {
-                throw new LocalQwenError('Une source a changé pendant la génération. Relancez la question pour actualiser les preuves.');
-              }
-              aiResponse = withLocalQwenAnswer(aiResponse, evidence, generated);
-              statusMessage = 'Réponse Qwen3 locale affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.';
-            } catch (error) {
-              // Annulation et sources modifiées gardent leur traitement dédié ; une panne du modèle ne bloque pas l'Assistant.
-              if (!(error instanceof LocalQwenError) || qwenController.signal.aborted ||
-                  !isAssistantContextCurrent(aiResponse.context)) throw error;
-              console.error("Qwen3 local indisponible pour l'Assistant :", error);
-              void refreshLocalQwenAvailability();
-              statusMessage = `Qwen3 local n’a pas répondu : ${error.message} Réponse issue des règles locales.`;
-            }
+          } else {
+            typing.hidden = true;
           }
         }
-      }
-      if (semanticFallbackNotice && !statusMessage.includes("Recherche sémantique locale indisponible")) {
-        statusMessage += ` ${semanticFallbackNotice}`;
-      }
-      addUserMessage(question, chatContainer);
-      addAIMessage(aiResponse, chatContainer);
-      suggestions.hidden = true;
-      input.value = '';
-      status.textContent = statusMessage;
-    } catch (error) {
-      const requestContext = assistantQwenRequest?.context;
-      if (requestContext && !isAssistantContextCurrent(requestContext)) {
+      });
+      if (result.outcome === 'answered') {
         invalidateAssistantResponses();
-        status.textContent = 'Une source a changé pendant la génération. La réponse périmée n’a pas été affichée ; votre question est conservée. Relancez-la pour actualiser les preuves.';
-      } else if (qwenController?.signal.aborted) {
-        status.textContent = 'Génération Qwen annulée. Votre question est conservée ; vous pouvez la modifier ou réessayer.';
-      } else {
+        addUserMessage(question, chatContainer);
+        addAIMessage(result.response, chatContainer);
+        suggestions.hidden = true;
+        input.value = '';
+      } else if (result.outcome === 'error') {
         invalidateAssistantResponses(true);
-        console.error("Impossible de préparer la réponse de l'assistant :", error);
-        status.textContent = error instanceof LocalQwenError
-          ? `Qwen3 local n’a pas répondu : ${error.message} Votre question est conservée ; vous pouvez réessayer.`
-          : 'La réponse n’a pas pu être préparée. Votre question est conservée ; vous pouvez réessayer.';
+      } else {
+        invalidateAssistantResponses();
       }
+      status.textContent = result.statusMessage;
+    } catch (error) {
+      invalidateAssistantResponses(true);
+      console.error("Impossible de préparer la réponse de l'assistant :", error);
+      status.textContent = 'La réponse n’a pas pu être préparée. Votre question est conservée ; vous pouvez réessayer.';
     } finally {
       isSubmitting = false;
       typing.hidden = true;
@@ -7046,7 +7017,6 @@ function initAssistantView() {
       input.disabled = false;
       if (submitButton) submitButton.disabled = false;
       if (qwenCancelButton) qwenCancelButton.hidden = true;
-      if (assistantQwenRequest?.controller === qwenController) assistantQwenRequest = null;
     }
     input.focus({ preventScroll: true });
   });
@@ -7064,9 +7034,7 @@ function refreshAssistantContext() {
 }
 
 function invalidateAssistantResponses(force = false) {
-  if (assistantQwenRequest && !isAssistantContextCurrent(assistantQwenRequest.context)) {
-    abortAssistantQwenRequest();
-  }
+  getAssistantService().abortIfStale();
   for (const [node, response] of assistantResponseContexts) {
     if (!force && (response.context
       ? response.context.scope.corpusRevision === experimentalIndex.getRevision() &&
@@ -7080,7 +7048,7 @@ function invalidateAssistantResponses(force = false) {
 }
 
 function abortAssistantQwenRequest() {
-  assistantQwenRequest?.controller.abort();
+  getAssistantService().cancel();
 }
 
 /**
@@ -7193,110 +7161,6 @@ function addAIMessage(response, container) {
   container.appendChild(msgDiv);
   if (response.matches.length) assistantResponseContexts.set(msgDiv, response);
   msgDiv.scrollIntoView({ block: 'nearest' });
-}
-
-/**
- * Get a response from the assistant based on the question
- * Personal answers reuse the shared index; fictional fallback remains isolated.
- */
-async function getAssistantResponse(question) {
-  const trimmed = question.trim();
-  if (!uploadedDocuments.length) {
-    const matches = rankDocuments(trimmed, documents);
-    return { ...buildSearchResponse(matches), matches: matches.slice(0, 2) };
-  }
-  let context = prepareAssistantContext({
-    session: experimentalIndex, question: trimmed, documents: uploadedDocuments
-  });
-  context.scope.sourceStatuses = getSourceStatuses();
-  invalidateAssistantResponses();
-  if (context.status === "clarification" || context.status === "stale") {
-    return { status: context.status, label: 'UNE PRÉCISION EST NÉCESSAIRE',
-      answer: context.clarification, matches: [], context };
-  }
-  let semanticStatus;
-  let semanticError = null;
-  if (semanticSearchBuildEnabled) {
-    const result = await experimentalIndex.searchWithSemanticCandidates(trimmed, {}, { limit: 3 });
-    if (result.semanticStatus === "unavailable") {
-      semanticStatus = "unavailable";
-      semanticError = result.semanticError;
-      if (context.scope.corpusRevision !== experimentalIndex.getRevision()) {
-        context = { ...context, matches: [], status: "stale",
-          clarification: "L'index a changé. Relancez la question pour actualiser les sources." };
-      }
-    } else {
-      context = addSemanticAssistantCandidates(context, {
-        session: experimentalIndex,
-        question: trimmed,
-        documents: uploadedDocuments,
-        candidates: result.semanticCandidates
-      });
-      semanticStatus = context.status === "stale" || context.status === "clarification" ? context.status : "ready";
-    }
-  }
-  if (context.status === "clarification" || context.status === "stale") {
-    return { status: context.status, label: 'UNE PRÉCISION EST NÉCESSAIRE',
-      answer: context.clarification, matches: [], context, semanticStatus, semanticError };
-  }
-  const semanticCandidateCount = context.matches.filter(match => match.semanticCandidate).length;
-  return {
-    ...buildSearchResponse(context.matches),
-    matches: context.matches.slice(0, 2),
-    context,
-    semanticStatus,
-    semanticError,
-    semanticCandidateCount
-  };
-}
-
-function withLocalQwenAnswer(response, evidence, generated) {
-  const displayClaims = generated.status === "abstained" ? [] : generated.claims;
-  const quotesByEvidence = new Map(evidence.map(item => [item.id, new Set()]));
-  const matchesByIdentity = new Map();
-  for (const claim of displayClaims) {
-    for (const citation of claim.citations) {
-      quotesByEvidence.get(citation.evidenceId)?.add(citation.quote);
-    }
-  }
-  for (const item of evidence) {
-    const key = JSON.stringify([item.match.sourceId, item.match.accountRef, item.match.itemId]);
-    if (!matchesByIdentity.has(key)) {
-      matchesByIdentity.set(key, {
-        ...item.match,
-        evidence: item.text,
-        evidenceTexts: [],
-        modelQuotes: []
-      });
-    }
-    const match = matchesByIdentity.get(key);
-    if (!match.evidenceTexts.includes(item.text)) match.evidenceTexts.push(item.text);
-    for (const quote of quotesByEvidence.get(item.id) || []) {
-      if (!match.modelQuotes.includes(quote)) match.modelQuotes.push(quote);
-    }
-  }
-  const statusLabels = {
-    answered: "RÉPONSE QWEN3 LOCALE · CITATIONS CONTRÔLÉES",
-    abstained: "QWEN LOCAL · ABSTENTION À VÉRIFIER",
-    clarification: "QWEN LOCAL · PRÉCISION DEMANDÉE",
-    conflict: "QWEN LOCAL · CONFLIT À VÉRIFIER"
-  };
-  return {
-    ...response,
-    label: statusLabels[generated.status],
-    matches: [...matchesByIdentity.values()],
-    modelAnswer: {
-      ...generated,
-      claims: displayClaims,
-      displayText: generated.status === "abstained"
-        ? "Les passages vérifiés sélectionnés ne suffisent pas à répondre."
-        : generated.status === "clarification"
-          ? "Plusieurs sujets peuvent correspondre. Précisez le document ou le sujet recherché."
-          : displayClaims.length
-          ? displayClaims.map(claim => claim.text).join("\n")
-          : "Qwen n’a pas fourni de réponse vérifiable."
-    }
-  };
 }
 
 function isAssistantContextCurrent(context) {
