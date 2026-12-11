@@ -4,6 +4,8 @@
 Question : les durées mesurées reflètent-elles les capacités des appareils, ou surtout les limites de la build du
 moteur ? Rapports bruts : [`local-ai/`](./local-ai/) (`ab-tab-a8-*`, `micro-emulator-*`, `probe-emulator-*`).
 
+> **Suite (lots A à C) :** le build à variantes dynamiques est implémenté, validé techniquement et documenté dans le [rapport dédié](./native-dynamic-variants-report.md). La conclusion de ce document sur la Tab A8 reste indicative : la tablette n'est pas une référence de performance.
+
 ## Verdict
 
 **L'hypothèse est confirmée en partie, mais elle n'explique pas l'écart observé.**

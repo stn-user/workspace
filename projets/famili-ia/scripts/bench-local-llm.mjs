@@ -176,6 +176,7 @@ function validateRun(run, context) {
   if ((run.maxThermalDuringRun ?? 0) >= 1) reasons.push("throttling thermique");
   if (run.generatedTokens < context.minTokens) reasons.push(`moins de ${context.minTokens} jetons générés`);
   if (context.lockedAfter) reasons.push("écran verrouillé");
+  if (context.variantHonored === false) reasons.push("variante forcée non honorée");
   return reasons;
 }
 
@@ -242,7 +243,7 @@ async function ab(options) {
         entry.memory = { beforeLoad: bench.memoryBeforeLoad, afterLoad: bench.memoryAfterLoad, afterRelease: bench.memoryAfterRelease };
         entry.startConditions = bench.startConditions;
         entry.endConditions = bench.endConditions;
-        entry.runs = bench.runs.map(run => ({ ...run, invalidReasons: validateRun(run, { minTokens, lockedAfter }) }));
+        entry.runs = bench.runs.map(run => ({ ...run, invalidReasons: validateRun(run, { minTokens, lockedAfter, variantHonored: !config.variant || bench.variant?.forcedHonored === true }) }));
         const warm = entry.runs.filter(run => run.name.startsWith("warm") && run.invalidReasons.length === 0);
         console.log(`   variante=${bench.variant?.label ?? bench.variant?.selected} | chargement=${bench.loadMs} ms | ` +
           `prefill médian=${summarize(warm.map(run => run.prefillTokensPerSecond)).median} t/s | ` +

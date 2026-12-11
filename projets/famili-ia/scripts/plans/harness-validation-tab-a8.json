@@ -1,0 +1,25 @@
+{
+  "label": "harness-validation-tab-a8",
+  "description": "VALIDATION TECHNIQUE DU BANC UNIQUEMENT. La Tab A8 est classée Non compatible et n'est pas une référence de performance : ces mesures servent à vérifier que le banc, le build statique et le build dynamique fonctionnent, jamais à calibrer des seuils ni à conclure sur des temps de réponse.",
+  "scenario": "simple",
+  "grammar": false,
+  "maxTokens": 24,
+  "minTokens": 16,
+  "warmRuns": 1,
+  "blocks": 1,
+  "cooldownSeconds": 20,
+  "startMaxTempC": 34,
+  "maxCooldownWaitSeconds": 300,
+  "betweenConfigsSeconds": 15,
+  "runTimeoutMinutes": 30,
+  "minNoiseFloor": 0.1,
+  "referenceConfig": "static-q8",
+  "builds": {
+    "static": { "apk": "%LOCALAPPDATA%/FamiliIA/validation-cache/static.apk", "testApk": "%LOCALAPPDATA%/FamiliIA/validation-cache/static-test.apk" },
+    "dynamic": { "apk": "%LOCALAPPDATA%/FamiliIA/validation-cache/dynamic.apk", "testApk": "%LOCALAPPDATA%/FamiliIA/validation-cache/dynamic-test.apk" }
+  },
+  "configs": [
+    { "id": "static-q8", "build": "static", "model": "q8", "variant": null },
+    { "id": "dynamic-auto-q8", "build": "dynamic", "model": "q8", "variant": null }
+  ]
+}

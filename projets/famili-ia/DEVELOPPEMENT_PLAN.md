@@ -844,6 +844,22 @@ avec une build à variantes CPU dynamiques sur au moins un appareil réel de 6 �
 8 Go.** Voie de production : variantes Android de ggml (`GGML_BACKEND_DL` +
 `GGML_CPU_ALL_VARIANTS`), non implémentée ; une compilation statique dotprod
 planterait sur les appareils sans cette extension.
+
+*Build dynamique et banc natif — lots A à C* ([rapport](./docs/validation/native-dynamic-variants-report.md)).
+Les variantes CPU de ggml sont compilées en bibliothèques dynamiques derrière
+`-PfamiliaCpuVariants=true`, **désactivé par défaut** (build standard inchangé).
+Les 7 variantes Android compilent (SVE2/SME comprises, aucune retirée) ; le contenu
+natif grossit de +6,6 Mio (≈ +6,4 Mio pour arm64, estimation initiale surévaluée).
+Le chargeur JNI sélectionne la variante par capacités puis par score ggml, se replie
+sur la suivante et journalise son choix : 7 scénarios sur 7 validés sur la Tab A8
+(variante `armv8.2-dotprod-fp16`, repli forcé, variante non prise en charge refusée
+sans crash, chargement de toutes les variantes sans SIGILL, échec propre sans
+variante). La Tab A8 sert aux **tests techniques uniquement** : elle n'est pas une
+référence de performance. **Aucun seuil, palier ni profil n'est modifié.** Conclusion :
+ni « limites du matériel » ni « limites du build » n'est établie pour les appareils
+cibles ; le banc de référence (`scripts/bench-local-llm.mjs`, plan
+`scripts/plans/native-ab-redmi-8gb.json`) attend le Redmi Note 17 Pro, et le drapeau
+reste désactivé jusqu'à confirmation d'une variante i8mm sans plantage.
 *Reste à faire avant clôture :* mesurer au moins un appareil réel de 6 à 8 Go et
 un de 12 Go (la matrice ne couvre aujourd'hui que 4 Go) avec une build à
 variantes CPU dynamiques, avant de fixer des profils matériels définitifs ;

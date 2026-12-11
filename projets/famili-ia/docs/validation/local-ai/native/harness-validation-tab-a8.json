@@ -1,0 +1,904 @@
+{
+  "label": "harness-validation-tab-a8",
+  "startedAt": "2026-12-11T21:10:15.699Z",
+  "plan": {
+    "label": "harness-validation-tab-a8",
+    "description": "VALIDATION TECHNIQUE DU BANC UNIQUEMENT. La Tab A8 est classée Non compatible et n'est pas une référence de performance : ces mesures servent à vérifier que le banc, le build statique et le build dynamique fonctionnent, jamais à calibrer des seuils ni à conclure sur des temps de réponse.",
+    "scenario": "simple",
+    "grammar": false,
+    "maxTokens": 24,
+    "minTokens": 16,
+    "warmRuns": 1,
+    "blocks": 1,
+    "cooldownSeconds": 20,
+    "startMaxTempC": 34,
+    "maxCooldownWaitSeconds": 300,
+    "betweenConfigsSeconds": 15,
+    "runTimeoutMinutes": 30,
+    "minNoiseFloor": 0.1,
+    "referenceConfig": "static-q8",
+    "builds": {
+      "static": {
+        "apk": "%LOCALAPPDATA%/FamiliIA/validation-cache/static.apk",
+        "testApk": "%LOCALAPPDATA%/FamiliIA/validation-cache/static-test.apk"
+      },
+      "dynamic": {
+        "apk": "%LOCALAPPDATA%/FamiliIA/validation-cache/dynamic.apk",
+        "testApk": "%LOCALAPPDATA%/FamiliIA/validation-cache/dynamic-test.apk"
+      }
+    },
+    "configs": [
+      {
+        "id": "static-q8",
+        "build": "static",
+        "model": "q8",
+        "variant": null
+      },
+      {
+        "id": "dynamic-auto-q8",
+        "build": "dynamic",
+        "model": "q8",
+        "variant": null
+      }
+    ]
+  },
+  "device": {
+    "serial": "R8YWA0R995X",
+    "model": "SM-X200",
+    "manufacturer": "samsung",
+    "androidRelease": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "soc": "T618",
+    "emulator": false,
+    "cores": 8,
+    "memTotalGiB": 3.4,
+    "cpuFeatures": [
+      "fp",
+      "asimd",
+      "evtstrm",
+      "aes",
+      "pmull",
+      "sha1",
+      "sha2",
+      "crc32",
+      "atomics",
+      "fphp",
+      "asimdhp",
+      "cpuid",
+      "asimdrdm",
+      "lrcpc",
+      "dcpop",
+      "asimddp"
+    ],
+    "hasDotprod": true,
+    "hasFp16": true,
+    "hasI8mm": false,
+    "hasSve": false,
+    "hasSve2": false,
+    "hasSme": false
+  },
+  "expectedVariant": "android_armv8.2_2",
+  "blocks": [
+    {
+      "block": 1,
+      "config": {
+        "id": "static-q8",
+        "build": "static",
+        "model": "q8",
+        "variant": null
+      },
+      "cooledAtStart": {
+        "cool": true,
+        "batteryTempC": 23,
+        "thermalStatus": 0
+      },
+      "thermalAfter": {
+        "batteryTempC": 23,
+        "thermalStatus": 0
+      },
+      "lockedAfter": false,
+      "ok": true,
+      "variant": {
+        "mode": "static",
+        "selected": "static-baseline",
+        "label": "statique (NEON de base)"
+      },
+      "systemInfo": "CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | REPACK = 1 | ",
+      "loadMs": 19935,
+      "memory": {
+        "beforeLoad": {
+          "pssKb": 62400,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 828
+        },
+        "afterLoad": {
+          "pssKb": 1149682,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 1315981
+        },
+        "afterRelease": {
+          "pssKb": 1840073,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 59811
+        }
+      },
+      "startConditions": {
+        "batteryTempC": 23,
+        "batteryLevel": 100,
+        "plugged": true,
+        "thermalStatus": 0,
+        "memAvailableKb": 1515344,
+        "swapFreeKb": 3270376,
+        "majorFaults": 559,
+        "pswpin": -1,
+        "pswpout": -1,
+        "cpuCurFreqKhz": [
+          614400,
+          1716000,
+          1716000,
+          2002000,
+          2002000,
+          2002000,
+          2002000,
+          2002000
+        ]
+      },
+      "endConditions": {
+        "batteryTempC": 23,
+        "batteryLevel": 100,
+        "plugged": true,
+        "thermalStatus": 0,
+        "memAvailableKb": 361712,
+        "swapFreeKb": 2377984,
+        "majorFaults": 1051727,
+        "pswpin": -1,
+        "pswpout": -1,
+        "cpuCurFreqKhz": [
+          614400,
+          614400,
+          614400,
+          614400,
+          614400,
+          614400,
+          2002000,
+          2002000
+        ]
+      },
+      "runs": [
+        {
+          "name": "cold",
+          "wallMs": 55256,
+          "promptTokens": 622,
+          "generatedTokens": 24,
+          "prefillMs": 46966,
+          "firstTokenMs": 94062,
+          "decodeMs": 8164,
+          "prefillTokensPerSecond": 13.24,
+          "decodeTokensPerSecond": 2.94,
+          "outputChars": 73,
+          "peakPssKb": 1952757,
+          "minAvailableKb": 69372,
+          "maxThermalDuringRun": 0,
+          "majorFaultsDelta": 470423,
+          "pswpinDelta": 0,
+          "pswpoutDelta": 0,
+          "pre": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 81264,
+            "swapFreeKb": 1739988,
+            "majorFaults": 5683,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              2002000,
+              2002000
+            ]
+          },
+          "post": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 223472,
+            "swapFreeKb": 2232604,
+            "majorFaults": 476106,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              1716000,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              1872000,
+              1872000
+            ]
+          },
+          "invalidReasons": []
+        },
+        {
+          "name": "warm1",
+          "wallMs": 57266,
+          "promptTokens": 622,
+          "generatedTokens": 24,
+          "prefillMs": 48286,
+          "firstTokenMs": 97472,
+          "decodeMs": 8083,
+          "prefillTokensPerSecond": 12.88,
+          "decodeTokensPerSecond": 2.97,
+          "outputChars": 73,
+          "peakPssKb": 2145487,
+          "minAvailableKb": 0,
+          "maxThermalDuringRun": 0,
+          "majorFaultsDelta": 567083,
+          "pswpinDelta": 0,
+          "pswpoutDelta": 0,
+          "pre": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 235208,
+            "swapFreeKb": 2246928,
+            "majorFaults": 476302,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              2002000,
+              2002000
+            ]
+          },
+          "post": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 187444,
+            "swapFreeKb": 2089728,
+            "majorFaults": 1043385,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              1872000,
+              1872000
+            ]
+          },
+          "startedCool": true,
+          "invalidReasons": []
+        }
+      ]
+    },
+    {
+      "block": 1,
+      "config": {
+        "id": "dynamic-auto-q8",
+        "build": "dynamic",
+        "model": "q8",
+        "variant": null
+      },
+      "cooledAtStart": {
+        "cool": true,
+        "batteryTempC": 23,
+        "thermalStatus": 0
+      },
+      "thermalAfter": {
+        "batteryTempC": 24.1,
+        "thermalStatus": 0
+      },
+      "lockedAfter": false,
+      "ok": true,
+      "variant": {
+        "mode": "dynamic",
+        "selected": "android_armv8.2_2",
+        "label": "armv8.2-dotprod-fp16",
+        "score": 7,
+        "forced": null,
+        "forcedHonored": false,
+        "probeAll": false,
+        "loadMs": 8,
+        "hwcaps": {
+          "dotprod": true,
+          "fp16": true,
+          "i8mm": false,
+          "sve": false,
+          "sve2": false,
+          "sme": false
+        },
+        "candidates": [
+          {
+            "name": "android_armv8.0_1",
+            "label": "armv8.0-neon (repli)",
+            "score": 1,
+            "status": "not-selected"
+          },
+          {
+            "name": "android_armv8.2_1",
+            "label": "armv8.2-dotprod",
+            "score": 3,
+            "status": "not-selected"
+          },
+          {
+            "name": "android_armv8.2_2",
+            "label": "armv8.2-dotprod-fp16",
+            "score": 7,
+            "status": "selected"
+          },
+          {
+            "name": "android_armv8.6_1",
+            "label": "armv8.6-i8mm",
+            "score": 0,
+            "status": "skipped-hwcap"
+          },
+          {
+            "name": "android_armv9.0_1",
+            "label": "armv9.0-sve2",
+            "score": 0,
+            "status": "skipped-hwcap"
+          },
+          {
+            "name": "android_armv9.2_1",
+            "label": "armv9.2-sme",
+            "score": 0,
+            "status": "skipped-hwcap"
+          },
+          {
+            "name": "android_armv9.2_2",
+            "label": "armv9.2-sme-sve2",
+            "score": 0,
+            "status": "skipped-hwcap"
+          }
+        ]
+      },
+      "systemInfo": "CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | REPACK = 1 | ",
+      "loadMs": 20339,
+      "memory": {
+        "beforeLoad": {
+          "pssKb": 67856,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 864
+        },
+        "afterLoad": {
+          "pssKb": 1208974,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 1224431
+        },
+        "afterRelease": {
+          "pssKb": 1840173,
+          "pssAnonKb": -1,
+          "pssFileKb": -1,
+          "swapPssKb": 62017
+        }
+      },
+      "startConditions": {
+        "batteryTempC": 23,
+        "batteryLevel": 100,
+        "plugged": true,
+        "thermalStatus": 0,
+        "memAvailableKb": 1713924,
+        "swapFreeKb": 3283068,
+        "majorFaults": 742,
+        "pswpin": -1,
+        "pswpout": -1,
+        "cpuCurFreqKhz": [
+          2002000,
+          2002000,
+          2002000,
+          2002000,
+          2002000,
+          2002000,
+          2002000,
+          2002000
+        ]
+      },
+      "endConditions": {
+        "batteryTempC": 24.1,
+        "batteryLevel": 100,
+        "plugged": true,
+        "thermalStatus": 0,
+        "memAvailableKb": 338428,
+        "swapFreeKb": 2313764,
+        "majorFaults": 968707,
+        "pswpin": -1,
+        "pswpout": -1,
+        "cpuCurFreqKhz": [
+          614400,
+          614400,
+          614400,
+          614400,
+          614400,
+          614400,
+          2002000,
+          2002000
+        ]
+      },
+      "runs": [
+        {
+          "name": "cold",
+          "wallMs": 37422,
+          "promptTokens": 622,
+          "generatedTokens": 24,
+          "prefillMs": 28163,
+          "firstTokenMs": 56525,
+          "decodeMs": 9063,
+          "prefillTokensPerSecond": 22.09,
+          "decodeTokensPerSecond": 2.65,
+          "outputChars": 73,
+          "peakPssKb": 2155796,
+          "minAvailableKb": 41008,
+          "maxThermalDuringRun": 0,
+          "majorFaultsDelta": 458206,
+          "pswpinDelta": 0,
+          "pswpoutDelta": 0,
+          "pre": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 45496,
+            "swapFreeKb": 1819536,
+            "majorFaults": 6133,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              2002000,
+              2002000,
+              2002000,
+              2002000,
+              2002000,
+              2002000,
+              2002000,
+              2002000
+            ]
+          },
+          "post": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 248784,
+            "swapFreeKb": 1934548,
+            "majorFaults": 464339,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              1820000,
+              614400,
+              614400,
+              1820000,
+              1820000,
+              1820000,
+              1872000,
+              1872000
+            ]
+          },
+          "invalidReasons": []
+        },
+        {
+          "name": "warm1",
+          "wallMs": 39566,
+          "promptTokens": 622,
+          "generatedTokens": 24,
+          "prefillMs": 30635,
+          "firstTokenMs": 62198,
+          "decodeMs": 8005,
+          "prefillTokensPerSecond": 20.3,
+          "decodeTokensPerSecond": 3,
+          "outputChars": 73,
+          "peakPssKb": 2240899,
+          "minAvailableKb": 5500,
+          "maxThermalDuringRun": 0,
+          "majorFaultsDelta": 495886,
+          "pswpinDelta": 0,
+          "pswpoutDelta": 0,
+          "pre": {
+            "batteryTempC": 23,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 270384,
+            "swapFreeKb": 1944432,
+            "majorFaults": 464498,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              2002000,
+              2002000
+            ]
+          },
+          "post": {
+            "batteryTempC": 24.1,
+            "batteryLevel": 100,
+            "plugged": true,
+            "thermalStatus": 0,
+            "memAvailableKb": 281280,
+            "swapFreeKb": 1916940,
+            "majorFaults": 960384,
+            "pswpin": -1,
+            "pswpout": -1,
+            "cpuCurFreqKhz": [
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              614400,
+              1872000,
+              1872000
+            ]
+          },
+          "startedCool": true,
+          "invalidReasons": []
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "summary": {
+    "reference": "static-q8",
+    "noiseFloorUsed": 0.1,
+    "byConfig": {
+      "static-q8": {
+        "config": {
+          "id": "static-q8",
+          "build": "static",
+          "model": "q8",
+          "variant": null
+        },
+        "variantsSeen": [
+          "static-baseline"
+        ],
+        "loadMs": {
+          "n": 1,
+          "median": 19935,
+          "min": 19935,
+          "max": 19935,
+          "stdev": null,
+          "cv": null
+        },
+        "memory": {
+          "pssBeforeLoadKb": {
+            "n": 1,
+            "median": 62400,
+            "min": 62400,
+            "max": 62400,
+            "stdev": null,
+            "cv": null
+          },
+          "pssAfterLoadKb": {
+            "n": 1,
+            "median": 1149682,
+            "min": 1149682,
+            "max": 1149682,
+            "stdev": null,
+            "cv": null
+          },
+          "pssAfterReleaseKb": {
+            "n": 1,
+            "median": 1840073,
+            "min": 1840073,
+            "max": 1840073,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "nWarmValid": 1,
+        "nWarmTotal": 1,
+        "warm": {
+          "prefillTokensPerSecond": {
+            "n": 1,
+            "median": 12.88,
+            "min": 12.88,
+            "max": 12.88,
+            "stdev": null,
+            "cv": null
+          },
+          "decodeTokensPerSecond": {
+            "n": 1,
+            "median": 2.97,
+            "min": 2.97,
+            "max": 2.97,
+            "stdev": null,
+            "cv": null
+          },
+          "wallMs": {
+            "n": 1,
+            "median": 57266,
+            "min": 57266,
+            "max": 57266,
+            "stdev": null,
+            "cv": null
+          },
+          "firstTokenMs": {
+            "n": 1,
+            "median": 97472,
+            "min": 97472,
+            "max": 97472,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "cold": {
+          "prefillTokensPerSecond": {
+            "n": 1,
+            "median": 13.24,
+            "min": 13.24,
+            "max": 13.24,
+            "stdev": null,
+            "cv": null
+          },
+          "decodeTokensPerSecond": {
+            "n": 1,
+            "median": 2.94,
+            "min": 2.94,
+            "max": 2.94,
+            "stdev": null,
+            "cv": null
+          },
+          "wallMs": {
+            "n": 1,
+            "median": 55256,
+            "min": 55256,
+            "max": 55256,
+            "stdev": null,
+            "cv": null
+          },
+          "firstTokenMs": {
+            "n": 1,
+            "median": 94062,
+            "min": 94062,
+            "max": 94062,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "peakPssKb": {
+          "n": 2,
+          "median": 2049122,
+          "min": 1952757,
+          "max": 2145487,
+          "stdev": 136280.69,
+          "cv": 0.0665
+        },
+        "minAvailableKb": {
+          "n": 1,
+          "median": 69372,
+          "min": 69372,
+          "max": 69372,
+          "stdev": null,
+          "cv": null
+        },
+        "majorFaultsPerGeneratedToken": {
+          "n": 1,
+          "median": 23628.458,
+          "min": 23628.458,
+          "max": 23628.458,
+          "stdev": null,
+          "cv": null
+        },
+        "noiseFloor": {
+          "prefillTokensPerSecond": null,
+          "decodeTokensPerSecond": null
+        },
+        "blockMedians": {
+          "prefill": [
+            12.88
+          ],
+          "decode": [
+            2.97
+          ]
+        }
+      },
+      "dynamic-auto-q8": {
+        "config": {
+          "id": "dynamic-auto-q8",
+          "build": "dynamic",
+          "model": "q8",
+          "variant": null
+        },
+        "variantsSeen": [
+          "android_armv8.2_2"
+        ],
+        "loadMs": {
+          "n": 1,
+          "median": 20339,
+          "min": 20339,
+          "max": 20339,
+          "stdev": null,
+          "cv": null
+        },
+        "memory": {
+          "pssBeforeLoadKb": {
+            "n": 1,
+            "median": 67856,
+            "min": 67856,
+            "max": 67856,
+            "stdev": null,
+            "cv": null
+          },
+          "pssAfterLoadKb": {
+            "n": 1,
+            "median": 1208974,
+            "min": 1208974,
+            "max": 1208974,
+            "stdev": null,
+            "cv": null
+          },
+          "pssAfterReleaseKb": {
+            "n": 1,
+            "median": 1840173,
+            "min": 1840173,
+            "max": 1840173,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "nWarmValid": 1,
+        "nWarmTotal": 1,
+        "warm": {
+          "prefillTokensPerSecond": {
+            "n": 1,
+            "median": 20.3,
+            "min": 20.3,
+            "max": 20.3,
+            "stdev": null,
+            "cv": null
+          },
+          "decodeTokensPerSecond": {
+            "n": 1,
+            "median": 3,
+            "min": 3,
+            "max": 3,
+            "stdev": null,
+            "cv": null
+          },
+          "wallMs": {
+            "n": 1,
+            "median": 39566,
+            "min": 39566,
+            "max": 39566,
+            "stdev": null,
+            "cv": null
+          },
+          "firstTokenMs": {
+            "n": 1,
+            "median": 62198,
+            "min": 62198,
+            "max": 62198,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "cold": {
+          "prefillTokensPerSecond": {
+            "n": 1,
+            "median": 22.09,
+            "min": 22.09,
+            "max": 22.09,
+            "stdev": null,
+            "cv": null
+          },
+          "decodeTokensPerSecond": {
+            "n": 1,
+            "median": 2.65,
+            "min": 2.65,
+            "max": 2.65,
+            "stdev": null,
+            "cv": null
+          },
+          "wallMs": {
+            "n": 1,
+            "median": 37422,
+            "min": 37422,
+            "max": 37422,
+            "stdev": null,
+            "cv": null
+          },
+          "firstTokenMs": {
+            "n": 1,
+            "median": 56525,
+            "min": 56525,
+            "max": 56525,
+            "stdev": null,
+            "cv": null
+          }
+        },
+        "peakPssKb": {
+          "n": 2,
+          "median": 2198347.5,
+          "min": 2155796,
+          "max": 2240899,
+          "stdev": 60176.908,
+          "cv": 0.0274
+        },
+        "minAvailableKb": {
+          "n": 2,
+          "median": 23254,
+          "min": 5500,
+          "max": 41008,
+          "stdev": 25107.948,
+          "cv": 1.0797
+        },
+        "majorFaultsPerGeneratedToken": {
+          "n": 1,
+          "median": 20661.917,
+          "min": 20661.917,
+          "max": 20661.917,
+          "stdev": null,
+          "cv": null
+        },
+        "noiseFloor": {
+          "prefillTokensPerSecond": null,
+          "decodeTokensPerSecond": null
+        },
+        "blockMedians": {
+          "prefill": [
+            20.3
+          ],
+          "decode": [
+            3
+          ]
+        }
+      }
+    },
+    "comparisons": {
+      "dynamic-auto-q8": {
+        "prefill": {
+          "ratio": 1.576,
+          "clear": true,
+          "disjointRanges": true,
+          "beyondNoise": true,
+          "reason": "différence nette"
+        },
+        "decode": {
+          "ratio": 1.01,
+          "clear": false,
+          "disjointRanges": true,
+          "beyondNoise": false,
+          "reason": "plages disjointes mais écart sous le bruit"
+        },
+        "wall": {
+          "ratio": 0.691,
+          "clear": true,
+          "disjointRanges": true,
+          "beyondNoise": true,
+          "reason": "différence nette"
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-12-11T21:15:48.787Z"
+}

@@ -57,6 +57,8 @@ export function installLocalAiValidationHook({ localAi, androidQwen, plugin, set
     qualify: () => localAi.qualify(),
     cancelQualification: () => localAi.cancelQualification(),
     getModelStatus: () => androidQwen.getStatus(),
+    /** Variante CPU sélectionnée et extensions du moteur natif, via le plugin (chemin produit). */
+    nativeInfo: () => plugin.getNativeInfo(),
     ensureModel: () => androidQwen.ensureModel(),
     getSnapshot: () => plugin.getResourceSnapshot(),
     readRecord: () => get("source_sync", RECORD_ID),

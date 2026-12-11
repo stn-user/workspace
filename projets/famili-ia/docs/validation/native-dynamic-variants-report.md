@@ -1,0 +1,124 @@
+# Build dynamique llama.cpp et banc natif — lots A à C (Phase 7bis)
+
+**Date : 11 décembre 2026. La Phase 7bis reste ouverte ; aucun seuil, palier ni profil matériel n'est modifié ou figé.**
+
+## Cadre
+
+- La **Galaxy Tab A8** est classée Non compatible. Elle sert ici aux **tests techniques du moteur** uniquement
+  (sélection de variante, repli, chargement JNI, validation du build dynamique). Ses débits **ne sont pas** une
+  référence de performance et ne servent ni à calibrer les profils ni à conclure sur les temps de réponse.
+- Les mesures de performance destinées à calibrer les profils Compatible et Compatible limité relèvent du
+  **Redmi Note 17 Pro** et d'autres appareils représentatifs. Le protocole est prêt, il n'a pas été exécuté.
+- Le drapeau `-PfamiliaCpuVariants=true` reste **désactivé par défaut** : le build standard est inchangé
+  (un seul `libfamiliia_local_llm.so`, `c++_static`, aucun point d'entrée de mesure).
+
+## Réponse aux attendus
+
+| # | Attendu | Résultat |
+|---|---|---|
+| 1 | Gains observés ou absence | **Aucun nouveau gain de performance n'est établi** : la tablette est exclue comme référence. L'indication antérieure (dotprod + FP16 : prefill ≈ ×1,5, génération inchangée, sur Tab A8 seulement) reste **non exploitable pour calibrer**. Le gain sur 6–8 Go est **inconnu**. |
+| 2 | Temps avant / après | Non produits pour un appareil représentatif. Les durées de la tablette (banc de validation technique, un run par build) ne sont pas interprétées. |
+| 3 | Variante utilisée par appareil | **Tab A8** : `android_armv8.2_2` (`armv8.2-dotprod-fp16`, score 7), identique à la variante prédite d'après ses extensions (`asimddp`, `asimdhp`). Build statique : « statique (NEON de base) ». Émulateur x86_64 : build statique (le dynamique ne concerne que arm64). **Redmi : à mesurer.** |
+| 4 | Taille réelle de l'APK | Voir ci-dessous : **+6,6 Mio** de natif (+9,4 % du contenu), estimation initiale de +20 à 25 Mio **surévaluée d'un facteur 3 à 4**. |
+| 5 | Coût mémoire réel | Voir ci-dessous (tablette, indicatif). |
+| 6 | Conclusion A ou B | **Ni A ni B n'est établi pour les appareils cibles.** Voir la conclusion. |
+| 7 | Recommandation | Voir la fin de ce document. |
+
+## Lot A — spike de build
+
+| Point | Résultat |
+|---|---|
+| Variantes compilables (NDK 27.3, CMake 3.31.6) | **7 sur 7**, y compris SVE2 et SME (`9.0_1`, `9.2_1`, `9.2_2`). Aucune ne doit être retirée à ce stade. |
+| Empaquetage | Fonctionne après relocalisation des sorties vers le dossier d'AGP (llama.cpp force `bin/`) : 7 variantes + `libggml`, `libggml-base`, `libllama`, `libc++_shared` présentes, **non compressées**, alignement 16 Ko vérifié (`zipalign -P 16`). |
+| `extractNativeLibs` | Reste à `false` : le chargement par nom nu depuis l'APK fonctionne (validé sur appareil). |
+| Défaut trouvé | Les cibles internes `-feats` (bibliothèques objet) apparaissaient comme des variantes ; filtrées. |
+| STL | `c++_shared` sur les deux ABI quand le drapeau est actif. |
+
+**Taille** (somme des entrées de l'archive, hors espace mort ; le fichier APK debug est trompeur : 92,6 Mio statique
+contre 85,3 Mio dynamique, à cause de l'espace mort du packaging incrémental d'AGP).
+
+| | Statique | Dynamique | Écart |
+|---|---:|---:|---:|
+| Contenu hors natif | 34,72 Mio | 34,72 Mio | 0 |
+| Natif, toutes ABI | 35,70 Mio | 42,34 Mio | **+6,64 Mio** |
+| Moteur natif arm64 seul | 6,70 Mio | 13,09 Mio | **+6,39 Mio** |
+| Total des entrées | 70,42 Mio | 77,06 Mio | **+9,4 %** |
+
+Chaque variante pèse 0,91 à 0,97 Mio ; `libllama` 4,30 Mio ; `libc++_shared` 1,23 Mio (arm64). Un appareil ARM reçoit
+environ +6,4 Mio si les ABI sont séparées à la livraison. Build complet : ≈ 4,5 min dans les deux modes.
+
+## Lot B — chargeur JNI et repli (Tab A8, 7 scénarios sur 7)
+
+Le chargeur filtre d'abord par capacités matérielles (aucune variante inadaptée n'est même chargée), puis confirme
+par le score de ggml, charge la meilleure et retombe sur la suivante en cas d'échec. Il journalise la variante
+(logcat `FamiliIALlm`) et l'expose via `getNativeInfo`.
+
+| Scénario | Résultat |
+|---|---|
+| Sélection automatique | `armv8.2_2` sélectionnée, conforme à la variante prédite |
+| Forcer le repli `armv8.0` | Honoré |
+| Forcer `armv8.6` (i8mm absent) | Refusé sans crash (`skipped-hwcap`), repli sur `armv8.2_2` |
+| **Sonder toutes les variantes** (`probe-all`) | **Aucun crash** : `dlopen` de variantes SVE2/SME sur un CPU qui ne les gère pas ; ggml les note 0 |
+| Exclure la meilleure | Descente vers `armv8.2_1` |
+| Exclure toutes les variantes | Échec propre `backend-unavailable`, pas de crash |
+| Génération sur le repli forcé | Réponse JSON valide (statut `answered`, 622 jetons de prompt, 121 générés) |
+
+Le chemin produit (WebView → plugin → JNI) a aussi été validé sur la build dynamique : `getNativeInfo` renvoie la
+variante et la génération réelle aboutit.
+
+**Limites.** Un seul CPU (armv8.2 avec dotprod + FP16) a été testé. Aucun appareil sans dotprod n'est disponible :
+le repli est vérifié par forçage, pas sur un CPU réellement dépourvu d'extension. Aucun appareil i8mm : la sélection
+de `armv8.6_1` sur du matériel qui la supporte reste à confirmer (Redmi).
+
+## Lot C — banc natif (voie A)
+
+Livré : `scripts/bench-local-llm.mjs` (sous-commandes `backend-tests`, `prepare-models`, `ab`), utilitaires
+`scripts/lib/` (adb, statistiques, instrumentation, entrées fixes), tests d'instrumentation
+`LocalLlmBackendDeviceTest` et `LocalLlmBenchDeviceTest`, plans `scripts/plans/`.
+
+- **Portail d'entrée** : écran déverrouillé, appareil branché, batterie ≥ 50 %, refroidissement avant chaque
+  configuration. Il a refusé de mesurer deux fois quand la tablette s'est verrouillée.
+- **Par run** : prefill et génération (jetons/s), PSS (avant chargement, après chargement, pic, après libération),
+  mémoire disponible minimale, état thermique, fréquences CPU, défauts de page majeurs, variante active.
+- **Validité** : run invalidé en cas de départ chaud, throttling thermique, écran verrouillé, trop peu de jetons ou
+  variante forcée non honorée. Statistiques : médiane, min/max, écart-type, CV, plancher de bruit, comparaison A/B
+  (plages disjointes **et** écart au-dessus du bruit).
+- **Validation du banc** (technique) : les deux builds s'exécutent, la variante est bien journalisée, le chargement
+  dynamique n'ajoute pas de délai mesurable au chargement du modèle (19,9 s statique, 20,3 s dynamique ; sélection
+  de variante : 8 ms).
+- **Non exécuté** : `prepare-models` (téléchargement du Q4_K_M, banc uniquement), comparaison Q4_K_M contre Q8_0,
+  plan à 5 passes à chaud et 2 blocs. Les chemins statistiques à plusieurs passes sont testés en unitaire, pas
+  encore sur appareil.
+
+**Observations mémoire (tablette, un run par build, indicatives).** Les deux builds se comportent de façon voisine :
+PSS avant chargement 61 contre 66 Mio, après chargement 1 123 contre 1 181 Mio (+58 Mio pour les bibliothèques
+dynamiques), pic de 1,9 à 2,2 Gio, mémoire disponible minimale proche de 0, **460 000 à 570 000 défauts de page
+majeurs par run**. Le PSS **après libération** reste ≈ 1,8 Gio dans les deux cas : l'allocateur ne rend pas la
+mémoire au système dans les 3 s suivantes. Ces valeurs documentent la saturation mémoire de la tablette ; elles ne
+disent rien des appareils de 6 à 8 Go.
+
+## Conclusion
+
+**Les mesures disponibles ne permettent de conclure ni A (limites du matériel) ni B (limites du build) pour les
+appareils cibles.**
+
+- Établi : le build dynamique fonctionne, sélectionne la variante attendue, se replie proprement, n'ajoute pas de
+  délai de chargement mesurable et coûte environ +6,4 Mio sur arm64. Le moteur de production peut donc exploiter
+  dotprod, FP16 et i8mm sans risque d'instruction illégale sur les CPU testés.
+- Indiqué, non exploitable : sur la Tab A8, la lenteur coïncide avec une saturation mémoire massive (swap actif,
+  ~0,5 million de défauts de page par run) ; c'est cohérent avec une limite matérielle sur cet appareil, mais
+  l'appareil est explicitement exclu comme référence.
+- Inconnu : le rapport build / matériel sur un appareil de 6 à 8 Go, seul capable de calibrer les paliers.
+
+## Recommandation
+
+1. **Poursuivre la Phase 7bis sans clôture** : lot D sur le Redmi Note 17 Pro dès sa disponibilité, avec
+   `node scripts/bench-local-llm.mjs backend-tests …` puis `ab --plan scripts/plans/native-ab-redmi-8gb.json`
+   (avant/après build dynamique, variantes forcées, Q4_K_M contre Q8_0 pour le banc seulement).
+2. **Garder le drapeau désactivé** tant que le Redmi n'a pas confirmé, sans plantage, la sélection d'une variante
+   i8mm. Le lot B est validé techniquement sur un CPU, pas encore sur la classe d'appareils visée.
+3. **Ne figer aucun seuil** avant cette mesure. Les débits requis dérivés des limites produit (≥ 124 jetons/s de
+   prefill et ≥ 24 jetons/s de génération pour Compatible, avec le prompt actuel de 622 jetons) restent la grille
+   de comparaison.
+4. Décisions à prévoir ensuite : promotion du drapeau, taille acceptable (+6,4 Mio observés), et licence du
+   Q4_K_M avant toute utilisation autre que le banc.

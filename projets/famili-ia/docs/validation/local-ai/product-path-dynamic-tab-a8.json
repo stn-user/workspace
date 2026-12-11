@@ -1,0 +1,164 @@
+{
+  "label": "product-path-dynamic-tab-a8",
+  "startedAt": "2026-12-11T21:16:07.050Z",
+  "device": {
+    "serial": "R8YWA0R995X",
+    "model": "SM-X200",
+    "manufacturer": "samsung",
+    "androidRelease": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "emulator": false,
+    "memTotalKb": 3567112,
+    "memTotalGiB": 3.4,
+    "cores": 8,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "239"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 6901,
+      "durationMs": 12665
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 57
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 1582358528,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 242020352,
+        "availableStorageBytes": 18306461696,
+        "thermalStatus": 0
+      },
+      "durationMs": 240
+    },
+    "microbench": {
+      "status": "done",
+      "nativeInfo": {
+        "variant": {
+          "mode": "dynamic",
+          "selected": "android_armv8.2_2",
+          "label": "armv8.2-dotprod-fp16",
+          "score": 7,
+          "forced": null,
+          "forcedHonored": false,
+          "probeAll": false,
+          "loadMs": 15,
+          "hwcaps": {
+            "dotprod": true,
+            "fp16": true,
+            "i8mm": false,
+            "sve": false,
+            "sve2": false,
+            "sme": false
+          },
+          "candidates": [
+            {
+              "name": "android_armv8.0_1",
+              "label": "armv8.0-neon (repli)",
+              "score": 1,
+              "status": "not-selected"
+            },
+            {
+              "name": "android_armv8.2_1",
+              "label": "armv8.2-dotprod",
+              "score": 3,
+              "status": "not-selected"
+            },
+            {
+              "name": "android_armv8.2_2",
+              "label": "armv8.2-dotprod-fp16",
+              "score": 7,
+              "status": "selected"
+            },
+            {
+              "name": "android_armv8.6_1",
+              "label": "armv8.6-i8mm",
+              "score": 0,
+              "status": "skipped-hwcap"
+            },
+            {
+              "name": "android_armv9.0_1",
+              "label": "armv9.0-sve2",
+              "score": 0,
+              "status": "skipped-hwcap"
+            },
+            {
+              "name": "android_armv9.2_1",
+              "label": "armv9.2-sme",
+              "score": 0,
+              "status": "skipped-hwcap"
+            },
+            {
+              "name": "android_armv9.2_2",
+              "label": "armv9.2-sme-sve2",
+              "score": 0,
+              "status": "skipped-hwcap"
+            }
+          ]
+        },
+        "systemInfo": "CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | REPACK = 1 | ",
+        "abi": "arm64-v8a"
+      },
+      "before": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 1486348288,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 306613248,
+        "availableStorageBytes": 18310664192,
+        "thermalStatus": 0
+      },
+      "runs": [
+        {
+          "name": "coldSimple",
+          "wallMs": 297837,
+          "modelLoadMs": 24688,
+          "firstTokenMs": 104715,
+          "promptTokens": 622,
+          "generatedTokens": 121,
+          "prefillMs": 52231,
+          "decodeMs": 220442,
+          "prefillTokensPerSecond": 11.91,
+          "decodeTokensPerSecond": 0.55,
+          "availableMemoryBytesAfter": 365629440
+        },
+        {
+          "name": "warmSimple",
+          "wallMs": 270324,
+          "modelLoadMs": 0,
+          "firstTokenMs": 106809,
+          "promptTokens": 622,
+          "generatedTokens": 121,
+          "prefillMs": 52689,
+          "decodeMs": 216098,
+          "prefillTokensPerSecond": 11.81,
+          "decodeTokensPerSecond": 0.56,
+          "availableMemoryBytesAfter": 394428416
+        }
+      ],
+      "durationMs": 574125
+    }
+  },
+  "notes": [
+    "Appareil physique.",
+    "Mesure minimale de build natif (--micro) : ni qualification, ni calibration, ni garde-fous."
+  ],
+  "finishedAt": "2026-12-11T21:25:54.820Z"
+}

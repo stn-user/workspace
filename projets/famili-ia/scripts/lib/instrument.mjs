@@ -32,7 +32,8 @@ export function parseInstrumentation(output) {
  */
 export async function runInstrumentation(device, testClass, args = {}, { timeoutMs = 60 * 60_000 } = {}) {
   device.shell("am force-stop fr.familiia.app");
-  const extras = Object.entries(args).flatMap(([name, value]) => (value === undefined || value === null ? [] : ["-e", name, String(value)]));
+  const extras = Object.entries(args).flatMap(([name, value]) =>
+    (value === undefined || value === null || value === "" ? [] : ["-e", name, String(value)]));
   const command = ["shell", "am", "instrument", "-w", "-r", "-e", "class", testClass, ...extras, RUNNER];
   try {
     const { stdout } = await execFileAsync(device.adbPath, ["-s", device.serial, ...command], {
