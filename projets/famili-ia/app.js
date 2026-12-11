@@ -46,6 +46,7 @@ import {
   generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS
 } from "./assistant-local-qwen.js";
 import { createAndroidQwenEngine, describeAndroidQwenState } from "./local-qwen-android.js";
+import { createLocalAiController } from "./local-ai.js";
 import { assertDocumentAlertSource, matchesDocumentAlertIdentity, prepareDocumentAlertAction } from "./document-alert-action.js";
 import { createSourceRunStatus, describeSources, sourceRunStatusId } from "./source-status.js";
 import { loadSourceRunStatuses, saveSourceRunStatus } from "./source-status-storage.js";
@@ -485,7 +486,31 @@ let assistantQwenRequest = null;
 
 // Qwen3 : Ollama sur PC, llama.cpp embarqué dans l'application Android ; iOS et les navigateurs mobiles n'ont pas de moteur.
 const isNativeAndroid = !visionPocBuildEnabled && isNativePlatform && Capacitor.getPlatform() === "android";
-const androidQwen = isNativeAndroid ? createAndroidQwenEngine(registerPlugin("LocalLlm")) : null;
+const androidLocalLlmPlugin = isNativeAndroid ? registerPlugin("LocalLlm") : null;
+// Réservé au build de validation matériel (VITE_LOCAL_AI_VALIDATION=1) : permet d'injecter des mesures.
+let localAiSnapshotOverride = null;
+// La qualification locale (Phase 7bis) décide si, et avec quel profil, Qwen peut répondre sur cet appareil.
+const localAi = isNativeAndroid
+  ? createLocalAiController({
+    engine: {
+      getStatus: () => androidQwen.getStatus(),
+      runGeneration: request => androidQwen.runGeneration(request)
+    },
+    getSnapshot: async () => {
+      const snapshot = await androidLocalLlmPlugin.getResourceSnapshot();
+      return localAiSnapshotOverride ? { ...snapshot, ...localAiSnapshotOverride() } : snapshot;
+    }
+  })
+  : null;
+const androidQwen = isNativeAndroid ? createAndroidQwenEngine(androidLocalLlmPlugin, { gate: localAi.gate }) : null;
+if (localAi && import.meta.env.VITE_LOCAL_AI_VALIDATION === "1") {
+  void import("./local-ai-validation.js").then(({ installLocalAiValidationHook }) => installLocalAiValidationHook({
+    localAi,
+    androidQwen,
+    plugin: androidLocalLlmPlugin,
+    setSnapshotOverride: provider => { localAiSnapshotOverride = provider; }
+  }));
+}
 const localQwenPlace = isNativeAndroid ? "cet appareil" : "ce PC";
 let androidQwenStatus = null;
 
@@ -511,18 +536,63 @@ function generateQwenAnswer(input) {
   return generateLocalQwenAnswer(input, androidQwen ? { requestRawOutput: androidQwen.requestRawOutput } : undefined);
 }
 
+function describeAndroidQwenBadge() {
+  if (androidQwenStatus?.state !== "ready") return describeAndroidQwenState(androidQwenStatus);
+  switch (localAi.getView().state) {
+    case "active": return "Qwen3 mobile · prêt";
+    case "limited": return "Qwen3 mobile · prêt (limité)";
+    case "prequalifying":
+    case "qualifying": return "Qwen3 mobile · vérification en cours";
+    case "unavailable": return "Qwen3 mobile · indisponible sur cet appareil";
+    default: return "Qwen3 mobile · vérification requise";
+  }
+}
+
+function renderLocalAiPanel() {
+  const panel = document.querySelector("#local-ai-panel");
+  if (!panel || !localAi) return;
+  const view = localAi.getView();
+  const running = ["prequalifying", "qualifying"].includes(view.state);
+  panel.hidden = androidQwenStatus?.state !== "ready";
+  document.querySelector("#local-ai-status").textContent = view.message;
+  const qualify = document.querySelector("#local-ai-qualify");
+  qualify.hidden = running;
+  qualify.textContent = view.state === "needs-qualification" ? "Vérifier l'IA locale" : "Vérifier à nouveau";
+  document.querySelector("#local-ai-cancel").hidden = !running;
+}
+
+// Combine l'état du modèle téléchargé et la décision de qualification locale.
+function syncAndroidQwenState() {
+  if (!androidQwen || !androidQwenStatus) return;
+  localQwenState = androidQwenStatus.state === "ready"
+    ? (localAi.getView().active ? "ready" : "qualification-required")
+    : androidQwenStatus.state;
+  renderLocalQwenBadge();
+  renderLocalAiPanel();
+}
+
 function renderLocalQwenBadge() {
   const badge = document.querySelector("#assistant-qwen-badge");
   if (!badge) return;
   badge.textContent = androidQwen && androidQwenStatus
-    ? describeAndroidQwenState(androidQwenStatus)
+    ? describeAndroidQwenBadge()
     : localQwenBadgeLabels[localQwenState] ?? localQwenBadgeLabels.checking;
 }
 
 function applyAndroidQwenStatus(status) {
   androidQwenStatus = status;
-  localQwenState = status.state;
-  renderLocalQwenBadge();
+  syncAndroidQwenState();
+}
+
+if (localAi) {
+  localAi.subscribe(syncAndroidQwenState);
+  document.querySelector("#local-ai-qualify")?.addEventListener("click", () => {
+    localAi.qualify().catch(error => {
+      document.querySelector("#local-ai-status").textContent =
+        `La vérification de l'IA locale a échoué : ${error instanceof Error ? error.message : "erreur non détaillée"}`;
+    });
+  });
+  document.querySelector("#local-ai-cancel")?.addEventListener("click", () => localAi.cancelQualification());
 }
 
 function refreshLocalQwenAvailability() {
@@ -535,7 +605,9 @@ function refreshLocalQwenAvailability() {
   if (androidQwen) {
     androidQwenUnsubscribe ??= androidQwen.onStateChange(applyAndroidQwenStatus);
     // Lance ou reprend le téléchargement du modèle ; sans Wi-Fi non limité, il attend.
-    localQwenCheck ??= androidQwen.ensureModel().then((status) => {
+    localQwenCheck ??= localAi.load().catch((error) => {
+      console.error("L'état de qualification de l'IA locale est illisible :", error);
+    }).then(() => androidQwen.ensureModel()).then((status) => {
       applyAndroidQwenStatus(status);
       return status.state;
     }).catch((error) => {
@@ -6771,7 +6843,7 @@ async function runLocalQwenSearchAnswer(question) {
     return;
   }
   if (androidQwen && localQwenState !== "ready") {
-    showStatus(`${describeAndroidQwenState(androidQwenStatus)}. Les résultats locaux restent affichés.`);
+    showStatus(`${describeAndroidQwenBadge()}. Les résultats locaux restent affichés.`);
     return;
   }
   const controller = new AbortController();
@@ -6893,7 +6965,7 @@ function initAssistantView() {
               ? 'Qwen3 local n’a pas été sollicité : aucun passage vérifié admissible ne peut être traité sans transmettre le document complet ni dépasser les limites.'
               : 'Qwen3 local n’a pas été sollicité : aucun extrait textuel vérifié et pertinent n’a été trouvé.';
           } else if (androidQwen && localQwenState !== "ready") {
-            statusMessage = `${describeAndroidQwenState(androidQwenStatus)}. Réponse issue des règles locales.`;
+            statusMessage = `${describeAndroidQwenBadge()}. Réponse issue des règles locales.`;
           } else {
             isSubmitting = true;
             reset.disabled = true;

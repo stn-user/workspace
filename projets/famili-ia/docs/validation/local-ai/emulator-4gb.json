@@ -1,0 +1,276 @@
+{
+  "label": "emulator-4gb",
+  "startedAt": "2026-12-11T09:54:54.932Z",
+  "device": {
+    "serial": "emulator-5570",
+    "model": "Android SDK built for x86_64",
+    "manufacturer": "unknown",
+    "androidRelease": "16",
+    "sdk": 36,
+    "abi": "x86_64",
+    "emulator": true,
+    "memTotalKb": 4013828,
+    "memTotalGiB": 3.83,
+    "cores": 4,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "250"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 2517,
+      "durationMs": 9194
+    },
+    "download": {
+      "status": "done",
+      "initialState": "downloading",
+      "finalState": "ready",
+      "finalMessage": "",
+      "downloaded": true,
+      "downloadMs": 270432,
+      "fileSizeBytes": 1834426016,
+      "fileSizeMatches": true,
+      "filePresent": true,
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "downloading",
+          "percent": 0,
+          "downloadedBytes": 0
+        },
+        {
+          "elapsedMs": 15763,
+          "state": "downloading",
+          "percent": 5,
+          "downloadedBytes": 104435980
+        },
+        {
+          "elapsedMs": 31335,
+          "state": "downloading",
+          "percent": 11,
+          "downloadedBytes": 216830220
+        },
+        {
+          "elapsedMs": 46869,
+          "state": "downloading",
+          "percent": 17,
+          "downloadedBytes": 321622284
+        },
+        {
+          "elapsedMs": 62426,
+          "state": "downloading",
+          "percent": 23,
+          "downloadedBytes": 424931596
+        },
+        {
+          "elapsedMs": 77997,
+          "state": "downloading",
+          "percent": 28,
+          "downloadedBytes": 528683276
+        },
+        {
+          "elapsedMs": 93534,
+          "state": "downloading",
+          "percent": 34,
+          "downloadedBytes": 632606988
+        },
+        {
+          "elapsedMs": 109119,
+          "state": "downloading",
+          "percent": 39,
+          "downloadedBytes": 730845452
+        },
+        {
+          "elapsedMs": 124747,
+          "state": "downloading",
+          "percent": 45,
+          "downloadedBytes": 837193996
+        },
+        {
+          "elapsedMs": 140270,
+          "state": "downloading",
+          "percent": 51,
+          "downloadedBytes": 947491084
+        },
+        {
+          "elapsedMs": 155830,
+          "state": "downloading",
+          "percent": 57,
+          "downloadedBytes": 1060863569
+        },
+        {
+          "elapsedMs": 171350,
+          "state": "downloading",
+          "percent": 63,
+          "downloadedBytes": 1167089233
+        },
+        {
+          "elapsedMs": 186936,
+          "state": "downloading",
+          "percent": 69,
+          "downloadedBytes": 1275739729
+        },
+        {
+          "elapsedMs": 202549,
+          "state": "downloading",
+          "percent": 75,
+          "downloadedBytes": 1380523601
+        },
+        {
+          "elapsedMs": 218136,
+          "state": "downloading",
+          "percent": 81,
+          "downloadedBytes": 1493851729
+        },
+        {
+          "elapsedMs": 233659,
+          "state": "downloading",
+          "percent": 87,
+          "downloadedBytes": 1607261777
+        },
+        {
+          "elapsedMs": 249329,
+          "state": "downloading",
+          "percent": 93,
+          "downloadedBytes": 1724243537
+        },
+        {
+          "elapsedMs": 264968,
+          "state": "downloading",
+          "percent": 99,
+          "downloadedBytes": 1833262673
+        },
+        {
+          "elapsedMs": 270111,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "durationMs": 270724
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 4110159872,
+        "availableMemoryBytes": 2495508480,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 136701952,
+        "availableStorageBytes": 5885874176,
+        "thermalStatus": 0
+      },
+      "durationMs": 188
+    },
+    "qualification": {
+      "status": "done",
+      "wallMs": 2024,
+      "view": {
+        "state": "unavailable",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "insufficient-memory",
+        "message": "IA locale indisponible pour le moment. Les ressources de cet appareil ne permettent pas actuellement de garantir une réponse suffisamment rapide et stable. Vous pouvez continuer à utiliser la recherche et les réponses issues des règles locales. Détail : La mémoire disponible est insuffisante pour le moment. Fermez d'autres applications puis relancez la vérification.",
+        "active": false
+      },
+      "record": {
+        "id": "local-ai-qualification",
+        "policyVersion": 0
+      },
+      "appPss": {
+        "sampleCount": 1,
+        "minimumKb": 134384,
+        "maximumKb": 134384
+      },
+      "durationMs": 11428
+    },
+    "guards": {
+      "status": "done",
+      "skipped": true,
+      "reason": "Appareil non actif (unavailable) : les garde-fous en cours d'usage ne sont pas exerçables.",
+      "durationMs": 66
+    },
+    "calibration": {
+      "status": "done",
+      "steps": [
+        {
+          "name": "coldSimple",
+          "wallMs": 210533,
+          "modelLoadMs": 4025,
+          "firstTokenMs": 128787,
+          "nativeDurationMs": 210290,
+          "generatedTokens": 121,
+          "citationsValid": true
+        },
+        {
+          "name": "warmDocumentary",
+          "wallMs": 250082,
+          "modelLoadMs": 0,
+          "firstTokenMs": 151990,
+          "nativeDurationMs": 249897,
+          "generatedTokens": 142,
+          "citationsValid": true
+        },
+        {
+          "name": "warmSimple",
+          "wallMs": 212649,
+          "modelLoadMs": 0,
+          "firstTokenMs": 128458,
+          "nativeDurationMs": 212460,
+          "generatedTokens": 121,
+          "citationsValid": true
+        }
+      ],
+      "sampling": true,
+      "before": {
+        "totalMemoryBytes": 4110159872,
+        "availableMemoryBytes": 2665304064,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 137734144,
+        "availableStorageBytes": 5889998848,
+        "thermalStatus": 0
+      },
+      "after": {
+        "totalMemoryBytes": 4110159872,
+        "availableMemoryBytes": 2321285120,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2502830080,
+        "availableStorageBytes": 5885788160,
+        "thermalStatus": 0
+      },
+      "sampleCount": 673,
+      "minimumAvailableMemoryBytes": 2096533504,
+      "maximumAppPssBytes": 2523522048,
+      "maximumThermalStatus": 0,
+      "lowMemorySeen": false,
+      "appPss": {
+        "sampleCount": 345,
+        "minimumKb": 133858,
+        "maximumKb": 2468006
+      },
+      "durationMs": 682926
+    },
+    "finalState": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 4110159872,
+        "availableMemoryBytes": 2321825792,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2502985728,
+        "availableStorageBytes": 5885788160,
+        "thermalStatus": 0
+      },
+      "thermalStatusAtEnd": "0",
+      "batteryTemperatureTenthsC": "250",
+      "durationMs": 490
+    }
+  },
+  "notes": [
+    "Taille corrigée a posteriori (l'analyse initiale lisait la ligne total de ls) : 1 834 426 016 octets et SHA-256 061b54da…cb1a conformes à la valeur publiée, vérifiés hors application.",
+    "Émulateur x86_64 : les durées reflètent le processeur de l'hôte et ne valent pas profil matériel ; seule la logique de paliers et de garde-fous est validée."
+  ],
+  "finishedAt": "2026-12-11T10:12:22.789Z"
+}

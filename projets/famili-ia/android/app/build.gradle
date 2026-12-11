@@ -56,9 +56,12 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments "-DLLAMA_SOURCE_DIR=${llamaSourceDir.absolutePath.replace('\\', '/')}",
+                // Options CMake supplémentaires (séparées par « ; ») pour les évaluations de build natif :
+                // -PfamiliaNativeCmakeArgs="-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16". Vide en build standard.
+                def extraNativeArgs = (project.findProperty('familiaNativeCmakeArgs') ?: '').toString().split(';').findAll { it }
+                arguments(*(["-DLLAMA_SOURCE_DIR=${llamaSourceDir.absolutePath.replace('\\', '/')}",
                     '-DANDROID_STL=c++_static',
-                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'] + extraNativeArgs))
             }
         }
         aaptOptions {

@@ -5432,6 +5432,10 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .search-view .visual-search-explanation,
 .search-view .visual-search-panel > p[role="status"] { color: var(--ui-muted); line-height: 1.6; }
 .search-view .visual-search-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.local-ai-panel { display: grid; gap: 0.75rem; margin: 0.75rem 0; }
+.local-ai-panel[hidden] { display: none; }
+.local-ai-panel p { margin: 0; color: var(--ui-muted); line-height: 1.6; }
+.local-ai-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .search-view .visual-search-ranked-results { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .search-view .visual-search-result { display: grid; gap: 0.5rem; min-width: 0; padding: 1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-card-radius); background: var(--ui-surface); }
 .search-view .visual-search-result img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: var(--ui-tint); }

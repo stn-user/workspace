@@ -16,6 +16,8 @@ final class LocalLlmNative {
 
     static native long[] lastGenerationMetrics();
 
+    static native String systemInfo();
+
     static native void cancel();
 
     static native void release();

@@ -1,0 +1,99 @@
+{
+  "label": "emulator-8gb",
+  "startedAt": "2026-12-11T10:52:35.654Z",
+  "device": {
+    "serial": "emulator-5590",
+    "model": "Android SDK built for x86_64",
+    "manufacturer": "unknown",
+    "androidRelease": "16",
+    "sdk": 36,
+    "abi": "x86_64",
+    "emulator": true,
+    "memTotalKb": 8136448,
+    "memTotalGiB": 7.76,
+    "cores": 4,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "250"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 2710,
+      "durationMs": 9803
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 431
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 8331722752,
+        "availableMemoryBytes": 6799269888,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 137404416,
+        "availableStorageBytes": 5889699840,
+        "thermalStatus": 0
+      },
+      "durationMs": 251
+    },
+    "qualification": {
+      "status": "done",
+      "wallMs": 22114,
+      "view": {
+        "state": "unavailable",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "threshold-exceeded",
+        "message": "IA locale indisponible pour le moment. Les ressources de cet appareil ne permettent pas actuellement de garantir une réponse suffisamment rapide et stable. Vous pouvez continuer à utiliser la recherche et les réponses issues des règles locales. Détail : Les temps de réponse mesurés dépassent les limites prévues.",
+        "active": false
+      },
+      "record": {
+        "id": "local-ai-qualification",
+        "policyVersion": 1,
+        "model": "Qwen3-1.7B-Q8_0",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "threshold-exceeded",
+        "qualifiedAt": "2026-12-11T10:53:43.982Z"
+      },
+      "appPss": {
+        "sampleCount": 11,
+        "minimumKb": 134296,
+        "maximumKb": 2442211
+      },
+      "durationMs": 32244
+    },
+    "finalState": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 8331722752,
+        "availableMemoryBytes": 6184673280,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2500870144,
+        "availableStorageBytes": 5885485056,
+        "thermalStatus": 0
+      },
+      "thermalStatusAtEnd": "0",
+      "batteryTemperatureTenthsC": "250",
+      "durationMs": 547
+    }
+  },
+  "notes": [
+    "Émulateur x86_64 : les durées reflètent le processeur de l'hôte et ne valent pas profil matériel ; seule la logique de paliers et de garde-fous est validée.",
+    "Modèle copié depuis un fichier déjà vérifié par le téléchargeur (le téléchargement n'a pas été exercé sur cet appareil)."
+  ],
+  "finishedAt": "2026-12-11T10:53:46.503Z"
+}

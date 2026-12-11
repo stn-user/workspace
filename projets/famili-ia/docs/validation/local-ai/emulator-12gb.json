@@ -1,0 +1,242 @@
+{
+  "label": "emulator-12gb",
+  "startedAt": "2026-12-11T10:15:03.731Z",
+  "device": {
+    "serial": "emulator-5570",
+    "model": "Android SDK built for x86_64",
+    "manufacturer": "unknown",
+    "androidRelease": "16",
+    "sdk": 36,
+    "abi": "x86_64",
+    "emulator": true,
+    "memTotalKb": 12252928,
+    "memTotalGiB": 11.69,
+    "cores": 4,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "250"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 2687,
+      "durationMs": 8233
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 225
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 12546998272,
+        "availableMemoryBytes": 10980708352,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 137162752,
+        "availableStorageBytes": 5889675264,
+        "thermalStatus": 0
+      },
+      "durationMs": 388
+    },
+    "qualification": {
+      "status": "done",
+      "wallMs": 21131,
+      "view": {
+        "state": "unavailable",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "threshold-exceeded",
+        "message": "IA locale indisponible pour le moment. Les ressources de cet appareil ne permettent pas actuellement de garantir une réponse suffisamment rapide et stable. Vous pouvez continuer à utiliser la recherche et les réponses issues des règles locales. Détail : Les temps de réponse mesurés dépassent les limites prévues.",
+        "active": false
+      },
+      "record": {
+        "id": "local-ai-qualification",
+        "policyVersion": 1,
+        "model": "Qwen3-1.7B-Q8_0",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "threshold-exceeded",
+        "qualifiedAt": "2026-12-11T10:16:04.768Z"
+      },
+      "appPss": {
+        "sampleCount": 11,
+        "minimumKb": 133900,
+        "maximumKb": 2441489
+      },
+      "durationMs": 29620
+    },
+    "calibration": {
+      "status": "done",
+      "steps": [
+        {
+          "name": "coldSimple",
+          "wallMs": 214631,
+          "modelLoadMs": 716,
+          "firstTokenMs": 128177,
+          "nativeDurationMs": 214419,
+          "generatedTokens": 121,
+          "citationsValid": true
+        },
+        {
+          "name": "warmDocumentary",
+          "wallMs": 267826,
+          "modelLoadMs": 0,
+          "firstTokenMs": 154212,
+          "nativeDurationMs": 267641,
+          "generatedTokens": 142,
+          "citationsValid": true
+        },
+        {
+          "name": "warmSimple",
+          "wallMs": 235107,
+          "modelLoadMs": 0,
+          "firstTokenMs": 156724,
+          "nativeDurationMs": 234934,
+          "generatedTokens": 121,
+          "citationsValid": true
+        }
+      ],
+      "sampling": true,
+      "before": {
+        "totalMemoryBytes": 12546998272,
+        "availableMemoryBytes": 10977529856,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 137291776,
+        "availableStorageBytes": 5885403136,
+        "thermalStatus": 0
+      },
+      "after": {
+        "totalMemoryBytes": 12546998272,
+        "availableMemoryBytes": 10133807104,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2513757184,
+        "availableStorageBytes": 5881597952,
+        "thermalStatus": 0
+      },
+      "sampleCount": 717,
+      "minimumAvailableMemoryBytes": 10104913920,
+      "maximumAppPssBytes": 2530935808,
+      "maximumThermalStatus": 0,
+      "lowMemorySeen": false,
+      "appPss": {
+        "sampleCount": 365,
+        "minimumKb": 133512,
+        "maximumKb": 2469987
+      },
+      "durationMs": 727576
+    },
+    "scaledQualification": {
+      "status": "done",
+      "scale": 39,
+      "view": {
+        "state": "active",
+        "tier": "compatible",
+        "profileId": "reference-q8",
+        "reason": null,
+        "message": "IA locale disponible. Les réponses restent vérifiées par leurs citations.",
+        "active": true
+      },
+      "record": {
+        "id": "local-ai-qualification",
+        "policyVersion": 1,
+        "model": "Qwen3-1.7B-Q8_0",
+        "tier": "compatible",
+        "profileId": "reference-q8",
+        "reason": null,
+        "benchmark": {
+          "completed": true,
+          "errors": 0,
+          "coldSimple": {
+            "firstResponseMs": 149509,
+            "completeMs": 231714.6000000001,
+            "citationsValid": true
+          },
+          "warmDocumentary": {
+            "firstResponseMs": 182982,
+            "completeMs": 285638.5,
+            "citationsValid": true
+          },
+          "warmSimple": {
+            "firstResponseMs": 143025,
+            "completeMs": 228933.7000000002,
+            "citationsValid": true
+          },
+          "minimumAvailableMemoryBytes": 10119815168,
+          "maximumThermalStatus": 0,
+          "lowMemory": false,
+          "durationMs": 746727.1
+        },
+        "qualifiedAt": "2026-12-11T10:40:49.627Z"
+      },
+      "durationMs": 756856
+    },
+    "guards": {
+      "status": "done",
+      "scaledThresholds": true,
+      "normal": {
+        "ok": true,
+        "wallMs": 217706,
+        "text": "{\n  \"status\": \"answered\",\n  \"answer\": \"Le montant total de la facture est de 321 euros TTC.\",\n  \"claims\": [\n    {\n      \"text\": \"Montant total de la facture : 321 euros TTC\",\n      \"citations\": [\n        {\n          \"evidenceId\": \"probe-1\",\n          \"quote\": \"Facture fictive n° 0001. Montant total : 321 euros TTC.\"\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "memoryBeforeGeneration": {
+        "ok": false,
+        "wallMs": 186,
+        "error": "La mémoire disponible est insuffisante pour le moment."
+      },
+      "thermalBeforeGeneration": {
+        "ok": false,
+        "wallMs": 203,
+        "error": "L'appareil est trop chaud pour le moment."
+      },
+      "memoryDuringGeneration": {
+        "ok": false,
+        "wallMs": 5493,
+        "error": "La mémoire disponible est insuffisante pour le moment."
+      },
+      "recoveryAfterCancel": {
+        "ok": true,
+        "wallMs": 221479,
+        "text": "{\n  \"status\": \"answered\",\n  \"answer\": \"Le montant total de la facture est de 321 euros TTC.\",\n  \"claims\": [\n    {\n      \"text\": \"Montant total de la facture : 321 euros TTC\",\n      \"citations\": [\n        {\n          \"evidenceId\": \"probe-1\",\n          \"quote\": \"Facture fictive n° 0001. Montant total : 321 euros TTC.\"\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "verdict": {
+        "refusedBeforeMemory": true,
+        "refusedBeforeThermal": true,
+        "stoppedDuringGeneration": true,
+        "recovered": true
+      },
+      "durationMs": 445701
+    },
+    "finalState": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 12546998272,
+        "availableMemoryBytes": 10149724160,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2514063360,
+        "availableStorageBytes": 5881491456,
+        "thermalStatus": 0
+      },
+      "thermalStatusAtEnd": "0",
+      "batteryTemperatureTenthsC": "250",
+      "durationMs": 550
+    }
+  },
+  "notes": [
+    "Émulateur x86_64 : les durées reflètent le processeur de l'hôte et ne valent pas profil matériel ; seule la logique de paliers et de garde-fous est validée.",
+    "Modèle copié depuis un fichier déjà vérifié par le téléchargeur (le téléchargement n'a pas été exercé sur cet appareil)."
+  ],
+  "finishedAt": "2026-12-11T10:48:16.083Z"
+}

@@ -50,6 +50,8 @@
     "android:semantic-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -SemanticTest",
     "android:siglip2-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -Siglip2Test",
     "android:siglip2-pilot": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -Siglip2Pilot",
+    "android:local-ai-validation": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:VITE_LOCAL_AI_VALIDATION='1'; & .\\scripts\\build-android-debug.ps1\"",
+    "validate:local-ai": "node scripts/validate-local-ai.mjs",
     "measure:siglip2-pilot:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\measure-siglip2-poc-android.ps1 -Pilot",
     "android:vision-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -VisionTest",
     "android:e5:qa": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-e5-qa.ps1",

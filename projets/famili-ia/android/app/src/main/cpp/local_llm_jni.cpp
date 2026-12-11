@@ -267,6 +267,12 @@ Java_fr_familiia_app_LocalLlmNative_lastGenerationMetrics(JNIEnv * env, jclass) 
 extern "C" JNIEXPORT void JNICALL
 Java_fr_familiia_app_LocalLlmNative_resetCancel(JNIEnv *, jclass) { g_cancel.store(false); }
 
+// Extensions CPU réellement compilées dans cette build (NEON, DOTPROD, AVX2…) : sert à documenter la build testée.
+extern "C" JNIEXPORT jstring JNICALL
+Java_fr_familiia_app_LocalLlmNative_systemInfo(JNIEnv * env, jclass) {
+    return env->NewStringUTF(llama_print_system_info());
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_fr_familiia_app_LocalLlmNative_cancel(JNIEnv *, jclass) { g_cancel.store(true); }
 

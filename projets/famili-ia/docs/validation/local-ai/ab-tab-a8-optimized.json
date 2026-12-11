@@ -1,0 +1,113 @@
+{
+  "label": "ab-tab-a8-optimized",
+  "startedAt": "2026-12-11T12:09:38.469Z",
+  "device": {
+    "serial": "R8YWA0R995X",
+    "model": "SM-X200",
+    "manufacturer": "samsung",
+    "androidRelease": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "emulator": false,
+    "memTotalKb": 3567112,
+    "memTotalGiB": 3.4,
+    "cores": 8,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "275"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 28946,
+      "durationMs": 6217
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 117
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 1632280576,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 303382528,
+        "availableStorageBytes": 18422091776,
+        "thermalStatus": 0
+      },
+      "durationMs": 186
+    },
+    "microbench": {
+      "status": "done",
+      "nativeInfo": {
+        "systemInfo": "CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | DOTPROD = 1 | LLAMAFILE = 1 | REPACK = 1 | ",
+        "abi": "arm64-v8a"
+      },
+      "before": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 1614508032,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 314193920,
+        "availableStorageBytes": 18426519552,
+        "thermalStatus": 0
+      },
+      "runs": [
+        {
+          "name": "coldSimple",
+          "wallMs": 276451,
+          "modelLoadMs": 21784,
+          "firstTokenMs": 103943,
+          "promptTokens": 622,
+          "generatedTokens": 121,
+          "prefillMs": 51817,
+          "decodeMs": 202415,
+          "prefillTokensPerSecond": 12,
+          "decodeTokensPerSecond": 0.6,
+          "availableMemoryBytesAfter": 405823488
+        }
+      ],
+      "grammarProbe": {
+        "runs": [
+          {
+            "name": "withGrammar",
+            "wallMs": 265598,
+            "promptTokens": 622,
+            "generatedTokens": 121,
+            "prefillMs": 53387,
+            "decodeMs": 210627,
+            "prefillTokensPerSecond": 11.65,
+            "decodeTokensPerSecond": 0.57
+          },
+          {
+            "name": "withoutGrammar",
+            "wallMs": 197063,
+            "promptTokens": 622,
+            "generatedTokens": 68,
+            "prefillMs": 76982,
+            "decodeMs": 118372,
+            "prefillTokensPerSecond": 8.08,
+            "decodeTokensPerSecond": 0.57
+          }
+        ]
+      },
+      "durationMs": 744757
+    }
+  },
+  "notes": [
+    "Appareil physique.",
+    "Mesure minimale de build natif (--micro) : ni qualification, ni calibration, ni garde-fous."
+  ],
+  "finishedAt": "2026-12-11T12:22:11.847Z"
+}

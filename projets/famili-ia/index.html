@@ -466,6 +466,13 @@
           <div class="titlebar"><h1 class="title" id="assistant-title">Assistant</h1><button class="round gear" id="assistant-reset" type="button" aria-label="Nouvelle conversation"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-reset"/></svg></button></div>
         </header>
         <div class="ctx"><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Traitement local</span><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg><b id="assistant-qwen-badge"></b></span></div>
+        <section class="local-ai-panel" id="local-ai-panel" aria-label="Vérification de l'IA locale" hidden>
+          <p id="local-ai-status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="local-ai-actions">
+            <button class="ui-button ui-button--secondary" type="button" id="local-ai-qualify" hidden>Vérifier l'IA locale</button>
+            <button class="ui-button ui-button--secondary" type="button" id="local-ai-cancel" hidden>Annuler</button>
+          </div>
+        </section>
         <p id="assistant-context" class="household-note"></p>
         <div class="chat" id="assistant-chat" role="log" aria-label="Conversation avec l'assistant" aria-live="polite" aria-relevant="additions" tabindex="0">
           <div class="msg ai"><div class="who"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg>Famili-IA</div>Un montant, une date, une référence ? Nommez le document ; je montre le passage trouvé.</div>

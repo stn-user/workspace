@@ -123,6 +123,20 @@ est indisponible, ou si la sortie est invalide, l'Assistant affiche la réponse 
 locales avec la mention explicite « Réponse issue des règles locales » et Recherche
 garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silencieux.
 
+**Cible Android de la Phase 7bis :** la décision produit révisée prévoit des
+profils d'inférence activés et choisis selon une qualification locale des
+ressources, des performances et de la stabilité, sans liste de téléphones.
+Qwen3-1.7B Q8_0 demeure la référence et la cible du code actuel ; aucun modèle
+alternatif n'est retenu. Depuis le 11 décembre 2026, l'activation de Qwen sur
+Android passe par une qualification locale (`local-ai.js`, `local-ai-policy.js`) :
+sans qualification réussie et profil validé, aucune génération n'est lancée et
+les règles locales répondent. Seul le profil de référence est validé ; le profil
+à contexte réduit reste inactif. Aucun appareil n'a encore été qualifié sur
+matériel réel et les seuils restent à calibrer. Chaque profil doit préserver
+citations, abstention et traitement local. Voir la
+[Phase 7bis](../../DEVELOPPEMENT_PLAN.md#phase-7bis--adapter-lia-locale-aux-capacités-réelles-sur-android)
+pour les paliers, mesures et le reste à faire.
+
 ### Qwen3 embarqué sur Android
 
 - **Choix initial (utilisateur, 28 novembre 2026) :** llama.cpp natif via pont Capacitor, Qwen3-1.7B
@@ -171,11 +185,12 @@ garde ses résultats avec le message d'erreur ; ce n'est jamais un repli silenci
   risque de tronquer le JSON et les citations. L'interface ne diffuse pas les
   tokens : le premier affichage attend la réponse complète.
 
-  **Décision :** ne pas adopter Qwen3-0.6B ni Q4_K_M pour le lancement ; conserver
-  la cible Qwen3-1.7B Q8_0 sans la présenter comme acceptable au quotidien sur
-  Tab A8. Planifier l'optimisation dans la Phase 7bis du plan ; la Phase 3 reste
-  consacrée à l'intégration de la recherche sémantique. Aucune qualification
-  globale de Qwen n'est revendiquée ; A2.2 reste rejetée.
+  **Décision du 9 décembre 2026 :** ne pas adopter Qwen3-0.6B ni Q4_K_M sur la
+  base de ces essais ; conserver la cible Qwen3-1.7B Q8_0 sans la présenter comme
+  acceptable au quotidien sur Tab A8. La Phase 7bis vise désormais des profils
+  qualifiés localement, sans déclarer ces variantes retenues ni effacer leurs
+  mesures. Aucune qualification globale de Qwen n'est revendiquée ; A2.2 reste
+  rejetée.
 - **Code :** llama.cpp est épinglé au commit `074f1f3f730c1d17f34645d62c1859c74bedbdd8`
   (archive vérifiée par SHA-256 par la tâche Gradle `fetchLlamaCpp`). Sources dans
   `android/app/src/main/` : `cpp/` (JNI, grammaire, annulation), `LocalLlmPlugin.java`,

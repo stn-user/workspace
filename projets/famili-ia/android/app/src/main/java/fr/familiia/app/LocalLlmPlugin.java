@@ -68,6 +68,30 @@ public class LocalLlmPlugin extends Plugin {
         call.resolve(snapshot());
     }
 
+    /** Mesures locales (mémoire, stockage, état thermique) utilisées par la qualification de l'IA locale. */
+    @PluginMethod
+    public void getResourceSnapshot(PluginCall call) {
+        JSObject result = DeviceResources.snapshot(getContext());
+        if (result == null) {
+            call.reject("La mesure mémoire système Android est indisponible.", "MEMORY_UNAVAILABLE");
+            return;
+        }
+        call.resolve(result);
+    }
+
+    /** Extensions CPU compilées dans le moteur natif (diagnostic de build). */
+    @PluginMethod
+    public void getNativeInfo(PluginCall call) {
+        try {
+            JSObject info = new JSObject();
+            info.put("systemInfo", LocalLlmNative.systemInfo());
+            info.put("abi", android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "");
+            call.resolve(info);
+        } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
+            call.reject("Le moteur natif n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
+        }
+    }
+
     /** Démarre ou reprend le téléchargement ; sans Wi-Fi non limité, le modèle reste en attente. */
     @PluginMethod
     public void ensureModel(PluginCall call) {
@@ -110,9 +134,11 @@ public class LocalLlmPlugin extends Plugin {
                         throw new CancellationException();
                     }
                     long started = SystemClock.elapsedRealtime();
+                    long modelLoadMs = 0;
                     if (!modelLoaded) {
                         int threads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1));
                         modelLoaded = LocalLlmNative.load(downloader.modelFile().getAbsolutePath(), CONTEXT_SIZE, threads);
+                        modelLoadMs = SystemClock.elapsedRealtime() - started;
                     }
                     if (generationCancellation.isCancelled(requestId)) {
                         throw new CancellationException();
@@ -121,6 +147,16 @@ public class LocalLlmPlugin extends Plugin {
                     JSObject result = new JSObject();
                     result.put("text", new String(output, StandardCharsets.UTF_8));
                     result.put("durationMs", SystemClock.elapsedRealtime() - started);
+                    result.put("modelLoadMs", modelLoadMs);
+                    long[] metrics = LocalLlmNative.lastGenerationMetrics();
+                    if (metrics != null && metrics.length >= 5 && metrics[3] >= 0) {
+                        // Première réponse utile : lecture de la consigne puis premier jeton généré.
+                        result.put("generatedTokens", metrics[1]);
+                        result.put("promptTokens", metrics[0]);
+                        result.put("prefillMs", metrics[2]);
+                        result.put("decodeMs", metrics[4]);
+                        result.put("firstTokenMs", metrics[2] + metrics[3]);
+                    }
                     if (!generationCancellation.complete(requestId)) {
                         throw new CancellationException();
                     }

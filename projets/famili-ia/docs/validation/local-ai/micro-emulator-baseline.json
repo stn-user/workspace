@@ -1,0 +1,103 @@
+{
+  "label": "micro-emulator-baseline",
+  "startedAt": "2026-12-11T11:13:32.044Z",
+  "device": {
+    "serial": "emulator-5600",
+    "model": "Android SDK built for x86_64",
+    "manufacturer": "unknown",
+    "androidRelease": "16",
+    "sdk": 36,
+    "abi": "x86_64",
+    "emulator": true,
+    "memTotalKb": 8136440,
+    "memTotalGiB": 7.76,
+    "cores": 4,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "250"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 2720,
+      "durationMs": 8914
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 248
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 8331714560,
+        "availableMemoryBytes": 6807805952,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 138663936,
+        "availableStorageBytes": 5882105856,
+        "thermalStatus": 0
+      },
+      "durationMs": 387
+    },
+    "microbench": {
+      "status": "done",
+      "nativeInfo": {
+        "systemInfo": "CPU : SSE3 = 1 | SSSE3 = 1 | LLAMAFILE = 1 | REPACK = 1 | ",
+        "abi": "x86_64"
+      },
+      "before": {
+        "totalMemoryBytes": 8331714560,
+        "availableMemoryBytes": 6801969152,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 141725696,
+        "availableStorageBytes": 5882085376,
+        "thermalStatus": 0
+      },
+      "runs": [
+        {
+          "name": "coldSimple",
+          "wallMs": 227493,
+          "modelLoadMs": 839,
+          "firstTokenMs": 144143,
+          "promptTokens": 622,
+          "generatedTokens": 121,
+          "prefillMs": 72031,
+          "decodeMs": 154407,
+          "prefillTokensPerSecond": 8.64,
+          "decodeTokensPerSecond": 0.78,
+          "availableMemoryBytesAfter": 5832171520
+        },
+        {
+          "name": "warmSimple",
+          "wallMs": 217098,
+          "modelLoadMs": 0,
+          "firstTokenMs": 145389,
+          "promptTokens": 622,
+          "generatedTokens": 121,
+          "prefillMs": 72624,
+          "decodeMs": 144181,
+          "prefillTokensPerSecond": 8.56,
+          "decodeTokensPerSecond": 0.84,
+          "availableMemoryBytesAfter": 5818122240
+        }
+      ],
+      "durationMs": 455319
+    }
+  },
+  "notes": [
+    "Émulateur x86_64 : les durées reflètent le processeur de l'hôte et ne valent pas profil matériel ; seule la logique de paliers et de garde-fous est validée.",
+    "Modèle copié depuis un fichier déjà vérifié par le téléchargeur (le téléchargement n'a pas été exercé sur cet appareil).",
+    "Mesure minimale de build natif (--micro) : ni qualification, ni calibration, ni garde-fous."
+  ],
+  "finishedAt": "2026-12-11T11:21:44.993Z"
+}

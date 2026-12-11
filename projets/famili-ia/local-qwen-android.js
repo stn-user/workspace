@@ -71,7 +71,13 @@ function explainNotReady(status) {
   }
 }
 
-export function createAndroidQwenEngine(plugin) {
+/**
+ * @param {object} plugin pont Capacitor LocalLlm
+ * @param {object} [options]
+ * @param {object} [options.gate] porte d'activation (Phase 7bis) : `getProfile()`, `explainUnavailable()`,
+ *   `checkPressure()` ; sans porte, le moteur garde son comportement historique.
+ */
+export function createAndroidQwenEngine(plugin, { gate = null, monitorIntervalMs = 2_000 } = {}) {
   const getStatus = async () => normalizeAndroidQwenStatus(await plugin.getStatus());
   const ensureModel = async () => normalizeAndroidQwenStatus(await plugin.ensureModel());
 
@@ -81,7 +87,11 @@ export function createAndroidQwenEngine(plugin) {
     return () => { void Promise.resolve(handle).then(listener => listener?.remove?.()); };
   }
 
-  async function requestRawOutput({ question, evidence, signal } = {}) {
+  /**
+   * Génération native bornée : annulation, délai et surveillance optionnelle des ressources.
+   * Renvoie la réponse brute du plugin (texte et métriques).
+   */
+  async function runGeneration({ question, evidence, signal, timeoutMs = ANDROID_QWEN_TIMEOUT_MS, maxTokens, monitor } = {}) {
     const messages = buildLocalQwenMessages(question, evidence);
     if (signal?.aborted) throw new LocalQwenError("La demande à Qwen local a été annulée.");
     const status = await getStatus().catch(() => null);
@@ -91,6 +101,7 @@ export function createAndroidQwenEngine(plugin) {
     let cancelRequested = false;
     let abortHandler;
     let timeout;
+    let monitorTimer;
     const cancellation = new Promise((_, reject) => {
       const cancelAndReject = error => {
         if (cancelRequested) return;
@@ -108,21 +119,39 @@ export function createAndroidQwenEngine(plugin) {
       signal?.addEventListener("abort", abortHandler, { once: true });
       timeout = setTimeout(() => {
         cancelAndReject(new LocalQwenError(
-          `Qwen3 mobile n'a pas répondu dans le délai de ${ANDROID_QWEN_TIMEOUT_MS / 1000} secondes.`
+          `Qwen3 mobile n'a pas répondu dans le délai de ${timeoutMs / 1000} secondes.`
         ));
-      }, ANDROID_QWEN_TIMEOUT_MS);
+      }, timeoutMs);
+      if (monitor) {
+        let checking = false;
+        monitorTimer = setInterval(async () => {
+          if (checking || cancelRequested) return;
+          checking = true;
+          try {
+            const failure = await monitor();
+            if (failure) cancelAndReject(new LocalQwenError(failure));
+          } catch (monitorError) {
+            cancelAndReject(new LocalQwenError(
+              `La surveillance des ressources a échoué : ${monitorError?.message || "erreur inconnue"}.`
+            ));
+          } finally {
+            checking = false;
+          }
+        }, monitorIntervalMs);
+      }
     });
     try {
       const generation = plugin.generate({
         prompt: buildAndroidQwenPrompt(messages),
         grammar: ANDROID_QWEN_GRAMMAR,
-        ...ANDROID_QWEN_OPTIONS
+        ...ANDROID_QWEN_OPTIONS,
+        ...(Number.isInteger(maxTokens) ? { maxTokens } : {})
       });
       const result = await Promise.race([generation, cancellation]);
       if (typeof result?.text !== "string") {
         throw new LocalQwenError("Le moteur mobile n'a pas renvoyé de texte exploitable.");
       }
-      return result.text;
+      return result;
     } catch (error) {
       if (error instanceof LocalQwenError) throw error;
       if (signal?.aborted || error?.code === "CANCELLED") {
@@ -137,9 +166,28 @@ export function createAndroidQwenEngine(plugin) {
       throw new LocalQwenError(`Qwen3 mobile a échoué : ${error?.message || "erreur inconnue"}.`);
     } finally {
       clearTimeout(timeout);
+      clearInterval(monitorTimer);
       signal?.removeEventListener("abort", abortHandler);
     }
   }
 
-  return { getStatus, ensureModel, onStateChange, requestRawOutput };
+  async function requestRawOutput({ question, evidence, signal } = {}) {
+    if (!gate) return (await runGeneration({ question, evidence, signal })).text;
+
+    const profile = gate.getProfile();
+    if (!profile) throw new LocalQwenError(gate.explainUnavailable());
+    const pressure = await gate.checkPressure();
+    if (pressure) throw new LocalQwenError(pressure);
+    const boundedEvidence = Array.isArray(evidence) ? evidence.slice(0, profile.maxEvidencePassages) : evidence;
+    const result = await runGeneration({
+      question,
+      evidence: boundedEvidence,
+      signal,
+      maxTokens: profile.maxTokens,
+      monitor: () => gate.checkPressure()
+    });
+    return result.text;
+  }
+
+  return { getStatus, ensureModel, onStateChange, requestRawOutput, runGeneration };
 }

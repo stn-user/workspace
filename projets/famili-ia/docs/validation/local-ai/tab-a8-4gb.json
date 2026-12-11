@@ -1,0 +1,142 @@
+{
+  "label": "tab-a8-4gb",
+  "startedAt": "2026-12-11T09:33:37.285Z",
+  "device": {
+    "serial": "R8YWA0R995X",
+    "model": "SM-X200",
+    "manufacturer": "samsung",
+    "androidRelease": "14",
+    "sdk": 34,
+    "abi": "arm64-v8a",
+    "emulator": false,
+    "memTotalKb": 3567112,
+    "memTotalGiB": 3.4,
+    "cores": 8,
+    "thermalStatusAtStart": "0",
+    "batteryTemperatureTenthsC": "215"
+  },
+  "phases": {
+    "launch": {
+      "status": "done",
+      "pid": 27002,
+      "durationMs": 30066
+    },
+    "download": {
+      "status": "done",
+      "initialState": "ready",
+      "timeline": [
+        {
+          "elapsedMs": 0,
+          "state": "ready",
+          "percent": 100,
+          "downloadedBytes": 1834426016
+        }
+      ],
+      "downloaded": false,
+      "durationMs": 707
+    },
+    "prequalificationSnapshot": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 1586098176,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 199310336,
+        "availableStorageBytes": 17723523072,
+        "thermalStatus": 0
+      },
+      "durationMs": 240
+    },
+    "qualification": {
+      "status": "done",
+      "wallMs": 2145,
+      "view": {
+        "state": "unavailable",
+        "tier": "incompatible",
+        "profileId": null,
+        "reason": "insufficient-memory",
+        "message": "IA locale indisponible pour le moment. Les ressources de cet appareil ne permettent pas actuellement de garantir une réponse suffisamment rapide et stable. Vous pouvez continuer à utiliser la recherche et les réponses issues des règles locales. Détail : La mémoire disponible est insuffisante pour le moment. Fermez d'autres applications puis relancez la vérification.",
+        "active": false
+      },
+      "record": {
+        "id": "local-ai-qualification",
+        "policyVersion": 0
+      },
+      "appPss": {
+        "sampleCount": 0,
+        "maximumKb": null,
+        "minimumKb": null
+      },
+      "durationMs": 8469
+    },
+    "guards": {
+      "status": "done",
+      "skipped": true,
+      "reason": "Appareil non actif (unavailable) : les garde-fous en cours d'usage ne sont pas exerçables.",
+      "durationMs": 34
+    },
+    "calibration": {
+      "status": "done",
+      "steps": [
+        {
+          "name": "coldSimple",
+          "wallMs": 260642,
+          "modelLoadMs": 28394,
+          "firstTokenMs": 171402,
+          "nativeDurationMs": 260421,
+          "generatedTokens": 121,
+          "citationsValid": true
+        },
+        {
+          "name": "warmDocumentary",
+          "wallMs": 291643,
+          "modelLoadMs": 0,
+          "firstTokenMs": 216477,
+          "nativeDurationMs": 291497,
+          "generatedTokens": 142,
+          "citationsValid": true
+        },
+        {
+          "name": "warmSimple",
+          "wallMs": 217937,
+          "modelLoadMs": 0,
+          "firstTokenMs": 159274,
+          "nativeDurationMs": 217748,
+          "generatedTokens": 121,
+          "citationsValid": true
+        }
+      ],
+      "sampleCount": 764,
+      "minimumAvailableMemoryBytes": 112816128,
+      "maximumAppPssBytes": 2606742528,
+      "maximumThermalStatus": 0,
+      "lowMemorySeen": true,
+      "appPss": {
+        "sampleCount": 306,
+        "minimumKb": 312516,
+        "maximumKb": 2546044
+      },
+      "durationMs": 775746
+    },
+    "finalState": {
+      "status": "done",
+      "snapshot": {
+        "totalMemoryBytes": 3652722688,
+        "availableMemoryBytes": 416124928,
+        "lowMemory": false,
+        "lowMemoryThresholdBytes": 226492416,
+        "appPssBytes": 2563036160,
+        "availableStorageBytes": 18417369088,
+        "thermalStatus": 0
+      },
+      "thermalStatusAtEnd": "0",
+      "batteryTemperatureTenthsC": "250",
+      "durationMs": 552
+    }
+  },
+  "notes": [
+    "Appareil physique."
+  ],
+  "finishedAt": "2026-12-11T09:48:55.592Z"
+}

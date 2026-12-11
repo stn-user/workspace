@@ -23,6 +23,16 @@ Le `INTERNET` du manifeste est aussi nécessaire aux connecteurs Web (WebView) :
 3. **Compilation** : Gradle contacte Google/Maven Central ; sans effet à l'exécution. Le premier build natif télécharge aussi le code source de llama.cpp depuis GitHub (commit épinglé, SHA-256 vérifié).
 4. **Qwen3 embarqué** : le code Android cible désormais `Qwen3-1.7B-Q8_0.gguf` (1 834 426 016 octets) depuis le dépôt officiel Qwen, révision épinglée, avec vérification SHA-256 avant publication. Le téléchargement reste limité au Wi-Fi non limité et émet un GET anonyme vers Hugging Face/CDN ; les questions et extraits ne sont jamais envoyés. Sur Galaxy Tab A8, un smoke test sur fixture synthétique a affiché une réponse Qwen structurée avec citation littérale après optimisation du batch et du budget de sortie ; la latence exacte et le pic mémoire ne sont pas mesurés, et la pression mémoire observée reste élevée. Ce test ne qualifie pas la qualité du modèle et ne prouve pas l'absence de trafic externe. Utilise `INTERNET` et `ACCESS_NETWORK_STATE` déjà présentes ; aucune permission ajoutée. Le cache Q4_K_M des anciennes installations peut rester dans le stockage privé ; le nouveau code ne le charge pas et ne le supprime pas automatiquement.
 
+La Phase 7bis remplace le modèle unique imposé à tous les appareils par une
+qualification locale explicite (mémoire, temps de réponse, stabilité, état
+thermique) avant toute génération Qwen. Elle est implémentée côté application
+mais non validée sur appareil : le code cible toujours Q8_0, un seul profil est
+validé et aucun appareil réel n'est encore qualifié. La qualification n'ajoute
+aucune permission ni transfert (textes fictifs, traitement local). Les mesures
+synthétiques ultérieures figurent dans
+[l'évaluation de l'Assistant](./assistant-evaluation.md) ; les paliers sont dans le
+[plan actif](../../DEVELOPPEMENT_PLAN.md).
+
 ## Décisions proposées
 
 - **Capacités incluses (Android)** : import par sélecteur système photo (JPEG/PNG, 5 maximum, **20 Mio**) ; import de fichiers locaux explicite ; recherche et assistant sur l'index local, **avec le téléchargeur Qwen3-1.7B Q8_0 et une inférence synthétique testée une fois sur Galaxy Tab A8 (qualité non mesurée, mémoire élevée)** ; OCR local ; **connecteurs Google Drive, OneDrive et Dropbox inclus comme fonctions en test**, à valider sur appareil (connexion dans l'app installée, retour dans l'app, liste des fichiers, reconnexion après fermeture) et signalés comme tels dans l'interface.

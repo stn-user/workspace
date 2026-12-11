@@ -28,7 +28,7 @@ fonctionnalités et mener la campagne globale.
 |---|---|---|
 | Documents et sources | Import local, index et filtres de recherche ; parcours pour Google Drive, OneDrive et Dropbox. | Matrice complète des formats, validation des accès réels aux fournisseurs, limites de couverture, erreurs et cycle de vie des copies. Les sélecteurs et parcours implémentés ne prouvent pas qu'un compte réel a été validé. |
 | Lecture et OCR | Extraction PDF et OCR local des pages PDF scannées. | Cas réels représentatifs, écritures manuscrites, mises en page complexes, limites de performance et couverture mobile. |
-| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 sur Android, avec citations et repli local. | Stabilisation documentaire Web/Android atteinte en Phase 2. Qwen Android fonctionne mais reste trop lent pour un usage quotidien sur Tab A8 ; aucun modèle alternatif n'est retenu. Optimisation positionnée en Phase 7bis, sans modifier la Phase 3 ; iOS à la Phase 6, recherche sémantique non intégrée. La qualité globale des modèles n'est pas qualifiée. |
+| Recherche et Assistant | Recherche déterministe locale ; Qwen3:8b sur PC et Qwen 1,7B Q8_0 ciblé sur Android, avec citations et repli local. | Stabilisation documentaire Web/Android atteinte en Phase 2. Qwen Android reste trop lent pour un usage quotidien sur Tab A8 ; aucun profil alternatif n'est actuellement retenu. La Phase 7bis vise des profils d'inférence et une activation conditionnelle après qualification locale, implémentées mais non validées sur appareil, sans modifier la Phase 3 ; iOS reste à la Phase 6. La qualité globale n'est pas qualifiée. |
 | Foyer, profils et rappels | Équipements et profils locaux ; rappels liés aux documents, affectation locale et export manuel en résumé ou `.ics`. | Valider le partage système sur téléphone et l'import dans un agenda réel. Aucun compte familial ni partage/synchronisation entre appareils n'est engagé. |
 | Photos | Recherche intégrée par métadonnées et annotations humaines ; intégration produit SigLIP 2 par embeddings en cours, activation après qualification locale fail-closed. | Florence-2 et SmolVLM restent rejetés. La Phase 4 reste ouverte jusqu'aux validations Web et Android réelles ; aucun autre modèle ou benchmark comparatif n'est prévu. |
 | Mobile | Application Web et cible Android Capacitor ; interface réorganisée pour mobile. | Vérifications réelles Web/Android restantes. iOS est reporté à la Phase 6. |
@@ -223,10 +223,12 @@ compréhensibles. Aucune qualification globale de Qwen n'est revendiquée.
 citations, annulation/reprise et lecture documentaire sont confirmées. Les mesures
 ciblées sur Galaxy Tab A8 montrent une latence incompatible avec les seuils
 d'usage quotidien ; elles constituent une décision produit, pas un blocage de
-Phase 2. Qwen3-1.7B Q8_0 reste le modèle Android retenu, sans adoption de Qwen3
-0.6B ni de Q4_K_M. L'optimisation est planifiée en Phase 7bis ; la Phase 3
-conserve intégralement son objectif de recherche sémantique. Les mesures et leurs
-limites sont conservées dans
+Phase 2. Qwen3-1.7B Q8_0 reste la cible du code Android actuel, sans adoption de
+Qwen3 0.6B ni de Q4_K_M. La Phase 7bis vise désormais des profils qualifiés
+localement et une activation conditionnelle, désormais implémentés côté
+application mais non validés sur appareil ;
+la Phase 3 conserve intégralement son objectif de recherche sémantique. Les mesures
+et leurs limites sont conservées dans
 [assistant-evaluation.md](./docs/architecture/assistant-evaluation.md).
 
 ### Phase 3 — Intégrer la recherche sémantique de documents
@@ -668,51 +670,190 @@ pas l'usage de données réelles avant ces préalables. Voir le
 [E.5](./docs/validation/face-e5-protocol.md), et le
 [cycle de vie E.6](./docs/compliance/E6/Rgpd/face-data-lifecycle.md).
 
-### Phase 7bis — Améliorer l'utilisabilité de l'IA locale sur Android
+### Phase 7bis — Adapter l'IA locale aux capacités réelles sur Android
 
 - [ ] Phase atteinte
 
-**Positionnement :** chantier futur ciblé, après stabilisation de l'Assistant
-enrichi et avant la campagne globale de Phase 8. Il ne modifie ni ne retarde la
-Phase 3 « Intégrer la recherche sémantique de documents », et ne rouvre pas la
-clôture de la Phase 2. Le modèle Qwen3-1.7B Q8_0 reste la référence de départ ;
-les mesures actuelles ne justifient pas de le remplacer.
+**Positionnement :** chantier après stabilisation de l'Assistant enrichi et avant
+la Phase 8. Il ne modifie pas les objectifs de la Phase 3 et ne rouvre pas la
+clôture de la Phase 2.
 
-- Mesurer sur un petit nombre d'appareils Android réels les temps de première
-  réponse visible et de réponse complète, à froid et à chaud, le PSS maximal,
-  l'état de l'interface, l'annulation et la relance. Garder les scénarios ciblés :
-  question simple, réponse documentaire avec citation, annulation puis nouvelle
-  tentative ; ne pas lancer de benchmark général.
-- Évaluer le streaming visible des tokens et la réactivité des commandes pendant
-  la génération. Si le streaming n'est pas retenu ou réalisable proprement, garder
-  un état d'attente explicite et une annulation utilisable.
-- Évaluer la réduction du contexte transmis et des réponses générées sans perdre
-  les citations, la cohérence, l'abstention ni l'intégrité du format de réponse.
-  La validation documentaire finale dépend du contexte effectivement produit par
-  la Phase 3 ; cela ne change aucun de ses objectifs.
-- Évaluer le maintien du modèle en mémoire pendant l'usage au premier plan et sa
-  libération, en tenant compte du PSS, de la stabilité, de la batterie et de la
-  chauffe. Ne pas ajouter de service d'inférence en arrière-plan.
-- Établir des niveaux matériel Android minimal et recommandé à partir des appareils
-  réellement mesurés ; ne pas généraliser à partir de la seule Tab A8. Documenter
-  les modèles, versions Android et mémoire observés.
-- Produire une décision sur l'architecture locale/distante. Le choix courant
-  reste local uniquement : cette étude n'autorise aucun transfert distant de
-  question, document ou extrait. Une architecture hybride nécessiterait une
-  décision produit distincte, une information et un accord explicites avant toute
-  transmission.
+Qwen3-1.7B Q8_0 reste la **référence actuelle**, mais ne constitue plus une cible
+obligatoire pour tous les appareils. Le choix futur d'un autre modèle ou d'une
+quantification exige sa propre validation fonctionnelle et technique ; aucune
+variante n'est présumée utilisable. Les paliers et la sélection dynamique décrits
+ci-dessous sont une cible de la Phase 7bis, pas une capacité déjà livrée.
 
-**Critères de sortie :** sur chaque niveau matériel déclaré pris en charge,
-classer les temps selon les seuils produit conservés (question simple : objectif
-≤ 10 s, limite temporaire ≤ 20 s ; documentaire avec citation : objectif ≤ 15 s,
-limite temporaire ≤ 30 s). Les essais doivent confirmer que citations et
-abstention restent correctes, que l'annulation et la reprise fonctionnent, que
-l'interface reste compréhensible et qu'aucun appareil n'est tué par manque de
-mémoire. Pour tout niveau qui dépasse la limite temporaire, obtenir une décision
-explicite de compatibilité et l'indiquer clairement à l'utilisateur ; ne pas
-présenter l'expérience comme confortable. Consigner le niveau matériel recommandé
-et la décision locale/distante avant de cocher la phase.
+#### Qualification locale
 
+Qualifier l'appareil à la première utilisation de l'IA locale, pas au démarrage
+général. Le parcours est local, explicite, annulable et utilise uniquement des
+questions et extraits synthétiques.
+
+1. Vérifier les capacités du runtime, la mémoire et le stockage disponibles avant
+   chargement.
+2. Mesurer à froid et à chaud une question simple et une question documentaire
+   avec citation.
+3. Mesurer le délai jusqu'à la **première réponse utile visible** et celui jusqu'à
+   la réponse complète : un simple indicateur de chargement ne compte pas comme
+   réponse.
+4. Observer le PSS disponible, la mémoire système, la pression mémoire, l'état
+   thermique, les erreurs, l'annulation et la reprise.
+5. Conserver séparément temps de téléchargement, chargement et génération. Le
+   benchmark est borné et interrompu en cas de risque ou de dépassement.
+
+Les seuils sont des valeurs initiales configurables à calibrer sur des appareils
+réels. Une fiche technique, la RAM totale, une marque ou une version Android ne
+suffisent jamais à déclarer un appareil compatible. Si une mesure indispensable
+est indisponible, la qualification échoue de manière explicite.
+
+#### Paliers et profils d'inférence
+
+| Palier | Qualification proposée | Profil associé |
+| --- | --- | --- |
+| **Compatible** | Réponses complètes à froid et à chaud : ≤ 10 s en simple et ≤ 15 s en documentaire ; première réponse utile ≤ 5 s ; stabilité et garde-fous mémoire et thermiques respectés. | Profil local qualifié offrant le contexte et la longueur de réponse nécessaires ; streaming si sûr et disponible. |
+| **Compatible limité** | Réponses complètes à froid et à chaud : ≤ 20 s en simple et ≤ 30 s en documentaire ; première réponse utile ≤ 10 s ; mêmes exigences de sécurité et de qualité. | Profil local qualifié plus économe : contexte ou longueur réduits, sans perdre les preuves, citations ni abstention. Interface informant des limites. |
+| **Non compatible** | Aucun profil ne satisfait les limites, runtime ou mesures indispensables indisponibles, erreur bloquante ou pression mémoire/thermique excessive. | Inférence locale désactivée ; recherche et règles locales existantes restent disponibles avec une indication explicite. |
+
+Ces délais incluent le chargement à froid lorsqu'il est nécessaire. Le système
+choisit parmi les **seuls profils préalablement validés** ; il ne télécharge ni
+ne sélectionne automatiquement un modèle non qualifié. Les règles actuelles de
+téléchargement Android, notamment le Wi-Fi non limité et la vérification
+d'intégrité, restent applicables.
+
+#### Fonctionnement et garde-fous
+
+- Réévaluer les ressources avant une génération et surveiller leur évolution
+  pendant celle-ci. En cas de pression mémoire, de surchauffe, d'erreur ou
+  d'instabilité, interrompre ou suspendre l'inférence, libérer les ressources et
+  informer l'utilisateur.
+- Permettre une nouvelle qualification après changement du runtime, du profil ou
+  des conditions matérielles ; ne pas conserver indéfiniment une décision devenue
+  obsolète.
+- Étudier le maintien du modèle en mémoire **au premier plan uniquement**, avec
+  libération adaptée à la mémoire, à la batterie et à la température.
+- Préserver l'annulation, la reprise et la réactivité des commandes.
+- Introduire le streaming seulement si les contenus affichés respectent les
+  contrôles de citations et de sécurité ; ne jamais présenter une réponse
+  documentaire non vérifiée comme validée. À défaut, afficher une attente
+  explicite et une annulation utilisable.
+- Conserver les citations littérales, leurs sources, l'abstention en cas de preuve
+  insuffisante et les résultats de recherche existants. Un profil plus léger ne
+  doit pas contourner ces règles.
+- Maintenir le traitement local : aucun transfert de question, document ou extrait.
+  Une architecture distante exigerait une décision distincte et un accord
+  explicite.
+
+#### Information utilisateur
+
+Afficher les états **vérification**, **disponible**, **disponible avec limites**
+et **indisponible**, sans présenter une mesure temporaire comme une incompatibilité
+définitive.
+
+> **IA locale indisponible pour le moment.** Les ressources de cet appareil ne
+> permettent pas actuellement de garantir une réponse suffisamment rapide et
+> stable. Vous pouvez continuer à utiliser la recherche et les réponses issues
+> des règles locales.
+
+Proposer, lorsque pertinent, une nouvelle vérification après libération des
+ressources ou refroidissement de l'appareil. Indiquer explicitement lorsqu'une
+réponse provient des règles locales plutôt que du modèle.
+
+#### Critères de sortie
+
+- Les paliers, profils et seuils sont documentés et testés, y compris mesures
+  absentes, annulation, erreurs, pression mémoire et état thermique.
+- Chaque profil activable est validé sur ses parcours simple et documentaire, à
+  froid et à chaud, avec mesures consignées sur plusieurs appareils réels.
+- Une matrice de profils de référence, fondée sur des mesures réelles, documente
+  les appareils Compatible, limité et Incompatible ; la qualification locale
+  reste disponible mais n'est pas la seule source de compatibilité.
+- Les citations, l'abstention, la qualité des réponses, l'annulation et la reprise
+  restent correctes pour chaque profil retenu.
+- Le streaming éventuel ne publie pas de contenu documentaire non vérifié ; sinon,
+  l'attente et l'annulation restent compréhensibles.
+- Aucun arrêt bloquant attribuable au manque de mémoire n'est observé dans les
+  parcours de validation ; les limites de mesure sont documentées.
+- Les états indisponibles ou limités et le repli local sont explicites ; aucun
+  transfert externe inattendu n'est observé.
+- Les résultats, appareils, versions, seuils et limites sont consignés avant de
+  cocher la phase.
+
+**État d'implémentation (11 décembre 2026) — phase non clôturée.**
+
+*Livré et testé en local (tests unitaires, build Web et APK debug) :*
+[local-ai-policy.js](./local-ai-policy.js) (seuils initiaux, préqualification,
+classification, sélection de profil, pression runtime) et
+[local-ai.js](./local-ai.js) (qualification explicite et annulable sur textes
+fictifs : question simple à froid, question documentaire et question simple à
+chaud ; citations validées ; décision conservée 30 jours et invalidée si le modèle
+ou la politique change). Le moteur Android applique le profil actif, refuse toute
+génération sans profil et surveille la mémoire et l'état thermique avant et
+pendant chaque réponse. Le plugin natif expose mémoire, stockage, état thermique
+(Android 10+), temps de chargement et temps du premier jeton. Un panneau de
+l'Assistant propose « Vérifier l'IA locale » et son annulation ; la recherche et
+les règles locales restent disponibles. Seuils : préqualification à 3,2 Gio de
+mémoire disponible ; Compatible ≤ 5 s première réponse, 10 s simple, 15 s
+documentaire ; limité ≤ 10 s, 20 s, 30 s ; benchmark borné à 90 s. Tests :
+[local-ai.test.js](./tests/local-ai.test.js).
+
+*Choix de conception à connaître :* le profil `reference-q8` (4 passages, 192
+jetons) est le seul validé ; le profil `reduced-context-q8` (2 passages) n'est pas
+validé, donc un appareil classé « limité » reste sans IA locale tant que
+`allowUnvalidatedProfiles` n'est pas activé après validation. Sans mesure
+thermique (Android < 10), l'appareil est Non compatible. Les mesures sont celles de
+l'application ; elles n'isolent pas le PSS du seul moteur natif. Un chargement déjà
+effectué du modèle réduit la part « à froid » de la mesure.
+
+**Lot de validation complémentaire (11 décembre 2026).** La qualification
+locale reste dans le produit mais n'est pas le seul moyen d'établir la
+compatibilité : des profils matériels de référence sont désormais construits à
+partir de mesures réelles, consignées dans la
+[matrice de compatibilité initiale](./docs/validation/local-ai-device-matrix.md)
+(rapports bruts dans [`docs/validation/local-ai/`](./docs/validation/local-ai/)).
+Outils : `npm run android:local-ai-validation` (APK debug avec point d'entrée de
+mesure, jamais distribué), `scripts/validate-local-ai.mjs` et
+`scripts/run-local-ai-emulators.ps1` (profils d'émulateur 4/6/8/12 Go).
+
+*Résultats.* Galaxy Tab A8 (3,40 Gio, seul appareil réel disponible) :
+**Incompatible**, confirmé par la préqualification (1,48 – 1,58 Gio disponibles)
+et par la mesure brute (218 – 384 s par réponse, mémoire faible signalée par
+Android). Émulateurs : 4 Go refusé par la mémoire ; 6, 8 et 12 Go préqualifiés
+mais refusés par les temps. Téléchargement vérifié (1 834 426 016 octets, 270 s,
+SHA-256 conforme). Activation, désactivation, refus mémoire et thermique avant
+génération, arrêt en cours de génération et reprise vérifiés sur le moteur natif
+(avec limites de temps ×39 et pressions injectées : validation de logique, pas de
+verdict produit).
+
+*Calibration.* Seuil de préqualification mémoire relevé de 2,5 à 3,2 Gio (PSS
+mesuré ≈ 2,4 Gio + marge de 0,75 Gio). Les seuils de temps, de marge mémoire et
+thermique ne sont **pas calibrés** : aucune mesure réelle ne tombe dans la plage
+visée, et aucun appareil Compatible ou limité n'a été observé.
+
+*Évaluation de la chaîne native* ([détail](./docs/validation/native-build-evaluation.md)).
+Le moteur est compilé sans extension CPU (`GGML_NATIVE=OFF`, aucun `-march`).
+Mesure A/B sur la Tab A8 : dotprod + FP16 accélèrent le prefill de ~1,5× mais
+n'améliorent pas la génération (~66 % du temps) ; gain total −3 % à −8 %, dans le
+bruit. Le goulot de la tablette est donc surtout la mémoire et le SoC : elle reste
+Incompatible même avec une build optimisée. L'hypothèse « le moteur n'est pas
+représentatif » est confirmée en partie (build sous-optimale) mais n'explique pas
+l'écart. L'émulateur, limité par la machine virtuelle, ne permet pas d'arbitrer.
+Le gain sur appareils récents (i8mm, plus de mémoire) n'est pas mesuré : **les
+profils matériels et seuils de temps ne doivent pas être fixés avant une mesure
+avec une build à variantes CPU dynamiques sur au moins un appareil réel de 6 à
+8 Go.** Voie de production : variantes Android de ggml (`GGML_BACKEND_DL` +
+`GGML_CPU_ALL_VARIANTS`), non implémentée ; une compilation statique dotprod
+planterait sur les appareils sans cette extension.
+*Reste à faire avant clôture :* mesurer au moins un appareil réel de 6 à 8 Go et
+un de 12 Go (la matrice ne couvre aujourd'hui que 4 Go) avec une build à
+variantes CPU dynamiques, avant de fixer des profils matériels définitifs ;
+valider le profil limité ; évaluer le streaming
+vérifié et le maintien du modèle en mémoire au premier plan ; préqualifier la
+mémoire et le stockage **avant** le téléchargement du modèle (il a été téléchargé
+sur l'émulateur 4 Go puis refusé) ; vérifier sur appareil des pressions mémoire et
+thermique réelles ; consigner les résultats. Les durées de la Tab A8 varient
+fortement (103/151 s le 9 décembre, 218 – 384 s ensuite) : une qualification
+unique n'est pas une garantie permanente.
 ### Phase 8 — Geler les fonctionnalités et réaliser la campagne globale
 
 - [ ] Phase atteinte
