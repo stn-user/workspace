@@ -221,3 +221,13 @@ test("l'état natif est normalisé pour l'interface", () => {
   assert.equal(describeAndroidQwenState({ state: "ready" }), "Qwen3 mobile · prêt");
   assert.equal(normalizeAndroidQwenStatus({ state: "ready", downloadedBytes: 5, totalBytes: 0 }).percent, 0);
 });
+
+test("un moteur natif sans variante CPU compatible est signalé clairement", async () => {
+  const engine = createAndroidQwenEngine(fakePlugin({
+    generate: async () => { throw { code: "BACKEND_UNAVAILABLE", message: "backend-unavailable : aucune variante" }; }
+  }));
+  await assert.rejects(
+    engine.requestRawOutput({ question: "Question fictive", evidence }),
+    error => error instanceof LocalQwenError && /aucune variante CPU compatible/.test(error.message)
+  );
+});

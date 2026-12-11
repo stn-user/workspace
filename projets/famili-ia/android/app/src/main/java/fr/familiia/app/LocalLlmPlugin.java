@@ -35,6 +35,7 @@ public class LocalLlmPlugin extends Plugin {
 
     @Override
     public void load() {
+        applyDebugVariantOverride();
         downloader = new ModelDownloader(getContext(), this::publishState);
         ConnectivityManager manager =
             (ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
@@ -79,16 +80,44 @@ public class LocalLlmPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** Extensions CPU compilées dans le moteur natif (diagnostic de build). */
+    /** Extensions CPU compilées dans le moteur natif et variante CPU sélectionnée (diagnostic de build). */
     @PluginMethod
     public void getNativeInfo(PluginCall call) {
         try {
             JSObject info = new JSObject();
+            String report;
+            try {
+                report = LocalLlmNative.initBackends();
+            } catch (IllegalStateException error) {
+                call.reject(error.getMessage(), "BACKEND_UNAVAILABLE");
+                return;
+            }
+            info.put("variant", new JSObject(report));
             info.put("systemInfo", LocalLlmNative.systemInfo());
             info.put("abi", android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "");
             call.resolve(info);
         } catch (UnsatisfiedLinkError | NoClassDefFoundError error) {
             call.reject("Le moteur natif n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
+        } catch (org.json.JSONException error) {
+            call.reject("Rapport de variante illisible.", "GENERATION_FAILED");
+        }
+    }
+
+    /**
+     * Débogage uniquement : lit files/debug-cpu-variant (écrit par le banc via run-as) pour forcer, exclure ou
+     * sonder des variantes CPU. Ignoré si l'application n'est pas débogable, donc inactif en production.
+     */
+    private void applyDebugVariantOverride() {
+        boolean debuggable = (getContext().getApplicationInfo().flags
+            & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!debuggable) return;
+        java.io.File file = new java.io.File(getContext().getFilesDir(), "debug-cpu-variant");
+        if (!file.isFile()) return;
+        try {
+            String value = new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+            if (!value.isEmpty()) LocalLlmNative.setVariantOverride(value);
+        } catch (java.io.IOException | UnsatisfiedLinkError | NoClassDefFoundError ignored) {
+            // Sans effet : la sélection automatique reste utilisée.
         }
     }
 
@@ -167,6 +196,15 @@ public class LocalLlmPlugin extends Plugin {
                     call.reject("Qwen3 mobile n'est pas pris en charge par ce processeur.", "UNSUPPORTED");
                 } catch (IllegalArgumentException error) {
                     call.reject(error.getMessage(), "INVALID_REQUEST");
+                } catch (IllegalStateException error) {
+                    String message = error.getMessage() == null ? "" : error.getMessage();
+                    if (message.startsWith("backend-unavailable")) {
+                        call.reject(message, "BACKEND_UNAVAILABLE");
+                    } else if (generationCancellation.isCancelled(requestId)) {
+                        call.reject("Génération annulée.", "CANCELLED");
+                    } else {
+                        call.reject(message.isEmpty() ? "Génération impossible." : message, "GENERATION_FAILED");
+                    }
                 } catch (Exception error) {
                     if (generationCancellation.isCancelled(requestId)) {
                         call.reject("Génération annulée.", "CANCELLED");

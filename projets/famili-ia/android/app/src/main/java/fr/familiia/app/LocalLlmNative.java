@@ -18,6 +18,15 @@ final class LocalLlmNative {
 
     static native String systemInfo();
 
+    /** Débogage : « nom » force une variante CPU, « -nom » l'exclut, « -* » les exclut toutes, « probe-all ». */
+    static native void setVariantOverride(String override);
+
+    /** Sélectionne et charge la variante CPU sans charger de modèle ; renvoie le rapport JSON. */
+    static native String initBackends();
+
+    /** Dernier rapport de sélection de variante, même après un échec. */
+    static native String backendReport();
+
     static native void cancel();
 
     static native void release();

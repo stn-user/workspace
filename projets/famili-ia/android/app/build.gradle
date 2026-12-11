@@ -59,9 +59,13 @@ android {
                 // Options CMake supplémentaires (séparées par « ; ») pour les évaluations de build natif :
                 // -PfamiliaNativeCmakeArgs="-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16". Vide en build standard.
                 def extraNativeArgs = (project.findProperty('familiaNativeCmakeArgs') ?: '').toString().split(';').findAll { it }
+                // Variantes CPU dynamiques (Phase 7bis) : désactivées par défaut, activées explicitement par
+                // -PfamiliaCpuVariants=true. Elles imposent c++_shared (plusieurs .so) sur toutes les ABI.
+                def cpuVariants = (project.findProperty('familiaCpuVariants') ?: 'false').toString() == 'true'
+                def variantArgs = cpuVariants ? ['-DANDROID_STL=c++_shared', '-DFAMILIIA_CPU_VARIANTS=ON']
+                                              : ['-DANDROID_STL=c++_static']
                 arguments(*(["-DLLAMA_SOURCE_DIR=${llamaSourceDir.absolutePath.replace('\\', '/')}",
-                    '-DANDROID_STL=c++_static',
-                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'] + extraNativeArgs))
+                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'] + variantArgs + extraNativeArgs))
             }
         }
         aaptOptions {

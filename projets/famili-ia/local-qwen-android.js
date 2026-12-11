@@ -163,6 +163,9 @@ export function createAndroidQwenEngine(plugin, { gate = null, monitorIntervalMs
       if (error?.code === "UNSUPPORTED") {
         throw new LocalQwenError("Qwen3 mobile n'est pas pris en charge par le processeur de cet appareil.");
       }
+      if (error?.code === "BACKEND_UNAVAILABLE") {
+        throw new LocalQwenError("Le moteur natif n'a trouvé aucune variante CPU compatible avec cet appareil.");
+      }
       throw new LocalQwenError(`Qwen3 mobile a échoué : ${error?.message || "erreur inconnue"}.`);
     } finally {
       clearTimeout(timeout);
