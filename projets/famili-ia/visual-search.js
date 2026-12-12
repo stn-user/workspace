@@ -135,6 +135,7 @@ export function initVisualSearch({
   function renderState(messageOverride = null) {
     const { status, tier, enabled } = savedState;
     root.dataset.state = status;
+    root.dataset.reason = savedState.reason ?? "";
     qualifyButton.hidden = !["disabled", "incompatible", "user-disabled"].includes(status);
     downloadButton.hidden = status !== "awaiting-download";
     cancelButton.hidden = !["downloading", "qualifying", "loading", "indexing"].includes(status);

@@ -13,6 +13,22 @@ export class FaceVaultError extends Error {
 
 const ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
+const VAULT_FAILURE_MESSAGES = Object.freeze({
+  disabled: "Le coffre biométrique n'est pas activé dans cette version.",
+  "key-unavailable": "La clé du coffre est indisponible ; un nouvel enrôlement sera nécessaire.",
+  corrupted: "Une entrée du coffre est illisible ou altérée.",
+  "unsupported-version": "Le coffre a été créé par une version plus récente de l'application.",
+  "storage-failed": "Le stockage local du coffre est inaccessible.",
+  "open-failed": "Le coffre n'a pas pu lire une entrée protégée.",
+  "seal-failed": "Le coffre n'a pas pu protéger une entrée.",
+  "unsupported-platform": "Le coffre persistant n'est disponible que sur Android."
+});
+
+/** Motif lisible d'une panne du coffre ; le détail technique n'est jamais repris. */
+export function describeVaultFailure(code) {
+  return VAULT_FAILURE_MESSAGES[code] ?? "Le coffre est indisponible.";
+}
+
 export function assertVaultId(value, label) {
   if (typeof value !== "string" || !ID_PATTERN.test(value)) {
     throw new FaceVaultError("invalid-id", `${label} invalide.`);

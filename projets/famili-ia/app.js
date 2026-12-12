@@ -62,6 +62,7 @@ import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } 
 import { createFamilyMemoryService } from "./family-memory-service.js";
 import { createEntitlementService } from "./entitlement-service.js";
 import { createPremiumAccess } from "./premium-access.js";
+import { describeDeviceCapabilities } from "./device-capabilities.js";
 import { LOCAL_CAPABILITIES } from "./premium-products.js";
 import { createFamilyMemoryAnswerPort, planMemoryQuestion } from "./family-memory-answer.js";
 import { describeMemoryCoverage, describeMemoryLock, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
@@ -530,6 +531,8 @@ const premiumAccess = createPremiumAccess({
   })
 });
 const checkPremiumAccess = (capabilityId, options) => premiumAccess.check(capabilityId, options);
+// État du coffre facial lu à la demande (D-03) ; objet plutôt que variable pour rester utilisable avant son rendu.
+const deviceProbe = { vaultCode: null };
 let entitlementStartup = Promise.resolve();
 if (premiumTestAdapterEnabled) {
   // Les tests attendent la fin de la vérification de démarrage avant d'injecter un état de boutique fictif.
@@ -563,6 +566,7 @@ function getAssistantService() {
     getAccess: checkPremiumAccess,
     qwen: {
       isSupported: () => canUseLocalQwen(),
+      describeUnavailable: () => describeDeviceCapabilities({ writing: { state: localQwenState, localAi: localAi?.getView() ?? null } }).items[0].message,
       getBlockedMessage: () => androidQwen && localQwenState !== "ready" ? `${describeAndroidQwenBadge()}.` : null,
       generate: input => generateQwenAnswer(input),
       onFailure: () => { void refreshLocalQwenAvailability(); }
@@ -662,6 +666,7 @@ function renderLocalQwenBadge() {
   const badge = document.querySelector("#assistant-qwen-badge");
   // Les avantages complémentaires dépendent de l'état local : l'écran Abonnement suit.
   renderSubscriptionPanel();
+  renderDeviceCapabilities();
   if (!badge) return;
   badge.textContent = androidQwen && androidQwenStatus
     ? describeAndroidQwenBadge()
@@ -6116,6 +6121,7 @@ if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY ===
       if (!mounted?.session) return;
       faceFeatureMounted = true;
       faceAssociationsReader = () => mounted.session.listAssociations();
+      void probeFaceVault();
       familyMemoryService = null;
       refreshExperimentalIndex();
     })
@@ -7756,6 +7762,72 @@ function addMemoryAnswerDetails(bubble, memory) {
     search(memory.question);
   });
 }
+
+// Fonctions dépendantes de l'appareil (D-03) : état, motif et ce qui reste utilisable.
+function collectDeviceCapabilities() {
+  const visualRoot = document.querySelector("#visual-search-panel");
+  return describeDeviceCapabilities({
+    writing: { state: localQwenState, localAi: localAi?.getView() ?? null, detail: androidQwenStatus?.message },
+    visual: visualSearchController && visualRoot ? { status: visualRoot.dataset.state || "disabled", reason: visualRoot.dataset.reason || null } : null,
+    faces: { mounted: faceFeatureMounted, vaultCode: deviceProbe.vaultCode }
+  });
+}
+
+function renderDeviceCapabilities() {
+  const list = document.querySelector("#device-items");
+  if (!list) return;
+  const stateLabels = {
+    available: "Disponible",
+    limited: "Disponible avec limites",
+    unavailable: "Indisponible",
+    checking: "Vérification en cours",
+    off: "Désactivée"
+  };
+  const view = collectDeviceCapabilities();
+  const count = view.degraded.length;
+  document.querySelector("#device-summary").textContent = count
+    ? `${count} fonction${count > 1 ? "s sont limitées ou indisponibles" : " est limitée ou indisponible"} sur cet appareil. Le reste de l'application n'est pas affecté.`
+    : "Les fonctions qui dépendent de l'appareil sont disponibles ou désactivées par choix.";
+  list.replaceChildren(...view.items.map(entry => {
+    const row = document.createElement("li");
+    row.dataset.capability = entry.id;
+    row.dataset.state = entry.state;
+    row.dataset.cause = entry.cause ?? "";
+    const label = document.createElement("strong");
+    label.textContent = entry.label;
+    const state = document.createElement("span");
+    state.textContent = ` — ${stateLabels[entry.state]}`;
+    row.append(label, state);
+    for (const text of [entry.message, entry.remains].filter(Boolean)) {
+      const line = document.createElement("small");
+      line.textContent = text;
+      row.append(document.createElement("br"), line);
+    }
+    return row;
+  }));
+  document.querySelector("#device-kept").replaceChildren(...view.alwaysAvailable.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+}
+
+// Le coffre n'est lu que si les enrichissements faciaux sont montés ; la lecture ne modifie rien.
+async function probeFaceVault() {
+  if (!faceAssociationsReader) return;
+  try {
+    await faceAssociationsReader();
+    deviceProbe.vaultCode = null;
+  } catch (error) {
+    deviceProbe.vaultCode = typeof error?.code === "string" ? error.code : "unknown";
+  }
+  renderDeviceCapabilities();
+}
+document.querySelector("#settings-device")?.addEventListener("toggle", event => {
+  if (!event.target.open) return;
+  renderDeviceCapabilities();
+  void probeFaceVault();
+});
 
 // Écran Abonnement : droit actuel, fonctions disponibles et motifs, conservation après expiration.
 function openSubscriptionPanel() {

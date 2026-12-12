@@ -5,6 +5,7 @@
  */
 
 import { getPhotoTimelineDateInfo, getTimelineDateLabel } from './photo-timeline.js';
+import { describeVaultFailure } from './face-vault-schema.js';
 
 const CLARIFICATION_MESSAGES = Object.freeze({
   'person-required': 'Précisez le membre de la famille concerné.',
@@ -130,7 +131,7 @@ export function describeMemoryCoverage(result) {
   if (has(match => match.provenance.includes('face-match'))) used.push('associations faciales confirmées (enrichissement)');
   const faceState = {
     enabled: `Associations faciales lues : ${coverage.withFaceMatch} photo${coverage.withFaceMatch === 1 ? '' : 's'} concernée${coverage.withFaceMatch === 1 ? '' : 's'}.`,
-    error: "Associations faciales illisibles : seules les annotations manuelles ont été utilisées.",
+    error: `Associations faciales illisibles (${describeVaultFailure(coverage.faceMatchCode).replace(/\.$/, '')}) : seules les annotations manuelles ont été utilisées.`,
     unavailable: 'Associations faciales non utilisées (fonction désactivée ou indisponible).',
     unused: ''
   }[coverage.faceMatch] ?? '';

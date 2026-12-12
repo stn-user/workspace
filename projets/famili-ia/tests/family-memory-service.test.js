@@ -109,6 +109,20 @@ test("les associations faciales enrichissent la recherche sans en être le cœur
   assert.equal((await service().search({ personIds: ["u-alex"] })).coverage.faceMatch, "unavailable");
 });
 
+test("une panne du coffre donne un motif lisible aux limites sans exposer le détail technique", async () => {
+  const keyLost = await service({
+    getFaceAssociations: async () => { throw Object.assign(new Error("secret technique"), { code: "key-unavailable" }); }
+  }).search({ personIds: ["u-alex"] });
+  assert.equal(keyLost.coverage.faceMatchCode, "key-unavailable");
+  assert.match(keyLost.limits.join(" "), /clé du coffre est indisponible/);
+  assert.doesNotMatch(JSON.stringify(keyLost.limits), /secret technique/);
+  assert.deepEqual(ids(keyLost), ["p2", "p1"]);
+  const unknown = await service({ getFaceAssociations: async () => { throw new Error("secret technique"); } })
+    .search({ personIds: ["u-alex"] });
+  assert.equal(unknown.coverage.faceMatchCode, null);
+  assert.match(unknown.limits.join(" "), /Le coffre est indisponible/);
+});
+
 test("un profil révoqué ou supprimé n'apparaît plus, même avec une association restante", async () => {
   const links = [
     { documentId: HASH_A, faceNumber: 1, profileId: "u-sam" },

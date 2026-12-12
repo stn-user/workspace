@@ -149,8 +149,19 @@ gabarit ni empreinte n'apparaît.
 **Péremption.** La réponse porte l'empreinte des sources (`revision()`) ; elle est marquée
 « sources à actualiser » dès qu'une annotation, une date, un profil ou un groupe change.
 
-## Évolutions prévues (hors B-07, B-08 et D-01)
+## États dégradés (D-03)
 
-- États dégradés de l'Assistant (D-03) et vérification finale des parcours (D-04).
+`device-capabilities.js` décrit, sans effet de bord, l'état des fonctions qui dépendent de
+l'appareil : réponses rédigées, recherche visuelle, enrichissement facial. Chaque fonction a un
+état (disponible, limité, indisponible, vérification, désactivée), un motif propre (modèle absent,
+moteur éteint, appareil sans moteur, appareil non qualifié, mémoire ou chaleur passagères, panne du
+coffre) et la liste de ce qui reste utilisable. Le moteur de mémoire ne dépend d'aucune de ces
+fonctions : une panne du coffre est citée dans les limites de couverture (code de la panne, jamais
+son détail) et la recherche continue avec les annotations manuelles. Aucune bascule vers un service
+distant n'existe.
+
+## Évolutions prévues (hors B-07, B-08, D-01 et D-03)
+
+- Vérification finale des parcours (D-04).
 - Cas d'évaluation Assistant (`assistant-response-evaluation`) propres à la mémoire familiale.
 - Détection de péremption sur un changement des seules associations faciales.

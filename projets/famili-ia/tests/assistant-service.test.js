@@ -291,6 +291,14 @@ test("a multi-document comparison shows every value, conflicts and missing sourc
   assert.equal((await setup().service.ask(QUESTION)).response.assistant.comparison, null);
 });
 
+test("when the engine is unsupported, the fallback names the cause and the answer stays sourced", async () => {
+  const { service } = setup({ qwen: { isSupported: () => false, describeUnavailable: () => "Ce type d'appareil n'exécute pas de modèle local." } });
+  const result = await service.ask(QUESTION);
+  assert.equal(result.response.assistant.fallback.reason, "model-absent");
+  assert.match(result.response.assistant.fallback.message, /Ce type d'appareil n'exécute pas de modèle local\. Réponse issue des règles locales\./);
+  assert.equal(result.response.matches[0].exactFact, FACT);
+});
+
 test("each fallback reason is distinguished and never presented as a generated answer", async () => {
   const reasonOf = async (options, question = QUESTION) => {
     const result = await setup(options).service.ask(question);

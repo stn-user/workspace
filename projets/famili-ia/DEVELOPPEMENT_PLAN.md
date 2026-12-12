@@ -1429,7 +1429,7 @@ aux données conservés indépendamment de l'abonnement.
   même simples, la Recherche gardant la recherche simple gratuite.
 
 ### D-03 — Traiter les appareils incompatibles et états dégradés
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (Web/Chromium et émulation mobile ; Android natif et coffre réel non essayés)
 
 - **Objectif :** conserver une expérience utilisable sans modèle ou matériel
   compatible.
@@ -1445,6 +1445,32 @@ aux données conservés indépendamment de l'abonnement.
 - **Critère d'acceptation :** modèle absent, appareil non qualifié, manque de
   mémoire et erreur de coffre affichent un état explicite ; les fonctions non
   dépendantes du modèle restent utilisables.
+- **Statut (12 décembre 2026) : livré.** `device-capabilities.js` (module pur) décrit pour
+  chaque fonction dépendante de l'appareil son état (disponible, limité, indisponible,
+  vérification, désactivée), son motif et ce qui reste utilisable : réponses rédigées (modèle
+  absent, moteur éteint, appareil sans moteur, appareil non qualifié, mémoire ou chaleur
+  passagères, profil limité — états de `local-ai.js` reliés, non redéfinis), recherche visuelle
+  (mémoire insuffisante, modèle absent du cache, appareil incompatible, choix de l'utilisateur) et
+  enrichissement facial (fonction non activée, panne du coffre : clé, stockage, entrée altérée,
+  version). Paramètres › « Fonctions disponibles sur cet appareil » les affiche avec la liste
+  de ce qui reste toujours accessible (recherche, annotations, timeline, questions mémoire
+  sans modèle, réponses sourcées, export, suppression). L'Assistant nomme la cause quand le moteur
+  n'est pas pris en charge (`describeUnavailable`) ; la Recherche et l'Assistant citent le motif
+  d'une panne du coffre dans les limites de couverture (`describeVaultFailure`, code seul, jamais
+  le détail technique) et continuent avec les annotations manuelles. Aucune bascule vers un
+  service distant. `family-memory-indexing.js` et `local-ai-policy.js` non modifiés (inutile).
+  Preuve : `tests/device-capabilities.test.js` (6), nouveaux cas dans
+  `family-memory-service.test.js` et `assistant-service.test.js` (80 + 23 tests Node ciblés au
+  total) ; `tests/e2e/device-degraded.spec.js` (3 : moteur éteint, modèle absent, appareil sans
+  moteur — recherche, annotation, question mémoire sans requête de génération, export) ;
+  15 specs `assistant-memory`, `moments-life`, `assistant-phase7`, 4 scénarios Premium, test
+  Paramètres d'`application`, build standard.
+  Limites : l'appareil non qualifié, le manque de mémoire et la panne du coffre sont prouvés en Node
+  (correspondance des états et limites de couverture), pas en navigateur ni sur un appareil
+  Android ; le panneau relit le coffre à l'ouverture, sans surveillance continue ; l'état de la
+  recherche visuelle est lu à l'ouverture du panneau ; le coffre facial n'est monté qu'avec
+  `VITE_FACE_MEMORY=1`. Indexation interrompue par le manque de mémoire (B-05) : non traitée
+  séparément.
 
 ### D-04 — Vérifier les parcours intégrés de Phase 7
 - [ ] À faire

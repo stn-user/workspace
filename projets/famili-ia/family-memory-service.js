@@ -21,6 +21,7 @@
  */
 
 import { isFaceAuthorizationActive } from './face-profile-references.js';
+import { describeVaultFailure } from './face-vault-schema.js';
 import { isPhotoDocument } from './photo-annotations.js';
 import { interpretMomentsLifeQuery } from './moments-life-query.js';
 import { remainingQueryTerms } from './unified-index-query.js';
@@ -195,8 +196,9 @@ export function createFamilyMemoryService({
     let records;
     try {
       records = await getFaceAssociations();
-    } catch {
-      return { status: 'error', links: new Map() };
+    } catch (error) {
+      // Seul le code de la panne est conservé, jamais son détail technique.
+      return { status: 'error', code: typeof error?.code === 'string' ? error.code : null, links: new Map() };
     }
     const photoByHash = new Map();
     for (const photo of photos) {
@@ -289,6 +291,7 @@ export function createFamilyMemoryService({
       withCaptureDate: count(photo => getCaptureDate(photo) !== null),
       withImportDate: count(photo => getImportedDate(photo) !== null),
       faceMatch: faceState.status,
+      faceMatchCode: faceState.code ?? null,
       withFaceMatch: faceState.links.size
     };
   }
@@ -305,7 +308,7 @@ export function createFamilyMemoryService({
     if (query.period?.basis === 'capture') missing('aucune date de prise de vue exploitable', coverage.withCaptureDate);
     if (query.period?.basis === 'import') missing("aucune date d'import", coverage.withImportDate);
     if (coverage.faceMatch === 'error') {
-      notes.push("Les associations faciales n'ont pas pu être lues : seuls les critères manuels sont utilisés.");
+      notes.push(`Les associations faciales n'ont pas pu être lues (${describeVaultFailure(coverage.faceMatchCode).replace(/\.$/, '')}) : seuls les critères manuels sont utilisés.`);
     }
     return notes;
   }

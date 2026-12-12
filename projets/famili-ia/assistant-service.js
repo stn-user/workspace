@@ -61,7 +61,7 @@ function withLocalQwenAnswer(response, evidence, generated) {
  * - `rankExamples(question)` : exemples fictifs quand aucun fichier personnel n'est chargé ;
  * - `semanticSearch(question)` (facultatif) : candidats sémantiques locaux ;
  * - `memory.answer({ question, signal })` (facultatif) : réponse de la mémoire familiale, ou null ;
- * - `qwen` : `isSupported`, `getBlockedMessage`, `generate`, `onFailure`.
+ * - `qwen` : `isSupported`, `getBlockedMessage`, `describeUnavailable` (motif quand le moteur n'est pas pris en charge), `generate`, `onFailure`.
  * Le service n'écrit aucune donnée et ne modifie ni filtres ni résultats des autres vues.
  */
 export function createAssistantService({
@@ -93,6 +93,7 @@ export function createAssistantService({
   const model = {
     isSupported: () => false,
     getBlockedMessage: () => null,
+    describeUnavailable: () => null,
     generate: async () => { throw new LocalQwenError("Aucun modèle local n'est configuré."); },
     onFailure: () => {},
     ...qwen
@@ -189,7 +190,9 @@ export function createAssistantService({
         ? "Aucune piste sémantique supplémentaire au seuil exploratoire ; résultats lexicaux conservés."
         : DEFAULT_STATUS);
 
-    let fallback = { reason: "model-absent", message: "Aucun modèle local n’est actif : réponse issue des règles locales." };
+    let fallback = { reason: "model-absent", message: model.describeUnavailable()
+      ? `${model.describeUnavailable()} Réponse issue des règles locales.`
+      : "Aucun modèle local n’est actif : réponse issue des règles locales." };
     const writing = model.isSupported() ? accessFor("enrichment-written-answers") : null;
     if (writing && !["granted", "unavailable"].includes(writing.status)) {
       // Réponses rédigées : avantage Premium ; l'Essentielle garde la réponse sourcée par règles locales.
