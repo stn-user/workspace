@@ -65,13 +65,10 @@ résultat, `{ photoId, photo, rank, matches[{ criterion, provenance[], … }], c
 - Une personne trouvée uniquement par association faciale abaisse la confiance à
   « Modéré » ; une annotation manuelle de même personne garde les deux provenances.
 
-## Intégration future de l'Assistant enrichi
+## Assistant enrichi (D-01, état livré)
 
-`createAssistantService` accepte déjà `memory.answer({ question, signal })`. Un adaptateur
-appellera `searchText(question)` puis citera `matches` et `coverage` comme preuves
-(provenance et limites comprises) ; une `clarification` ou `not-found` devient une
-abstention. L'Assistant ne reçoit jamais de score ni de donnée biométrique et n'écrit
-rien. La Recherche appellera `search`/`searchText` avec les mêmes ports.
+Le raccordement de l'Assistant est livré : voir la section ci-dessous (« Assistant enrichi (D-01) »).
+Les anciennes étapes « avant de raccorder » sont réalisées.
 
 ## Langage naturel (B-08)
 
@@ -117,21 +114,43 @@ question au même service), Famille, le détail de la copie et la correction des
 synthèse indique les données utilisées, l'état des associations faciales et les limites de
 couverture. Le détail et les cartes ne promettent jamais l'accès à l'original.
 
-## Avant de raccorder l'Assistant enrichi
+## Assistant enrichi (D-01)
 
-1. Écrire l'adaptateur `memory.answer({ question, signal })` : `interpret` puis `search`, en
-   répondant seulement si la question est entièrement interprétée (sinon `null`).
-2. Traduire un résultat en réponse de l'Assistant : preuves (photo, critères, provenance),
-   inconnues (couverture, limites), abstention sur clarification ou absence de résultat.
-3. Exclure des réponses toute association faciale seule, ou la présenter comme enrichissement
-   explicite ; ne jamais transmettre de score, gabarit ou empreinte.
-4. Définir comment une demande de précision est reposée dans l'Assistant et réutilisée.
-5. Décider si l'adaptateur répond avant Qwen3 ou après les règles documentaires, puis ajouter
-   les cas d'évaluation Assistant (`assistant-response-evaluation`) de la mémoire familiale.
-6. Tester le parcours Assistant avec le même corpus que la Recherche (résultats identiques).
+L'Assistant interroge la mémoire par `memory.answer({ question, signal })`, fourni par
+`family-memory-answer.js`. Cet adaptateur ne contient aucune règle de recherche.
 
-## Évolutions prévues (hors B-07 et B-08)
+**Même chemin que la Recherche.** `planMemoryQuestion` décide si une question relève de la
+mémoire (intention photo, pas de coordonnées ni de question de source, question entièrement
+interprétée, sans terme libre restant) ; la Recherche et l'Assistant l'appellent tous deux.
+Ensuite `interpret` puis `search` du même service, et les mêmes fonctions de présentation
+(`describeMemoryResult`, `describeMemoryCoverage`, `memoryClarificationMessage`). Une même
+question donne donc les mêmes photos, lignes de provenance, confiance, données utilisées,
+limites et demandes de précision (testé en Node et en navigateur).
 
-- B-09 : timeline, accès aux annotations et aux copies locales depuis un résultat, et
-  présentation des précisions demandées à l'utilisateur.
-- Adaptateur `memory.answer` de l'Assistant enrichi.
+**Priorité.** Mémoire d'abord pour les questions photo entièrement interprétées ; sinon le
+parcours documentaire (index, recherche sémantique, puis Qwen3). Une question mémoire ne
+sollicite jamais le modèle : aucune annotation, association ni donnée photo n'est transmise.
+Le filtrage de la Recherche (filtres choisis) ne s'applique pas à l'Assistant.
+
+**Traduction en réponse.**
+- `answered` : « MÉMOIRE FAMILIALE · N PHOTOS TROUVÉES », texte factuel (nombre, critères, ce
+  qui est montré), preuves normalisées par photo et par critère (annotation, métadonnée ou
+  enrichissement ; provenance ; révision ; lien de source), limites et données utilisées.
+- `clarification` : le même message que la Recherche, sans recherche.
+- `no-evidence` : aucune photo, avec le nombre de photos indexées et les limites de couverture.
+- Le contenu des photos n'est jamais décrit : seulement personnes, groupe, événement, lieu, date
+  et provenance. Un bouton rouvre la même question dans la Recherche.
+
+**Enrichissements faciaux.** Une photo trouvée uniquement par association faciale est signalée
+(badge, ligne « enrichissement » et phrase de synthèse) et sa preuve est de type `enrichment`,
+jamais `annotation`. Sans association disponible, la réponse l'indique ; aucun score,
+gabarit ni empreinte n'apparaît.
+
+**Péremption.** La réponse porte l'empreinte des sources (`revision()`) ; elle est marquée
+« sources à actualiser » dès qu'une annotation, une date, un profil ou un groupe change.
+
+## Évolutions prévues (hors B-07, B-08 et D-01)
+
+- États dégradés de l'Assistant (D-03) et vérification finale des parcours (D-04).
+- Cas d'évaluation Assistant (`assistant-response-evaluation`) propres à la mémoire familiale.
+- Détection de péremption sur un changement des seules associations faciales.

@@ -1337,7 +1337,7 @@ aux données conservés indépendamment de l'abonnement.
 ## Lot D — Intégration finale
 
 ### D-01 — Relier Assistant et mémoire
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (Web/Chromium ; Android non essayé)
 
 - **Objectif :** rendre la mémoire interrogeable en langage naturel sans créer une
   deuxième recherche.
@@ -1363,6 +1363,27 @@ aux données conservés indépendamment de l'abonnement.
 - **Critère d'acceptation :** questions sur une personne, plusieurs personnes,
   événement annoté et période produisent les mêmes résultats qu'en Recherche ;
   ambiguïté et absence de couverture restent explicites.
+- **Statut (12 décembre 2026) : livré.** `family-memory-answer.js` fournit
+  `memory.answer()` à `assistant-service.js` (déjà prévu à A-01) et la planification
+  `planMemoryQuestion`, désormais utilisée aussi par la Recherche : même éligibilité, même
+  service (`interpret`, `search`), mêmes fonctions de présentation. Mémoire prioritaire pour
+  les questions photo entièrement interprétées, sans jamais solliciter le modèle ; sinon
+  parcours documentaire inchangé. Réponses `answered` (preuves par photo et par critère :
+  provenance, révision, lien de source), `clarification` (même message que la Recherche) et
+  `no-evidence` (photos indexées et limites) ; contenu des photos jamais décrit ;
+  association faciale seule signalée (badge, ligne, preuve de type `enrichment`) sans score,
+  gabarit ni empreinte ; bouton de retour vers la Recherche ; réponse marquée « à actualiser »
+  quand les sources changent (`revision()`). Preuve : `tests/family-memory-answer.test.js`
+  (8 tests dont l'égalité stricte Recherche/Assistant sur 8 questions) ; 3 scénarios de
+  `tests/e2e/assistant-memory.spec.js` (résultats, preuves, limites et précisions identiques
+  dans les deux vues, aucune requête de génération de modèle) ; 15 specs `assistant-phase7`,
+  `moments-life` et `assistant-memory` et 4 tests `application` ; 29 tests Node ciblés.
+  Écarts : fichier `family-memory-answer.js` ajouté ; `assistant-service.js` et
+  `assistant-context.js` inchangés (le port existait) ; l'adaptateur n'ajoute pas de cas à
+  `assistant-response-evaluation`. Limites : photos seulement (pas de réponses sur les
+  documents via la mémoire) ; péremption non déclenchée par un changement des seules
+  associations faciales ; association faciale seule vérifiée en Node, pas en navigateur ;
+  Web seulement. États dégradés : D-03 ; vérification finale : D-04.
 
 ### D-02 — Raccorder Premium aux fonctionnalités
 - [ ] À faire

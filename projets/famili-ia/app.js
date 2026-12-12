@@ -57,9 +57,10 @@ import { loadSourceRunStatuses, saveSourceRunStatus } from "./source-status-stor
 import { describeExperimentalResult, summarizePhotoSources } from "./experimental-result.js";
 import { findDocumentDuplicateCandidates } from "./document-deduplication.js";
 import { findIndexDeadlines } from "./index-deadline-search.js";
-import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters, hasPhotoIntent } from "./unified-index-query.js";
+import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } from "./unified-index-query.js";
 import { createFamilyMemoryService } from "./family-memory-service.js";
-import { describeMemoryCoverage, toTimelineItems } from "./family-memory-presentation.js";
+import { createFamilyMemoryAnswerPort, planMemoryQuestion } from "./family-memory-answer.js";
+import { describeMemoryCoverage, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
 import { OneDriveAuth } from "./onedrive-auth.js";
 import { OneDriveNativeAuth } from "./onedrive-native-auth.js";
 import { DropboxNativeAuth } from "./dropbox-native-auth.js";
@@ -513,6 +514,8 @@ function getAssistantService() {
     semanticSearch: semanticSearchBuildEnabled
       ? question => experimentalIndex.searchWithSemanticCandidates(question, {}, { limit: 3 })
       : null,
+    // Questions mémoire d'abord (priorité), sans jamais solliciter le modèle : la réponse vient du service.
+    memory: getFamilyMemoryAnswerPort(),
     qwen: {
       isSupported: () => canUseLocalQwen(),
       getBlockedMessage: () => androidQwen && localQwenState !== "ready" ? `${describeAndroidQwenBadge()}.` : null,
@@ -810,15 +813,34 @@ function getFamilyMemory() {
 }
 
 // Retourne le plan d'interprétation à exécuter par le service, ou null pour le parcours multi-sources habituel
-// (filtres choisis, coordonnées, question de source, termes libres non interprétés).
+// (filtres choisis, coordonnées, question de source, termes libres non interprétés). L'éligibilité est
+// celle de l'Assistant (`planMemoryQuestion`) : mêmes questions, mêmes plans.
 function getMemoryPlan(query, selectedFilterCount) {
-  if (selectedFilterCount || contractsOnly() || !hasPhotoIntent(query)) return null;
-  const legacy = getUnifiedIndexSearchRequest(query);
-  if (legacy.kind === "photo" && (legacy.filters?.coordinates || legacy.sourceIntent)) return null;
-  if (legacy.kind === "clarification" && legacy.clarificationReason === "invalid-coordinates") return null;
-  const plan = getFamilyMemory().interpret(query);
-  if (plan.status === "clarification") return plan.clarificationReason === "unsupported-query" ? null : plan;
-  return plan.remainingTerms ? null : plan;
+  if (selectedFilterCount || contractsOnly()) return null;
+  return planMemoryQuestion(query, { memory: getFamilyMemoryProxy(), getLegacyRequest: getUnifiedIndexSearchRequest });
+}
+
+// Le service est recréé quand une source facultative change : les consommateurs le résolvent à chaque appel.
+function getFamilyMemoryProxy() {
+  return {
+    interpret: question => getFamilyMemory().interpret(question),
+    search: query => getFamilyMemory().search(query),
+    revision: () => getFamilyMemory().revision()
+  };
+}
+
+let familyMemoryAnswerPort = null;
+
+function getFamilyMemoryAnswerPort() {
+  familyMemoryAnswerPort ??= createFamilyMemoryAnswerPort({
+    memory: getFamilyMemoryProxy(),
+    getMembers: getFamilyMembers,
+    getGroups: getMemoryGroups,
+    getLegacyRequest: getUnifiedIndexSearchRequest,
+    getCorpusRevision: () => experimentalIndex.getRevision(),
+    describeSource: photo => ({ sourceId: INDEX_SOURCES[getInventorySource(photo)], accountRef: getInventoryAccountRef(photo) ?? null })
+  });
+  return familyMemoryAnswerPort;
 }
 
 // Délègue la recherche au service ; les réponses tardives d'une question remplacée sont ignorées.
@@ -844,27 +866,7 @@ function runMemorySearch(plan) {
 }
 
 function getPhotoQueryClarification(reason) {
-  const messages = {
-    "person-required": "Précisez le membre de la famille concerné.",
-    "person-ambiguous": "Plusieurs personnes correspondent. Précisez le prénom ou vérifiez les profils.",
-    "birth-date-required": "La date de naissance de cette personne manque dans les profils ; renseignez-la pour rechercher par âge.",
-    "year-required": "Précisez l'année pour compléter cette période.",
-    "invalid-date": "La date indiquée n'est pas valide.",
-    "invalid-birth-date": "La date de naissance indiquée n'est pas valide.",
-    "age-out-of-range": "L'âge demandé dépasse la plage de dates prise en charge.",
-    "place-ambiguous": "Plusieurs lieux correspondent. Précisez le lieu ou vérifiez les annotations.",
-    "invalid-coordinates": "Les coordonnées doivent former une paire latitude/longitude valide.",
-    "event-ambiguous": "Plusieurs événements correspondent. Précisez l'événement ou vérifiez les annotations.",
-    "season-ambiguous": "Précisez une seule saison.",
-    "person-combination-ambiguous": "Précisez si vous cherchez les photos où ces personnes sont ensemble (« ensemble ») ou celles de l'une ou l'autre (« ou »).",
-    "group-ambiguous": "Plusieurs groupes correspondent. Précisez le nom du groupe.",
-    "invalid-period": "La période indiquée n'est pas valide : la date de début doit précéder la date de fin.",
-    "year-out-of-range": "L'année indiquée dépasse la plage prise en charge.",
-    "single-person-required": "L'âge ou la naissance ne se recherche que pour une seule personne.",
-    "event-not-annotated": "Un anniversaire n'est retrouvé que si vous avez annoté l'événement sur la photo. Annotez-le, ou cherchez par date.",
-    "period-basis-ambiguous": "Précisez si la période concerne la date de prise de vue ou la date d'import."
-  };
-  return messages[reason] || "Une précision est nécessaire pour interpréter cette recherche photo.";
+  return memoryClarificationMessage(reason);
 }
 
 let oneDriveScanController = null;
@@ -6721,7 +6723,7 @@ function initUnifiedPhotoResults() {
     }));
     summary.hidden = false;
     if (result.status === 'not-found') {
-      status.textContent = `Aucun souvenir ne correspond à ces critères. ${coverage.summary.replace(/^0 photo trouvée sur/, 'Photos indexées :')}`;
+      status.textContent = `Aucun souvenir ne correspond à ces critères. ${coverage.indexedNote}`;
       return;
     }
     const recordsByIdentity = new Map(experimentalIndex.getAllRecords().map(record =>
@@ -7484,13 +7486,15 @@ function refreshAssistantContext() {
 function invalidateAssistantResponses(force = false) {
   getAssistantService().abortIfStale();
   for (const [node, response] of assistantResponseContexts) {
-    if (!force && (response.context
+    if (!force && (response.memory
+      ? response.memory.revision === getFamilyMemory().revision()
+      : response.context
       ? response.context.scope.corpusRevision === experimentalIndex.getRevision() &&
         response.context.matches.every(match => isAssistantMatchCurrent(match, uploadedDocuments, experimentalIndex))
       : !uploadedDocuments.length)) continue;
     node.querySelector('.assistant-response-label').textContent = 'SOURCES À ACTUALISER';
     node.querySelector('.assistant-answer').textContent = 'Une source a changé ou n’est plus disponible. Posez à nouveau votre question pour actualiser la réponse.';
-    node.querySelectorAll('.assistant-source, .assistant-query').forEach(element => element.remove());
+    node.querySelectorAll('.assistant-source, .assistant-query, .assistant-memory').forEach(element => element.remove());
     assistantResponseContexts.delete(node);
   }
 }
@@ -7541,6 +7545,7 @@ function addAIMessage(response, container) {
       `Réponse issue des règles locales, sans synthèse générée. ${response.assistant.fallback.message}`);
   }
   const comparison = response.assistant?.comparison;
+  if (response.memory) addMemoryAnswerDetails(bubble, response.memory);
   if (comparison) {
     const verdictLabels = {
       divergent: "Valeurs différentes selon les documents : aucune n'est retenue.",
@@ -7627,7 +7632,7 @@ function addAIMessage(response, container) {
       }
     }
   }
-  if (!response.matches.length) {
+  if (!response.matches.length && !response.memory) {
     const button = addTextElement(bubble, "button", "ui-button ui-button--secondary assistant-search-action", "Explorer dans Recherche");
     button.type = 'button';
     button.dataset.openView = 'recherche';
@@ -7636,8 +7641,46 @@ function addAIMessage(response, container) {
   nextQuestion.type = 'button';
   nextQuestion.addEventListener('click', () => document.querySelector('#assistant-input').focus());
   container.appendChild(msgDiv);
-  if (response.matches.length) assistantResponseContexts.set(msgDiv, response);
+  if (response.matches.length || response.memory) assistantResponseContexts.set(msgDiv, response);
   msgDiv.scrollIntoView({ block: 'nearest' });
+}
+
+// Réponse mémoire : mêmes explications que la Recherche (provenance, confiance, données utilisées, limites),
+// produites par les mêmes fonctions de présentation ; aucune description du contenu des photos.
+function addMemoryAnswerDetails(bubble, memory) {
+  const section = addTextElement(bubble, "section", "assistant-memory", "");
+  section.setAttribute("aria-label", "Souvenirs trouvés, provenance et limites");
+  if (memory.items.length) {
+    const list = addTextElement(section, "ol", "assistant-memory-list", "");
+    for (const item of memory.items) {
+      const entry = addTextElement(list, "li", "assistant-memory-item", "");
+      addTextElement(entry, "strong", "", item.name);
+      addTextElement(entry, "span", "household-note", ` · ${item.dateLabel}`);
+      if (item.faceOnly) {
+        addTextElement(entry, "span", "memory-result-badge", "Association faciale seule : enrichissement, sans annotation manuelle");
+      }
+      const reasons = addTextElement(entry, "ul", "memory-result-reasons", "");
+      for (const line of item.lines) addTextElement(reasons, "li", "", line.text);
+      addTextElement(entry, "p", "household-note", `Confiance : ${item.confidence.label}.`);
+    }
+  }
+  const coverage = memory.coverage;
+  if (coverage) {
+    if (coverage.summary) addTextElement(section, "p", "assistant-proof-label", coverage.summary);
+    if (coverage.usedData.length) addTextElement(section, "p", "household-note", `Données utilisées : ${coverage.usedData.join(" ; ")}.`);
+    if (coverage.faceNote) addTextElement(section, "p", "household-note", coverage.faceNote);
+    if (coverage.limits.length) {
+      const limits = addTextElement(section, "ul", "assistant-memory-limits", "");
+      limits.setAttribute("aria-label", "Limites de couverture");
+      for (const limit of coverage.limits) addTextElement(limits, "li", "", limit);
+    }
+  }
+  const open = addTextElement(section, "button", "ui-button ui-button--secondary assistant-memory-open", "Voir ces souvenirs dans Recherche");
+  open.type = "button";
+  open.addEventListener("click", () => {
+    showView("recherche");
+    search(memory.question);
+  });
 }
 
 function isAssistantContextCurrent(context) {

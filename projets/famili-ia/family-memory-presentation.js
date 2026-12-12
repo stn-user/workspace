@@ -6,6 +6,32 @@
 
 import { getPhotoTimelineDateInfo, getTimelineDateLabel } from './photo-timeline.js';
 
+const CLARIFICATION_MESSAGES = Object.freeze({
+  'person-required': 'Précisez le membre de la famille concerné.',
+  'person-ambiguous': 'Plusieurs personnes correspondent. Précisez le prénom ou vérifiez les profils.',
+  'birth-date-required': 'La date de naissance de cette personne manque dans les profils ; renseignez-la pour rechercher par âge.',
+  'year-required': "Précisez l'année pour compléter cette période.",
+  'invalid-date': "La date indiquée n'est pas valide.",
+  'invalid-birth-date': "La date de naissance indiquée n'est pas valide.",
+  'age-out-of-range': "L'âge demandé dépasse la plage de dates prise en charge.",
+  'place-ambiguous': 'Plusieurs lieux correspondent. Précisez le lieu ou vérifiez les annotations.',
+  'invalid-coordinates': 'Les coordonnées doivent former une paire latitude/longitude valide.',
+  'event-ambiguous': "Plusieurs événements correspondent. Précisez l'événement ou vérifiez les annotations.",
+  'season-ambiguous': 'Précisez une seule saison.',
+  'person-combination-ambiguous': "Précisez si vous cherchez les photos où ces personnes sont ensemble (« ensemble ») ou celles de l'une ou l'autre (« ou »).",
+  'group-ambiguous': 'Plusieurs groupes correspondent. Précisez le nom du groupe.',
+  'invalid-period': 'La période indiquée n\'est pas valide : la date de début doit précéder la date de fin.',
+  'year-out-of-range': "L'année indiquée dépasse la plage prise en charge.",
+  'single-person-required': "L'âge ou la naissance ne se recherche que pour une seule personne.",
+  'event-not-annotated': "Un anniversaire n'est retrouvé que si vous avez annoté l'événement sur la photo. Annotez-le, ou cherchez par date.",
+  'period-basis-ambiguous': "Précisez si la période concerne la date de prise de vue ou la date d'import."
+});
+
+/** Demande de précision unique, partagée par la Recherche et l'Assistant. */
+export function memoryClarificationMessage(reason) {
+  return CLARIFICATION_MESSAGES[reason] ?? 'Une précision est nécessaire pour interpréter cette recherche photo.';
+}
+
 const personName = (members, id) => members.find(member => member.id === id)?.name ?? 'Personne';
 
 function describePersonLine(match, members) {
@@ -95,6 +121,7 @@ export function describeMemoryCoverage(result) {
   const total = result.totalMatches ?? result.results.length;
   return {
     summary: `${total} photo${total === 1 ? '' : 's'} trouvée${total === 1 ? '' : 's'} sur ${coverage.photosTotal} photo${coverage.photosTotal === 1 ? '' : 's'} indexée${coverage.photosTotal === 1 ? '' : 's'} dans Famili-IA.`,
+    indexedNote: `Photos indexées dans Famili-IA : ${coverage.photosTotal}.`,
     usedData: used,
     faceNote: faceState,
     faceOnlyNote: faceOnlyCount

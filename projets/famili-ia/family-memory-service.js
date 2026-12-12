@@ -397,6 +397,23 @@ export function createFamilyMemoryService({
   }
 
   /**
+   * Empreinte courte des sources lues (annotations, dates, profils, groupes) : change dès qu'une
+   * correction peut modifier un résultat. Sert à signaler une réponse périmée, sans rien exposer.
+   */
+  function revision() {
+    const { members, groups, photos } = readSources();
+    const text = JSON.stringify([
+      photos.map(photo => [photo.id, photo.photoAnnotations ?? null, photo.photoMetadata?.captureDate ?? null,
+        photo.photoFacts ?? null, photo.importedAt ?? null, photo.sourceContentHash ?? null]),
+      members.map(member => [member.id, member.name ?? null, member.birthDate ?? null, member.faceAuthorization?.status ?? null]),
+      groups
+    ]);
+    let hash = 5381;
+    for (let index = 0; index < text.length; index += 1) hash = ((hash * 33) ^ text.charCodeAt(index)) >>> 0;
+    return `memory-${hash.toString(16)}-${photos.length}`;
+  }
+
+  /**
    * Interprétation seule (synchrone, sans recherche) : produit la requête structurée ou une
    * demande de précision, plus les termes de la question que l'interprétation n'a pas utilisés.
    * Un appelant ne doit déléguer au service que les questions entièrement interprétées.
@@ -446,5 +463,5 @@ export function createFamilyMemoryService({
     return { ...result, explanations: plan.explanations, interpretedFilters: plan.interpretedFilters, query: plan.query };
   }
 
-  return { search, searchText, interpret };
+  return { search, searchText, interpret, revision };
 }
