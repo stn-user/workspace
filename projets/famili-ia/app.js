@@ -23,8 +23,9 @@ import {
   updateAlertNotificationPreferences, getAlertAssigneeId, setAlertAssignee, updateUserProfile, updateDisplayName, getNameInitial, getFullState,
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
-  clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints
+  clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints, mergeFamilyMembers
 } from "./state.js";
+import { previewMemberMerge } from "./family-member-merge.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
 import { isPhotoDocument, normalizePhotoAnnotations } from "./photo-annotations.js";
@@ -5270,6 +5271,127 @@ function confirmMemberDeletion(id) {
   });
 }
 
+const MERGE_FIELD_LABELS = { name: 'Nom', birthDate: 'Date de naissance' };
+
+// Fusion confirmée : le profil source disparaît au profit du profil cible ; rien n'est écrit avant la confirmation finale.
+function openMergeMemberDialog(sourceId) {
+  const source = getFamilyMembers().find(member => member.id === sourceId);
+  const targets = getFamilyMembers().filter(member => member.id !== sourceId);
+  if (!source || targets.length === 0) return;
+  const create = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
+  const dialog = create('dialog', 'ui-dialog');
+  dialog.id = 'merge-member-dialog';
+  dialog.setAttribute('aria-labelledby', 'merge-member-title');
+  const title = create('h2', '', `Fusionner « ${source.name} »`);
+  title.id = 'merge-member-title';
+  const titleBlock = create('div');
+  titleBlock.append(create('p', 'eyebrow', 'FAMILLE'), title);
+  const closeButton = create('button', 'ui-dialog__close', '×');
+  closeButton.type = 'button';
+  closeButton.setAttribute('aria-label', 'Fermer la fusion');
+  const header = create('div', 'ui-dialog__header');
+  header.append(titleBlock, closeButton);
+
+  const form = create('form', 'household-form');
+  const targetField = create('div', 'field');
+  const targetLabel = create('label', '', 'Profil conservé');
+  targetLabel.htmlFor = 'merge-target-select';
+  const select = create('select');
+  select.id = 'merge-target-select';
+  select.append(...targets.map(member => {
+    const option = create('option', '', member.name);
+    option.value = member.id;
+    return option;
+  }));
+  targetField.append(targetLabel, select);
+  const conflictsBox = create('div');
+  const impact = create('p', 'household-note');
+  const faceNote = create('p', 'household-note',
+    "Les autorisations et références faciales ne sont pas fusionnées : le profil conservé devra être autorisé à nouveau. Vos photos et fichiers originaux restent inchangés.");
+  const status = create('p', '');
+  status.setAttribute('role', 'status');
+  const cancelButton = create('button', 'ui-button ui-button--secondary', 'Annuler');
+  cancelButton.type = 'button';
+  const submitButton = create('button', 'ui-button ui-button--primary', 'Fusionner');
+  submitButton.type = 'submit';
+  const actions = create('div', 'household-form-actions');
+  actions.append(cancelButton, submitButton);
+  form.append(targetField, conflictsBox, impact, faceNote, status, actions);
+  dialog.append(header, form);
+  document.body.append(dialog);
+
+  let conflicts = [];
+  const refresh = () => {
+    const target = getFamilyMembers().find(member => member.id === select.value);
+    conflicts = previewMemberMerge(source, target, { currentUserId: getCurrentUser().id }).conflicts;
+    conflictsBox.replaceChildren(...conflicts.map(({ field, source: sourceValue, target: targetValue }) => {
+      const fieldset = create('fieldset', 'field');
+      fieldset.dataset.mergeField = field;
+      fieldset.append(create('legend', '', `${MERGE_FIELD_LABELS[field]} : quelle valeur conserver ?`));
+      [['target', targetValue], ['source', sourceValue]].forEach(([choice, value]) => {
+        const label = create('label');
+        const input = create('input');
+        input.type = 'radio';
+        input.name = `merge-${field}`;
+        input.value = choice;
+        label.append(input, ` ${value}`);
+        fieldset.append(label);
+      });
+      return fieldset;
+    }));
+    const photos = getDocuments().filter(document => isPhotoDocument(document) && document.photoAnnotations?.personIds?.includes(source.id)).length;
+    const reminders = getAlerts().filter(alert => alert.assigneeId === source.id).length;
+    impact.textContent = `${photos} photo${photos > 1 ? 's' : ''} et ${reminders} rappel${reminders > 1 ? 's' : ''} seront rattachés à « ${target.name} ».`;
+  };
+  select.addEventListener('change', refresh);
+  refresh();
+
+  closeButton.addEventListener('click', () => dialog.close());
+  cancelButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const resolutions = {};
+    for (const { field } of conflicts) {
+      const checked = form.querySelector(`input[name="merge-${field}"]:checked`);
+      if (!checked) {
+        status.textContent = 'Choisissez la valeur à conserver pour chaque conflit.';
+        return;
+      }
+      resolutions[field] = checked.value;
+    }
+    const target = getFamilyMembers().find(member => member.id === select.value);
+    const confirmed = await askConfirmation({
+      eyebrow: 'FAMILLE',
+      title: 'Fusionner ces profils ?',
+      paragraphs: [`« ${source.name} » sera fusionné dans « ${target.name} » et disparaîtra de votre cercle.`],
+      notes: ["Cette action est définitive. Ses références faciales seront purgées ; vos photos et fichiers originaux restent inchangés."],
+      confirmLabel: 'Fusionner',
+      destructive: true
+    });
+    if (!confirmed) return;
+    try {
+      await mergeFamilyMembers(source.id, target.id, resolutions);
+    } catch (error) {
+      console.error('Impossible de fusionner les profils :', error);
+      status.textContent = error.message;
+      return;
+    }
+    refreshUploadedDocumentsFromState();
+    showDemoNotice(`Profils fusionnés dans ${target.name}`);
+    dialog.close();
+    renderFamilyMembers();
+    if (document.querySelector('#manage-members-dialog')?.open) updateManageMembersList(target.id);
+    if (activeView === 'vos-donnees') renderDataInventory(parseHash().params);
+  });
+  dialog.showModal();
+}
+
 function initAddMemberDialog() {
   const dialog = document.querySelector('#add-member-dialog');
   const form = document.querySelector('#add-member-form');
@@ -5439,6 +5561,7 @@ function updateManageMembersList(restoreFocusId = null) {
         </div>
         <div class="managed-member-actions">
           <button type="button" class="edit-member-item ui-button ui-button--secondary" data-id="${escapeHtml(member.id)}" aria-label="Modifier ${escapeHtml(member.name)}">Modifier</button>
+          ${!isCurrentUser && members.length > 1 ? `<button type="button" class="merge-member-item ui-button ui-button--secondary" data-id="${escapeHtml(member.id)}" aria-label="Fusionner ${escapeHtml(member.name)} dans un autre profil">Fusionner</button>` : ''}
           ${!isCurrentUser ? `<button type="button" class="delete-member-item ui-button ui-button--danger" data-id="${escapeHtml(member.id)}" aria-label="Supprimer ${escapeHtml(member.name)}">Supprimer</button>` : ''}
         </div>
       </div>
@@ -5458,6 +5581,10 @@ function updateManageMembersList(restoreFocusId = null) {
         openMemberForm(member);
       }
     });
+  });
+
+  listContainer.querySelectorAll('.merge-member-item').forEach(btn => {
+    btn.addEventListener('click', () => openMergeMemberDialog(btn.dataset.id));
   });
 
   listContainer.querySelectorAll('.delete-member-item').forEach(btn => {

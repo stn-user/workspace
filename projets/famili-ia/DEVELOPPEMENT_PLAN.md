@@ -835,7 +835,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   d'essai Android.
 
 ### B-02 — Livrer le cycle de vie des personnes et la fusion
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** gérer création, correction, fusion et suppression sans perdre les
   associations liées.
@@ -852,6 +852,23 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   seule fois ; annulation ne modifie rien ; conflit non résolu bloque la fusion ;
   suppression préserve les photos et preuves originales et purge seulement les
   dérivés appartenant au profil supprimé.
+- **Statut (12 décembre 2026) : livré.** `family-member-merge.js` (fonctions pures)
+  et `mergeFamilyMembers` dans `state.js` ; bouton « Fusionner » dans la gestion
+  des membres (`app.js`), avec choix du profil cible, valeur à conserver pour
+  chaque conflit (nom, date de naissance), nombre de photos et rappels
+  concernés, puis confirmation. Remappe annotations photo (dédupliquées, faits et
+  index recalculés), responsables de rappels et groupes ; la source est supprimée
+  en dernière écriture, donc une panne laisse la fusion relançable. L'autorisation
+  faciale active du profil cible est retirée (nouvelle autorisation exigée),
+  aucune autorisation ni gabarit n'est transféré, et les dérivés de la source
+  sont purgés par le mécanisme existant de suppression. Création, correction et
+  suppression sont inchangées. Preuve : `tests/family-member-merge.test.js` et
+  `tests/e2e/family.spec.js`, plus les specs existantes de suppression et de
+  révocation faciale. Écart : `tests/family-member-state.test.js` n'a pas été créé
+  (l'état n'est testable que dans le navigateur). Limites : les gabarits du profil
+  cible, devenu non autorisé, sont purgés par le `cleanup()` existant du
+  coordinateur et non par la fusion ; le profil de l'utilisateur ne peut pas être
+  la source ; pas d'essai Android.
 
 ### B-03 — Créer et gérer les groupes familiaux
 - [ ] À faire

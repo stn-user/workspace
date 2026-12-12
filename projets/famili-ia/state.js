@@ -19,6 +19,13 @@ import {
 } from './document-alert-action.js';
 import { removePhotoEmbedding } from './visual-embeddings.js';
 import {
+  mergedFaceAuthorization,
+  remapAlertAssignee,
+  remapMemoryGroup,
+  remapPhotoAnnotations,
+  resolveMemberMerge
+} from './family-member-merge.js';
+import {
   MEMORY_GROUP_STORE,
   createMemoryGroupId,
   normalizeMemoryGroup,
@@ -526,6 +533,61 @@ async function notifyFamilyMemberDeleted(id) {
 
 export function deleteFamilyMember(id) {
   return serializePhotoMutation(() => deleteFamilyMemberUnlocked(id));
+}
+
+/**
+ * Fusionne `sourceId` dans `targetId`. Tout est calculé avant la première écriture ;
+ * la suppression de la source est l'écriture finale, donc une panne intermédiaire laisse
+ * la source présente et la fusion relançable (les remappages sont idempotents).
+ */
+async function mergeFamilyMembersUnlocked(sourceId, targetId, resolutions) {
+  const source = state.family.find(member => member.id === sourceId);
+  const target = state.family.find(member => member.id === targetId);
+  const merged = resolveMemberMerge(source, target, resolutions, { currentUserId: state.currentUser.id });
+  const faceAuthorization = mergedFaceAuthorization(target);
+  const mergedMember = { ...merged };
+  if (faceAuthorization) mergedMember.faceAuthorization = faceAuthorization;
+  else delete mergedMember.faceAuthorization;
+
+  const memberIds = state.family.map(member => member.id);
+  const updatedDocuments = [];
+  for (const document of state.documents) {
+    if (!isPhotoDocument(document)) continue;
+    const photoAnnotations = remapPhotoAnnotations(document.photoAnnotations, sourceId, targetId, memberIds);
+    if (!photoAnnotations) continue;
+    const updatedDocument = { ...document, photoAnnotations };
+    updatedDocument.photoFacts = reconcilePhotoFactSet(document.photoFacts, updatedDocument, {
+      includeLocation: state.currentUser.privacy?.photoLocationConsent === true
+    });
+    updatedDocument.indexRecord = await createDocumentIndexRecord(updatedDocument);
+    updatedDocuments.push(updatedDocument);
+  }
+  const updatedAlerts = state.alerts
+    .map(alert => remapAlertAssignee(alert, sourceId, targetId, state.currentUser.id))
+    .filter(Boolean);
+  const updatedGroups = state.memoryGroups
+    .map(group => remapMemoryGroup(group, sourceId, targetId))
+    .filter(Boolean);
+
+  for (const document of updatedDocuments) await put('documents', document);
+  for (const alert of updatedAlerts) await put('alerts', alert);
+  for (const group of updatedGroups) await put(MEMORY_GROUP_STORE, group);
+  await put('family', mergedMember);
+  await remove('family', sourceId);
+
+  const replace = (list, updates) => list.map(item => updates.find(update => update.id === item.id) || item);
+  state.documents = replace(state.documents, updatedDocuments);
+  state.alerts = state.alerts.map(alert => (
+    alert.assigneeId === sourceId ? updatedAlerts.find(update => update.id === alert.id) : alert
+  ));
+  state.memoryGroups = replace(state.memoryGroups, updatedGroups);
+  state.family = state.family.filter(member => member.id !== sourceId).map(member => (member.id === targetId ? mergedMember : member));
+  await notifyFamilyMemberDeleted(sourceId);
+  return { member: mergedMember, family: state.family };
+}
+
+export function mergeFamilyMembers(sourceId, targetId, resolutions = {}) {
+  return serializePhotoMutation(() => mergeFamilyMembersUnlocked(sourceId, targetId, resolutions));
 }
 
 async function updatePhotoAnnotationsUnlocked(documentId, annotations) {
