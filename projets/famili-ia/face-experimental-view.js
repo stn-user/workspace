@@ -2,6 +2,11 @@ import { Capacitor } from "@capacitor/core";
 import { FACE_EXPERIMENTAL_CONFIG, FACE_EXPERIMENTAL_ENABLED } from "./face-experimental-config.js";
 import { createFaceExperimentalSession } from "./face-experimental-integration.js";
 import { createAndroidFaceVault } from "./face-vault-android.js";
+import {
+  NON_INDEXABLE_REASONS,
+  createSelectionDescriptors,
+  listIndexablePhotos
+} from "./family-memory-indexing.js";
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -75,8 +80,11 @@ function appendLabeledControl(parent, title, control) {
   parent.append(label);
 }
 
-export async function mountFaceExperimental({ root, members = [] } = {}) {
+export async function mountFaceExperimental({ root, members = [], getInventoryDocuments = () => [], assetProviders } = {}) {
   if (!FACE_EXPERIMENTAL_ENABLED || !root) return null;
+  if (typeof assetProviders?.describe !== "function") {
+    throw new TypeError("Le fournisseur d'octets des photos locales est requis.");
+  }
 
   const vault = createAndroidFaceVault({ platform: Capacitor.getPlatform() });
   const session = createFaceExperimentalSession({
@@ -149,17 +157,21 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
   panel.append(profileSection);
 
   const analysisSection = makeElement("fieldset", "face-experimental__group");
-  analysisSection.append(makeElement("legend", "", "Photos explicitement sélectionnées sur cet appareil"));
-  const photosInput = document.createElement("input");
-  photosInput.type = "file";
-  photosInput.accept = "image/jpeg,image/png";
-  photosInput.multiple = true;
-  photosInput.dataset.facePhotos = "";
-  appendLabeledControl(analysisSection, "Photos à analyser", photosInput);
+  analysisSection.append(makeElement("legend", "", "Photos de l'inventaire local"));
+  analysisSection.append(makeElement("p", "face-experimental__hint",
+    "Seules les photos importées dans cette session, dont la copie est encore disponible, peuvent être analysées. Aucune photo n'est lue avant votre accord pour la tâche."));
+  const photoList = makeElement("ul", "face-experimental__photo-choices");
+  photoList.dataset.facePhotos = "";
+  photoList.setAttribute("aria-label", "Photos indexables");
+  const skippedList = makeElement("ul", "face-experimental__photo-skipped");
+  skippedList.dataset.faceSkipped = "";
+  skippedList.setAttribute("aria-label", "Photos non indexables");
+  const refreshPhotosButton = makeElement("button", "ui-button ui-button--secondary", "Actualiser la liste");
+  refreshPhotosButton.type = "button";
   const analyzeButton = makeElement("button", "ui-button", "Afficher les suggestions");
   analyzeButton.type = "button";
   analyzeButton.dataset.faceAnalyze = "";
-  analysisSection.append(analyzeButton);
+  analysisSection.append(photoList, skippedList, refreshPhotosButton, analyzeButton);
   panel.append(analysisSection);
 
   const purgeButton = makeElement("button", "ui-button ui-button--secondary", "Purger gabarits et associations du coffre");
@@ -190,7 +202,31 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
     authorizeButton.disabled = busy || !selectedProfile || !eligible.some(profile => profile.id === selectedProfile)
       || adultConfirmationLabel.hidden === false && !adultConfirmation.checked;
     enrollButton.disabled = busy || !authorized || !referenceInput.files?.length;
-    analyzeButton.disabled = busy || !hasReference || !photosInput.files?.length;
+    analyzeButton.disabled = busy || !hasReference || selectedPhotoIds().length === 0;
+  }
+
+  const selectedPhotoIds = () => [...photoList.querySelectorAll("input:checked")].map(input => input.value);
+
+  // Classement sans lecture d'octets : seules les métadonnées du fournisseur sont consultées.
+  function refreshPhotoChoices() {
+    const kept = new Set(selectedPhotoIds());
+    const { indexable, nonIndexable } = listIndexablePhotos(getInventoryDocuments(), assetProviders);
+    photoList.replaceChildren(...indexable.map(photo => {
+      const item = makeElement("li");
+      const label = makeElement("label", "face-experimental__check");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = photo.documentId;
+      input.checked = kept.has(photo.documentId);
+      input.addEventListener("change", updateControlsSafely);
+      label.append(input, document.createTextNode(` ${photo.name}`));
+      item.append(label);
+      return item;
+    }));
+    if (indexable.length === 0) photoList.append(makeElement("li", "", "Aucune photo indexable pour le moment."));
+    skippedList.replaceChildren(...nonIndexable.map(photo =>
+      makeElement("li", "", `${photo.name} — non indexable : ${NON_INDEXABLE_REASONS[photo.reason]}`)));
+    updateControlsSafely();
   }
 
   function refreshProfiles() {
@@ -269,7 +305,8 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
   });
   adultConfirmation.addEventListener("change", updateControlsSafely);
   referenceInput.addEventListener("change", updateControlsSafely);
-  photosInput.addEventListener("change", updateControlsSafely);
+  photoList.addEventListener("change", updateControlsSafely);
+  refreshPhotosButton.addEventListener("click", refreshPhotoChoices);
   authorizeButton.addEventListener("click", async () => {
     const profileId = profileSelect.value;
     const individuallyAuthorized = individualConsent.checked;
@@ -306,15 +343,16 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
     }
   });
   analyzeButton.addEventListener("click", async () => {
-    const files = Array.from(photosInput.files || []);
+    const selectedIds = selectedPhotoIds();
+    photoList.querySelectorAll("input").forEach(input => { input.checked = false; });
     const noMinorsConfirmed = adultOnly.checked;
     adultOnly.checked = false;
-    photosInput.value = "";
     if (busy) return;
     busy = true;
     updateControlsSafely();
     status.textContent = "Traitement local expérimental en cours ; les suggestions ne sont pas des associations.";
     try {
+      const files = createSelectionDescriptors(selectedIds, getInventoryDocuments(), assetProviders);
       const summary = await session.startSuggestions(files, { noMinorsConfirmed });
       status.textContent = `Traitement terminé pour ${summary.completed} photo${summary.completed === 1 ? "" : "s"} ; les associations attendent votre confirmation.`;
       renderSuggestions();
@@ -332,7 +370,6 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
       individualConsent.checked = false;
       adultConfirmation.checked = false;
       referenceInput.value = "";
-      photosInput.value = "";
       resultList.replaceChildren();
       status.textContent = `${removedTemplates} gabarit(s), ${removedAssociations} association(s) et ${removedSuggestions} résultat(s) supprimés du coffre ou de la session. Les originaux ne sont pas supprimés.`;
       refreshProfiles();
@@ -341,6 +378,7 @@ export async function mountFaceExperimental({ root, members = [] } = {}) {
     }
   });
   refreshProfiles();
+  refreshPhotoChoices();
 
   const onPageHide = () => {
     void session.close().catch(error => {

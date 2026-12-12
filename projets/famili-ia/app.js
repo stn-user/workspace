@@ -30,6 +30,7 @@ import { previewMemberMerge } from "./family-member-merge.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
 import { isPhotoDocument, normalizePhotoAnnotations } from "./photo-annotations.js";
+import { createAssetProviderRegistry, createSessionFileProvider } from "./family-memory-indexing.js";
 import { MAX_PHOTO_FILE_SIZE } from "./photo-exif.js";
 import { getLocalImportSizeLimit, isSupportedLocalImport } from "./local-import-policy.js";
 import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
@@ -469,6 +470,9 @@ const documents = [
 ];
 
 const uploadedDocuments = [];
+// Références mémoire des photos importées dans cette session ; jamais persistées (B-04).
+const sessionPhotoProvider = createSessionFileProvider();
+const photoAssetProviders = createAssetProviderRegistry([sessionPhotoProvider]);
 const visionPocBuildEnabled = import.meta.env.MODE === "vision-test";
 function storedDocument(id) {
   const document = getDocuments().find(entry => entry.id === id);
@@ -2086,6 +2090,7 @@ function startBackgroundImport(files, initialOutcomes = [], fileIndexes = []) {
   const worker = new BackgroundSyncWorker(files, updateScanProgressUI, {
     initialOutcomes,
     fileIndexes,
+    onSourceFile: (document, file) => sessionPhotoProvider.register(document.id, file),
     onDocument: (document, extractedSegments) => {
       experimentalIndex.trustExtractedContent(document, extractedSegments);
       uploadedDocuments.push(document);
@@ -5965,7 +5970,13 @@ if (import.meta.env.MODE === "face-test") {
     .then(() => import("./face-experimental-view.js"))
     .then(({ mountFaceExperimental }) => mountFaceExperimental({
       root: document.querySelector("#face-experimental-root"),
-      members: getFamilyMembers()
+      members: getFamilyMembers(),
+      getInventoryDocuments: () => {
+        const documents = getDocuments();
+        sessionPhotoProvider.retainOnly(documents.map(entry => entry.id));
+        return documents;
+      },
+      assetProviders: photoAssetProviders
     }))
     .catch(error => {
       console.error("Impossible d'initialiser le parcours facial du build de test.", error);
@@ -6973,6 +6984,7 @@ function initDataManagement() {
       dropboxObservation = "disconnected";
       dropboxStatus.textContent = "Données applicatives supprimées et session Dropbox locale déconnectée. Les originaux et l'autorisation chez Dropbox restent inchangés.";
       uploadedDocuments.length = 0;
+      sessionPhotoProvider.clear();
       refreshExperimentalIndex();
       if (!clearFamilyState()) {
         throw new Error('Les données IndexedDB ont été supprimées, mais les données de famille dans le stockage du navigateur n’ont pas pu être effacées.');

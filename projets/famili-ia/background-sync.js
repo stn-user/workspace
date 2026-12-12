@@ -28,6 +28,7 @@ export class BackgroundSyncWorker {
     initialOutcomes = [],
     fileIndexes = [],
     onDocument = null,
+    onSourceFile = null,
     readFileContentFn = readFileContent,
     addDocumentFn = addDocument,
     getDocumentsFn = getDocuments,
@@ -40,6 +41,7 @@ export class BackgroundSyncWorker {
     }));
     this.onProgress = onProgress;
     this.onDocument = onDocument;
+    this.onSourceFile = onSourceFile;
     this.initialOutcomes = initialOutcomes;
     this.readFileContent = readFileContentFn;
     this.addDocument = addDocumentFn;
@@ -195,6 +197,7 @@ export class BackgroundSyncWorker {
           if (provenance) document.contentProvenance = provenance;
           await this.addDocument(document);
           this.onDocument?.(document, parsed.extractedSegments);
+          if (photoMetadata) this.onSourceFile?.(document, file);
           indexedHashes.add(hash);
           imported += 1;
           outcome = { status: "indexed" };

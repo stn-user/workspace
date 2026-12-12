@@ -280,6 +280,7 @@ export function createFaceExperimentalSession({
         }
       });
     },
+    // `files` : descripteurs { id, size, type, read() } d'un fournisseur d'octets, ou File pour compatibilité.
     async startSuggestions(files, { noMinorsConfirmed } = {}) {
       if (noMinorsConfirmed !== true) {
         throw new FaceExperimentalError("minor-safeguard-required", "Confirmez qu'aucune photo sélectionnée ne montre de mineur.");
@@ -344,7 +345,10 @@ export function createFaceExperimentalSession({
         }
       });
       documentIdByPhotoId.clear();
-      const descriptors = describeFiles(list, (_file, index) => `photo-${index + 1}`)
+      const descriptors = list
+        .map((item, index) => (typeof item?.read === "function"
+          ? item
+          : describeFiles([item], () => `photo-${index + 1}`)[0]))
         .map(descriptor => ({
           ...descriptor,
           async read() {

@@ -894,22 +894,45 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   Android réel ; pas de vérification visuelle sur mobile.
 
 ### B-04 — Sélectionner les photos locales à indexer
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (périmètre : photos de la session active, FACE-032)
 
 - **Objectif :** relier l'indexation au corpus que l'utilisateur a effectivement
   importé et dont les octets sont présents localement.
 - **Description :** remplacer le sélecteur autonome du build expérimental par une
   sélection dans l'inventaire local. Exclure explicitement les entrées en
   métadonnées seules ou sans octets photo accessibles ; n'élargir aucun scope
-  fournisseur et ne lire aucune photo avant l'accord de tâche.
-- **Fichiers impactés :** `face-photo-source.js`, `face-indexing-controller.js`,
-  `face-experimental-integration.js`, `family-memory-indexing.js` (nouveau),
-  `app.js`, `index.html`, `tests/face-indexing-controller.test.js`.
-- **Dépendances :** B-02 ; adapter local disponible.
+  fournisseur et ne lire aucune photo avant l'accord de tâche. Décision FACE-032 :
+  les octets viennent d'une abstraction `AssetProvider` (session `File`, futurs
+  OneDrive, Google Drive, stockage Android) ; aucun octet n'est persisté.
+- **Fichiers impactés :** `family-memory-indexing.js` (nouveau),
+  `face-experimental-integration.js`, `face-experimental-view.js`,
+  `background-sync.js`, `app.js`, `docs/architecture/face-decision-register.md`,
+  `tests/family-memory-indexing.test.js` (nouveau). `face-photo-source.js`,
+  `face-indexing-controller.js`, `index.html` et `tests/face-indexing-controller.test.js`
+  inchangés : ils consommaient déjà des descripteurs `{ id, size, type, read() }`.
+- **Dépendances :** B-02 ; l'« adaptateur local » est le fournisseur de session
+  introduit ici (aucun adaptateur persistant n'existait).
 - **Effort estimé :** M (4–6 j.p.).
 - **Critère d'acceptation :** l'utilisateur sélectionne uniquement les copies
   locales disponibles ; les photos sans octets sont signalées non indexables ;
   aucun contenu n'est lu avant le consentement propre à la tâche.
+- **Statut (12 décembre 2026) : livré.** L'import local enregistre la référence du
+  `File` en mémoire (`onSourceFile` de `background-sync.js`) ; le build de test
+  liste les photos de l'inventaire en indexables ou non indexables avec motif
+  (source non locale, copie indisponible, format, taille) sans lire d'octet, puis
+  construit les descripteurs du contrôleur existant. Les références sont libérées
+  à la purge des données et élaguées quand la photo quitte l'inventaire. Preuve :
+  `tests/family-memory-indexing.test.js` (4 tests, dont lecture du fournisseur
+  seulement après accord), 43 tests Node ciblés, builds standard et `face-test`,
+  5 specs Playwright ciblées (import, interruption, parcours facial synthétique).
+  Limites : après un redémarrage, les photos sont « non indexables : réimportez » ;
+  aucun adaptateur cloud ou Android persistant ; le parcours Playwright du nouvel
+  écran de sélection n'existe pas (build `face-test` Android uniquement) ; aucune
+  donnée réelle, E.4 toujours ouverte.
+- **Backlog issu de FACE-032 (non planifié, décision requise) :** adaptateurs
+  `AssetProvider` pour OneDrive, Google Drive et le stockage Android ; chacun
+  exige sa décision (droits, scopes, information utilisateur, tests réseau) avant
+  tout code.
 
 ### B-05 — Intégrer progression, annulation et consentements
 - [ ] À faire
