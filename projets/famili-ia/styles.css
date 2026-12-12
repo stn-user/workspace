@@ -5767,3 +5767,10 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .memory-result-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
 .memory-result-reason .ui-button { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
 .memory-result-badge { display: inline-block; padding: 0.2rem 0.6rem; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+
+/* Abonnement et fonctionnalités (D-02) : l'état ne repose jamais sur la seule couleur. */
+.subscription-panel { display: grid; gap: 0.75rem; }
+.subscription-group h4 { margin: 0.5rem 0 0.25rem; font-size: 0.9rem; }
+.subscription-group ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.subscription-tier, .subscription-status { font-size: 0.9rem; }
+.subscription-status { font-weight: 600; }

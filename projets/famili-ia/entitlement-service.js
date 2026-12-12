@@ -242,9 +242,9 @@ export function createEntitlementService({
     },
 
     /** Accès à une capacité du catalogue pour l'état courant. */
-    getAccess(capabilityId, local = {}) {
+    getAccess(capabilityId, local = {}, options = {}) {
       const current = snapshot();
-      return { ...resolveAccess(capabilityId, { entitlementState: current.state, local }), entitlement: current };
+      return { ...resolveAccess(capabilityId, { ...options, entitlementState: current.state, local }), entitlement: current };
     },
 
     subscribe(listener) {

@@ -4,7 +4,7 @@ import { normalizeText } from "./search-utils.js";
 const MAX_COMPARED_SOURCES = 6;
 
 export const ASSISTANT_ANSWER_STATUSES = Object.freeze([
-  "answered", "clarification", "no-evidence", "conflict", "stale", "error"
+  "answered", "clarification", "no-evidence", "conflict", "stale", "error", "locked"
 ]);
 
 const MODEL_STATUS = { answered: "answered", abstained: "no-evidence", clarification: "clarification", conflict: "conflict" };

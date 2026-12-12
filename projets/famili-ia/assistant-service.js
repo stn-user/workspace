@@ -72,6 +72,7 @@ export function createAssistantService({
   semanticSearch = null,
   memory = null,
   qwen = {},
+  getAccess = null,
   logger = console
 } = {}) {
   if (!session || typeof session.getRevision !== "function" || typeof getDocuments !== "function") {
@@ -83,6 +84,12 @@ export function createAssistantService({
   if (memory !== null && typeof memory?.answer !== "function") {
     throw new TypeError("L'adaptateur mémoire du service de l'Assistant doit exposer answer().");
   }
+  if (getAccess !== null && typeof getAccess !== "function") {
+    throw new TypeError("Le contrôle d'accès du service de l'Assistant doit être une fonction.");
+  }
+  // Droits : sans contrôle injecté, toutes les fonctions sont accordées. Un refus ne supprime ni ne masque
+  // aucune donnée : il retire seulement l'usage de la fonction concernée, avec son motif.
+  const accessFor = capabilityId => (getAccess ? getAccess(capabilityId) : { status: "granted", message: "" });
   const model = {
     isSupported: () => false,
     getBlockedMessage: () => null,
@@ -183,7 +190,12 @@ export function createAssistantService({
         : DEFAULT_STATUS);
 
     let fallback = { reason: "model-absent", message: "Aucun modèle local n’est actif : réponse issue des règles locales." };
-    if (model.isSupported()) {
+    const writing = model.isSupported() ? accessFor("enrichment-written-answers") : null;
+    if (writing && !["granted", "unavailable"].includes(writing.status)) {
+      // Réponses rédigées : avantage Premium ; l'Essentielle garde la réponse sourcée par règles locales.
+      statusMessage = `${writing.message} Réponse issue des règles locales.`;
+      fallback = { reason: "premium", message: statusMessage };
+    } else if (model.isSupported()) {
       const tooLong = Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters;
       const evidence = tooLong ? [] : prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
       const blocked = evidence.length ? model.getBlockedMessage() : null;
@@ -226,6 +238,15 @@ export function createAssistantService({
       statusMessage += ` ${semanticNotice}`;
     }
     response.assistant = { ...normalizeAssistantAnswer(response, { modelEvidence, generated, isCurrent: isContextCurrent }), fallback };
+    // Comparaison de documents : Assistant enrichi. Sans ce droit, la réponse sourcée reste intacte ; seule
+    // la comparaison est retirée, avec son motif.
+    if (response.assistant.comparison) {
+      const comparison = accessFor("assistant-enriched");
+      if (comparison.status !== "granted") {
+        response.assistant = { ...response.assistant, comparison: null,
+          locked: { capabilityId: "assistant-enriched", feature: "comparison", message: comparison.message } };
+      }
+    }
     return { outcome: "answered", response, statusMessage };
   }
 

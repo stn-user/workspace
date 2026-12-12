@@ -32,6 +32,22 @@ export function memoryClarificationMessage(reason) {
   return CLARIFICATION_MESSAGES[reason] ?? 'Une précision est nécessaire pour interpréter cette recherche photo.';
 }
 
+const LOCK_FEATURES = Object.freeze({
+  group: 'un groupe',
+  'multi-person': 'plusieurs personnes ensemble',
+  'period-range': 'une période',
+  'cross-criteria': 'des critères croisés'
+});
+
+/** Motif d'un verrouillage de recherche, sans jamais laisser croire que les données sont inaccessibles. */
+export function describeMemoryLock(result) {
+  const reasons = result.requires?.reasons ?? [];
+  const lead = result.requires?.advanced
+    ? `La recherche avec ${reasons.map(reason => LOCK_FEATURES[reason]).filter(Boolean).join(', ')} fait partie de l'exploration avancée. L'offre Essentielle permet de chercher par un seul critère : une personne, un lieu, un événement ou une date. `
+    : '';
+  return `${lead}${result.message || "Cette fonction n'est pas disponible avec votre droit actuel."}`.trim();
+}
+
 const personName = (members, id) => members.find(member => member.id === id)?.name ?? 'Personne';
 
 function describePersonLine(match, members) {

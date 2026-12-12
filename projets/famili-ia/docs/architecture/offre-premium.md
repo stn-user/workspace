@@ -101,3 +101,19 @@ présentés à part, comme un avantage complémentaire qui ne conditionne pas l'
 
 Les décisions 1 à 3 sont prises. Les décisions 5, 10, 13 et 15 bloquent l'achat réel ; le
 catalogue reste configurable en attendant.
+
+## Raccordement aux fonctionnalités (D-02)
+
+`premium-access.js` est l'unique point d'interrogation des droits : il combine le catalogue,
+l'état du service d'entitlements et les aptitudes locales de l'appareil, sans définir de
+frontière. Il est consulté par la Recherche (`classifyMemoryQuery`), l'Assistant
+(mémoire, réponses rédigées, comparaison), la recherche visuelle et les nouvelles suggestions
+faciales. Consultation, annotations, export et suppression restent accordés dans les six
+états ; une réponse verrouillée explique le motif et renvoie vers « Abonnement et
+fonctionnalités ».
+
+L'application des droits est un indicateur de build (`VITE_PREMIUM_GATING=1`), **inactif par
+défaut** tant qu'aucun achat n'existe et que l'arbitrage n° 12 (bêta) n'est pas tranché : l'écran
+indique alors « Droits non appliqués ». Les tests injectent un état de boutique fictif via
+`VITE_PREMIUM_TEST_ADAPTER=1` et `npm run test:premium`.
+

@@ -26,6 +26,7 @@
     "fixtures:e5:v2:verify": "node scripts/generate-face-e5-fixtures.mjs --version v2 --verify",
     "test": "node --test",
     "test:vision-poc": "playwright test --config=playwright.vision-poc.config.js",
+    "test:premium": "playwright test --config=playwright.premium.config.js",
     "test:siglip2-poc": "playwright test --config=playwright.siglip2-poc.config.js",
     "test:siglip2-pilot": "playwright test --config=playwright.siglip2-pilot.config.js",
     "test:e2e": "playwright test",

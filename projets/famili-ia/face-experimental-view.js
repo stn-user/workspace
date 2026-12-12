@@ -97,7 +97,7 @@ const PHOTO_ERROR_LABELS = {
 const photoErrorLabel = reason => PHOTO_ERROR_LABELS[reason] ?? `photo illisible ou hors limites (${String(reason)})`;
 
 export async function mountFaceExperimental({
-  root, members = [], getMembers = null, persistAuthorization = null,
+  root, members = [], getMembers = null, persistAuthorization = null, guardNewUse = null,
   getInventoryDocuments = () => [], assetProviders, subscribeMemberDeleted
 } = {}) {
   if (!FACE_EXPERIMENTAL_ENABLED || !root) return null;
@@ -131,7 +131,8 @@ export async function mountFaceExperimental({
     ask: createTaskConsentPrompt(),
     config: FACE_EXPERIMENTAL_CONFIG,
     onTaskEvent,
-    persistAuthorization
+    persistAuthorization,
+    guardNewUse
   });
   root.hidden = false;
   root.replaceChildren();

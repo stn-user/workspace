@@ -1386,7 +1386,7 @@ aux données conservés indépendamment de l'abonnement.
   Web seulement. États dégradés : D-03 ; vérification finale : D-04.
 
 ### D-02 — Raccorder Premium aux fonctionnalités
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (Web/Chromium ; Android non essayé ; droits non appliqués par défaut, voir statut)
 
 - **Objectif :** appliquer Free/Premium sans couper l'accès aux données locales.
 - **Description :** vérifier l'entitlement avant lancement de l'Assistant enrichi,
@@ -1401,6 +1401,32 @@ aux données conservés indépendamment de l'abonnement.
 - **Critère d'acceptation :** tests Free, Premium actif, boutique hors ligne et
   abonnement expiré vérifient chaque capacité ; aucune transition n'efface ou ne
   rend illisible une donnée déjà locale.
+- **Statut (12 décembre 2026) : livré, application des droits désactivée par défaut.**
+  `premium-access.js` est l'unique point d'interrogation des droits (catalogue de C-01 +
+  état de C-02 + aptitudes locales) ; aucune frontière nouvelle. Les six états (free,
+  pending, active, grace, expired, error) sont expliqués dans Paramètres › « Abonnement et
+  fonctionnalités » (fonctions par groupe, motif, conservation après expiration). Recherche :
+  `classifyMemoryQuery` verrouille avant toute lecture les requêtes avancées (groupe,
+  plusieurs personnes, période bornée, critères croisés) ; message de motif et bouton vers
+  l'offre. Assistant : toute question mémoire passe par `assistant-enriched` (réponse
+  « Fonction Premium », aucun modèle appelé), la réponse rédigée par le modèle et la
+  comparaison suivent `enrichment-written-answers` / `assistant-enriched`, la recherche
+  visuelle suit `enrichment-visual-search`, les nouvelles suggestions faciales sont gardées
+  par `guardNewUse` (autorisation, retrait, purge et gestion des associations non touchés).
+  Appareil sans enrichissements : Premium actif, seuls les avantages complémentaires sont
+  « non disponibles sur cet appareil ». Après expiration : suspension de l'avancé seulement,
+  réponses déjà obtenues, annotations, export et suppression intacts (nombre de documents
+  identique vérifié). Preuve : `tests/premium-access.test.js` (6) et les 87 tests Node ciblés ;
+  `npm run test:premium` (4 scénarios Chromium, configuration dédiée) ; 15 specs
+  `assistant-memory`, `moments-life`, `assistant-phase7` et le test Paramètres d'`application`.
+  Limites : **`VITE_PREMIUM_GATING` reste inactif par défaut** (aucun achat possible, C-03/C-04,
+  et politique testeurs, arbitrage n° 12, non arrêtée) : l'écran affiche « Droits non
+  appliqués » ; l'activation est une décision de diffusion. Adaptateur de boutique fictif
+  réservé à `VITE_PREMIUM_TEST_ADAPTER=1`. Pas de test Node dédié pour le verrouillage du
+  service mémoire, de l'Assistant et de `guardNewUse` (couverts par l'E2E). Indexation qualifiée
+  (`family-memory-indexing.js`) non modifiée. Appareil Android et boutique réelle non essayés.
+  Interprétation à confirmer : les questions mémoire de l'Assistant exigent `assistant-enriched`
+  même simples, la Recherche gardant la recherche simple gratuite.
 
 ### D-03 — Traiter les appareils incompatibles et états dégradés
 - [ ] À faire

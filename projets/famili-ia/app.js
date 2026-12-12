@@ -24,7 +24,8 @@ import {
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
   clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints, mergeFamilyMembers,
-  getMemoryGroups, addMemoryGroup, updateMemoryGroup, deleteMemoryGroup, onFamilyMemberDeleted, setFaceAuthorization
+  getMemoryGroups, addMemoryGroup, updateMemoryGroup, deleteMemoryGroup, onFamilyMemberDeleted, setFaceAuthorization,
+  createEntitlementStateCache
 } from "./state.js";
 import { previewMemberMerge } from "./family-member-merge.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
@@ -59,8 +60,11 @@ import { findDocumentDuplicateCandidates } from "./document-deduplication.js";
 import { findIndexDeadlines } from "./index-deadline-search.js";
 import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } from "./unified-index-query.js";
 import { createFamilyMemoryService } from "./family-memory-service.js";
+import { createEntitlementService } from "./entitlement-service.js";
+import { createPremiumAccess } from "./premium-access.js";
+import { LOCAL_CAPABILITIES } from "./premium-products.js";
 import { createFamilyMemoryAnswerPort, planMemoryQuestion } from "./family-memory-answer.js";
-import { describeMemoryCoverage, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
+import { describeMemoryCoverage, describeMemoryLock, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
 import { OneDriveAuth } from "./onedrive-auth.js";
 import { OneDriveNativeAuth } from "./onedrive-native-auth.js";
 import { DropboxNativeAuth } from "./dropbox-native-auth.js";
@@ -494,13 +498,53 @@ function synchronizeStoredPhotoDocuments() {
   }
 }
 const experimentalIndex = new IndexSession();
+
+// Droits Premium (D-02). `VITE_PREMIUM_GATING=1` applique les droits ; sans lui (version actuelle, aucun
+// achat proposé), toutes les fonctions restent disponibles et l'écran Abonnement l'indique. Dans tous
+// les cas, données, export, suppression et Essentielle restent accessibles.
+const premiumEnforced = import.meta.env.VITE_PREMIUM_GATING === "1";
+const premiumTestAdapterEnabled = import.meta.env.VITE_PREMIUM_TEST_ADAPTER === "1";
+let faceFeatureMounted = false;
+const entitlementService = createEntitlementService({
+  adapter: {
+    platform: Capacitor.getPlatform() === "android" ? "android" : "web",
+    // Aucune boutique n'est raccordée (C-03/C-04) : le droit vient de l'adaptateur de test seulement
+    // dans les builds de test, sinon l'absence d'achat.
+    queryEntitlement: async () => {
+      if (!premiumTestAdapterEnabled) return { status: "none", productId: null };
+      const injected = window.__faTestEntitlement;
+      if (injected?.error) throw new Error("Boutique indisponible.");
+      return injected ?? { status: "none", productId: null };
+    }
+  },
+  cache: createEntitlementStateCache()
+});
+const premiumAccess = createPremiumAccess({
+  entitlement: entitlementService,
+  enforced: premiumEnforced,
+  getLocal: () => ({
+    [LOCAL_CAPABILITIES.WRITING]: localQwenState === "ready",
+    [LOCAL_CAPABILITIES.VISUAL]: visualSearchController !== null &&
+      ["available", "limited"].includes(document.querySelector("#visual-search-panel")?.dataset.state),
+    [LOCAL_CAPABILITIES.FACES]: faceFeatureMounted
+  })
+});
+const checkPremiumAccess = (capabilityId, options) => premiumAccess.check(capabilityId, options);
+let entitlementStartup = Promise.resolve();
+if (premiumTestAdapterEnabled) {
+  // Les tests attendent la fin de la vérification de démarrage avant d'injecter un état de boutique fictif.
+  window.__faRefreshEntitlement = async () => { await entitlementStartup; return entitlementService.refresh(); };
+  window.__faRestoreEntitlement = async () => { await entitlementStartup; return entitlementService.restore(); };
+}
+const ASSISTANT_STATUS_LABELS_LOCKED = "Fonction Premium";
 const ASSISTANT_STATUS_LABELS = Object.freeze({
   answered: "Appuyée par une preuve",
   clarification: "Précision nécessaire",
   "no-evidence": "Information non établie",
   conflict: "Sources en conflit : aucune valeur retenue",
   stale: "Sources modifiées : relancez la question",
-  error: "Réponse indisponible"
+  error: "Réponse indisponible",
+  locked: ASSISTANT_STATUS_LABELS_LOCKED
 });
 const assistantResponseContexts = new Map();
 let assistantService = null;
@@ -516,6 +560,7 @@ function getAssistantService() {
       : null,
     // Questions mémoire d'abord (priorité), sans jamais solliciter le modèle : la réponse vient du service.
     memory: getFamilyMemoryAnswerPort(),
+    getAccess: checkPremiumAccess,
     qwen: {
       isSupported: () => canUseLocalQwen(),
       getBlockedMessage: () => androidQwen && localQwenState !== "ready" ? `${describeAndroidQwenBadge()}.` : null,
@@ -615,6 +660,8 @@ function syncAndroidQwenState() {
 
 function renderLocalQwenBadge() {
   const badge = document.querySelector("#assistant-qwen-badge");
+  // Les avantages complémentaires dépendent de l'état local : l'écran Abonnement suit.
+  renderSubscriptionPanel();
   if (!badge) return;
   badge.textContent = androidQwen && androidQwenStatus
     ? describeAndroidQwenBadge()
@@ -807,7 +854,8 @@ function getFamilyMemory() {
     getPhotos: () => mergeInventoryDocuments(uploadedDocuments, getDocuments()).filter(isPhotoDocument),
     getMembers: getFamilyMembers,
     getGroups: getMemoryGroups,
-    getFaceAssociations: faceAssociationsReader
+    getFaceAssociations: faceAssociationsReader,
+    getAccess: checkPremiumAccess
   });
   return familyMemoryService;
 }
@@ -838,6 +886,7 @@ function getFamilyMemoryAnswerPort() {
     getGroups: getMemoryGroups,
     getLegacyRequest: getUnifiedIndexSearchRequest,
     getCorpusRevision: () => experimentalIndex.getRevision(),
+    getAccess: checkPremiumAccess,
     describeSource: photo => ({ sourceId: INDEX_SOURCES[getInventorySource(photo)], accountRef: getInventoryAccountRef(photo) ?? null })
   });
   return familyMemoryAnswerPort;
@@ -1412,7 +1461,9 @@ function refreshExperimentalIndex() {
       !isPhotoDocument(documentsByMatch.get(matchKey(match)))
     );
     const visualSearchTypeConflict = filters.type !== undefined && filters.type !== "photo";
-    if (visualSearchController && experimentalQuery.trim() && !contractsOnly() && !visualSearchTypeConflict) {
+    const visualAccess = checkPremiumAccess("enrichment-visual-search");
+    if (visualSearchController && experimentalQuery.trim() && !contractsOnly() && !visualSearchTypeConflict
+      && visualAccess.status === "granted") {
       const visualQuery = typeof request.query === "string" && request.query.trim()
         ? request.query
         : experimentalQuery;
@@ -6048,6 +6099,10 @@ if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY ===
       members: getFamilyMembers(),
       getMembers: getFamilyMembers,
       persistAuthorization: setFaceAuthorization,
+      guardNewUse: () => {
+        const access = checkPremiumAccess("enrichment-person-suggestions", { rolloutEnabled: true });
+        return { allowed: access.status === "granted", message: access.message };
+      },
       getInventoryDocuments: () => {
         const documents = getDocuments();
         sessionPhotoProvider.retainOnly(documents.map(entry => entry.id));
@@ -6059,6 +6114,7 @@ if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY ===
     .then(mounted => {
       // Enrichissement facultatif de la mémoire familiale : lecture seule des associations confirmées.
       if (!mounted?.session) return;
+      faceFeatureMounted = true;
       faceAssociationsReader = () => mounted.session.listAssociations();
       familyMemoryService = null;
       refreshExperimentalIndex();
@@ -6490,6 +6546,8 @@ function initUnifiedPhotoResults() {
 
   function clearResults() {
     suspendThumbnails();
+    const offersButton = document.querySelector('#moments-life-open-offers');
+    if (offersButton) offersButton.hidden = true;
     results.replaceChildren();
     results.hidden = true;
     sourceSummary.hidden = true;
@@ -6704,6 +6762,12 @@ function initUnifiedPhotoResults() {
     const limits = document.querySelector('#moments-life-memory-limits');
     panel.hidden = false;
     summary.hidden = true;
+    if (result.status === 'locked') {
+      // Fonction Premium non disponible avec ce droit : motif et accès à l'offre, sans toucher aux données.
+      status.textContent = describeMemoryLock(result);
+      document.querySelector('#moments-life-open-offers').hidden = false;
+      return;
+    }
     if (result.status === 'invalid') {
       status.textContent = 'Cette recherche ne peut pas être exécutée : une personne ou un groupe a changé. Reformulez la question.';
       return;
@@ -6847,6 +6911,7 @@ function initUnifiedPhotoResults() {
   correctAnnotationsButton?.addEventListener('click', () => {
     showView('vos-donnees', { params: { category: 'Images' } });
   });
+  document.querySelector('#moments-life-open-offers')?.addEventListener('click', openSubscriptionPanel);
 
   const renderPhotoMatches = (matches, request = {}, documentsByMatch = new Map()) => {
     document.querySelector('#moments-life-memory-summary').hidden = true;
@@ -7545,6 +7610,10 @@ function addAIMessage(response, container) {
       `Réponse issue des règles locales, sans synthèse générée. ${response.assistant.fallback.message}`);
   }
   const comparison = response.assistant?.comparison;
+  if (response.assistant?.locked) {
+    addTextElement(bubble, "p", "household-note assistant-premium-note",
+      `Comparaison des documents : fonction Premium. ${response.assistant.locked.message}`);
+  }
   if (response.memory) addMemoryAnswerDetails(bubble, response.memory);
   if (comparison) {
     const verdictLabels = {
@@ -7675,13 +7744,89 @@ function addMemoryAnswerDetails(bubble, memory) {
       for (const limit of coverage.limits) addTextElement(limits, "li", "", limit);
     }
   }
-  const open = addTextElement(section, "button", "ui-button ui-button--secondary assistant-memory-open", "Voir ces souvenirs dans Recherche");
+  const open = addTextElement(section, "button", "ui-button ui-button--secondary assistant-memory-open",
+    memory.locked ? "Voir mon offre et les fonctions disponibles" : "Voir ces souvenirs dans Recherche");
   open.type = "button";
   open.addEventListener("click", () => {
+    if (memory.locked) {
+      openSubscriptionPanel();
+      return;
+    }
     showView("recherche");
     search(memory.question);
   });
 }
+
+// Écran Abonnement : droit actuel, fonctions disponibles et motifs, conservation après expiration.
+function openSubscriptionPanel() {
+  showView("plus");
+  const details = document.querySelector("#settings-subscription");
+  if (details) details.open = true;
+  document.querySelector("#subscription-state")?.focus();
+}
+
+function renderSubscriptionPanel() {
+  const root = document.querySelector("#subscription-panel");
+  if (!root) return;
+  const overview = premiumAccess.overview();
+  const state = document.querySelector("#subscription-state");
+  state.dataset.state = overview.state;
+  state.textContent = overview.stateLabel;
+  document.querySelector("#subscription-summary").textContent = overview.summary;
+  const details = document.querySelector("#subscription-details");
+  details.replaceChildren(...overview.details.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+  const groups = document.querySelector("#subscription-groups");
+  groups.replaceChildren(...overview.groups.map(({ group, items }) => {
+    const section = document.createElement("section");
+    section.className = "subscription-group";
+    section.dataset.group = group.id;
+    const title = document.createElement("h4");
+    title.textContent = group.label;
+    const list = document.createElement("ul");
+    for (const item of items) {
+      const row = document.createElement("li");
+      row.dataset.capability = item.id;
+      row.dataset.status = item.status;
+      const label = document.createElement("strong");
+      label.textContent = item.label;
+      const tier = document.createElement("span");
+      tier.className = "subscription-tier";
+      tier.textContent = ` · ${item.tierLabel}${item.complementary ? " · avantage complémentaire" : ""}`;
+      const status = document.createElement("span");
+      status.className = "subscription-status";
+      status.textContent = ` — ${item.statusLabel}`;
+      row.append(label, tier, status);
+      if (item.message) {
+        const message = document.createElement("small");
+        message.textContent = item.message;
+        row.append(document.createElement("br"), message);
+      }
+      list.append(row);
+    }
+    section.append(title, list);
+    return section;
+  }));
+  document.querySelector("#subscription-kept").replaceChildren(...overview.afterExpiration.alwaysKept.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+  document.querySelector("#subscription-suspended").textContent = `Suspendu à l'expiration : ${overview.afterExpiration.suspended}`;
+  document.querySelector("#subscription-offers").textContent = overview.offersNote;
+}
+
+// Le droit est relu au démarrage (cache puis boutique) ; tout changement met l'écran et la Recherche à jour.
+entitlementStartup = entitlementService.load().then(() => entitlementService.refresh()).then(renderSubscriptionPanel);
+void entitlementStartup;
+premiumAccess.subscribe(() => {
+  renderSubscriptionPanel();
+  refreshExperimentalIndex();
+});
+renderSubscriptionPanel();
 
 function isAssistantContextCurrent(context) {
   return Boolean(context && context.scope.corpusRevision === experimentalIndex.getRevision() &&

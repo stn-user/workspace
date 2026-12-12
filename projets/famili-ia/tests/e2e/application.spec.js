@@ -333,8 +333,8 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await page.locator("#view-plus [data-appearance='dark']").click();
   await expect(page.locator("#aurore-theme")).toHaveValue("dark");
   await page.locator("#view-plus [data-appearance='light']").click();
-  await page.locator("#view-plus").getByText("Découvrir les offres", { exact: true }).click();
-  await expect(page.locator("#view-plus")).toContainText("Aucun achat ni abonnement n’est proposé.");
+  await page.locator("#view-plus").getByText("Abonnement et fonctionnalités", { exact: true }).click();
+  await expect(page.locator("#view-plus")).toContainText(/Aucun achat n['’]est proposé/);
 
   await page.locator("#open-app-settings").click();
   await expect(page).toHaveURL(/#\/maison$/);

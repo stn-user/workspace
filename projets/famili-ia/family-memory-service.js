@@ -54,6 +54,30 @@ export class FamilyMemoryError extends Error {
   }
 }
 
+/**
+ * Classe une requête structurée selon la frontière du catalogue : un seul critère (une personne,
+ * un lieu, un événement ou une date) relève de la recherche de souvenirs Essentielle ; plusieurs
+ * personnes, un groupe, une période ou des critères croisés relèvent de l'exploration avancée.
+ */
+export function classifyMemoryQuery(query) {
+  const personCount = Array.isArray(query?.personIds) ? new Set(query.personIds).size : 0;
+  const hasGroup = query?.groupId !== undefined;
+  const reasons = [];
+  if (hasGroup) reasons.push('group');
+  if (personCount > 1) reasons.push('multi-person');
+  const period = query?.period;
+  if (period && (period.from !== undefined || period.toExclusive !== undefined)) reasons.push('period-range');
+  const criteria = [
+    personCount > 0 || hasGroup ? 'person' : null,
+    query?.eventTag !== undefined ? 'event' : null,
+    query?.placeLabel !== undefined ? 'place' : null,
+    period ? 'period' : null
+  ].filter(Boolean);
+  if (criteria.length > 1) reasons.push('cross-criteria');
+  const advanced = reasons.length > 0;
+  return { advanced, reasons, capabilityId: advanced ? 'family-exploration-search' : 'memory-search-criteria' };
+}
+
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
 // Mots de liaison du langage naturel familial, sans valeur de recherche propre.
 const MEMORY_CONNECTIVES = ['ou', 'et', 'entre', 'depuis', 'apres', 'avant', 'jusqu', 'moins', 'ensemble', 'tous', 'toutes', 'deux', 'trois', 'quatre', 'cinq', 'groupe'];
@@ -145,7 +169,8 @@ export function createFamilyMemoryService({
   getGroups = () => [],
   getFaceAssociations = null,
   getEventCatalog = null,
-  getPlaceCatalog = null
+  getPlaceCatalog = null,
+  getAccess = null
 } = {}) {
   if (typeof getPhotos !== 'function' || typeof getMembers !== 'function' || typeof getGroups !== 'function') {
     throw new TypeError('Le service de mémoire familiale exige les ports photos, membres et groupes.');
@@ -153,8 +178,8 @@ export function createFamilyMemoryService({
   if (getFaceAssociations !== null && typeof getFaceAssociations !== 'function') {
     throw new TypeError("Le port des associations faciales doit être une fonction.");
   }
-  for (const port of [getEventCatalog, getPlaceCatalog]) {
-    if (port !== null && typeof port !== 'function') throw new TypeError('Les catalogues doivent être des fonctions.');
+  for (const port of [getEventCatalog, getPlaceCatalog, getAccess]) {
+    if (port !== null && typeof port !== 'function') throw new TypeError('Les ports facultatifs doivent être des fonctions.');
   }
 
   function readSources() {
@@ -293,6 +318,16 @@ export function createFamilyMemoryService({
       return { status: 'invalid', reason: checked.invalid, results: [], coverage: null, limits: [] };
     }
     const { query, memberById } = checked;
+    // Droits : appliqués ici, point unique de passage, pour tous les appelants. Aucune donnée n'est lue
+    // avant l'accord ; un refus ne supprime ni ne masque rien et ne touche pas aux autres fonctions.
+    const requires = classifyMemoryQuery(rawQuery);
+    const access = getAccess ? getAccess(requires.capabilityId) : null;
+    if (access && access.status !== 'granted') {
+      return {
+        status: 'locked', reason: access.reason ?? access.status, message: access.message ?? '',
+        capabilityId: requires.capabilityId, requires, results: [], coverage: null, limits: []
+      };
+    }
     const faceState = query.personIds.length
       ? await readFaceLinks(sources.photos, sources.members)
       : { status: getFaceAssociations ? 'unused' : 'unavailable', links: new Map() };
@@ -443,7 +478,10 @@ export function createFamilyMemoryService({
     if (query.ambiguousPeriod) {
       return { status: 'clarification', clarificationReason: 'period-basis-ambiguous', explanations: interpretation.explanations, remainingTerms };
     }
-    return { status: 'ready', query, explanations: interpretation.explanations, interpretedFilters: interpretation.filters, remainingTerms };
+    return {
+      status: 'ready', query, requires: classifyMemoryQuery(query),
+      explanations: interpretation.explanations, interpretedFilters: interpretation.filters, remainingTerms
+    };
   }
 
   /** Question en langage naturel : `interpret` puis `search`, comme tout autre appelant. */

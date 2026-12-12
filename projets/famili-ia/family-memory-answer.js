@@ -14,6 +14,7 @@
 import { hasPhotoIntent } from './unified-index-query.js';
 import {
   describeMemoryCoverage,
+  describeMemoryLock,
   describeMemoryResult,
   memoryClarificationMessage
 } from './family-memory-presentation.js';
@@ -53,6 +54,7 @@ export function createFamilyMemoryAnswerPort({
   getGroups = () => [],
   getLegacyRequest,
   getCorpusRevision = () => 0,
+  getAccess = null,
   describeSource = () => ({ sourceId: 'local', accountRef: null }),
   maxShown = MEMORY_ANSWER_MAX_SHOWN
 } = {}) {
@@ -61,10 +63,22 @@ export function createFamilyMemoryAnswerPort({
     || typeof getLegacyRequest !== 'function') {
     throw new TypeError("L'adaptateur mémoire exige le service de mémoire familiale, les profils et l'interprétation de requête.");
   }
+  if (getAccess !== null && typeof getAccess !== 'function') {
+    throw new TypeError("Le contrôle d'accès de l'adaptateur mémoire doit être une fonction.");
+  }
 
   const context = revision => ({
     kind: 'memory', status: 'ready', matches: [], scope: { corpusRevision: getCorpusRevision(), memoryRevision: revision }
   });
+
+  // Réponse verrouillée : explique le motif ; la Recherche et les données restent accessibles.
+  function lockedAnswer(base, revision, { capabilityId, reason, message }) {
+    const answer = `${message} Vos souvenirs restent accessibles dans Recherche, selon votre offre.`;
+    return {
+      ...base, status: 'locked', label: 'FONCTION PREMIUM', answer, evidence: [], context: context(revision),
+      statusMessage: message, memory: { ...base.memory, locked: { capabilityId, reason } }
+    };
+  }
 
   function buildEvidence(items, revision) {
     const evidence = [];
@@ -95,6 +109,13 @@ export function createFamilyMemoryAnswerPort({
     const revision = memory.revision();
     const base = { source: 'memory', matches: [], memory: { question, revision, items: [], coverage: null } };
 
+    // Les questions libres sur les souvenirs relèvent de l'Assistant enrichi (catalogue) ; la précision
+    // est demandée seulement à qui peut ensuite l'utiliser.
+    const enriched = getAccess ? getAccess('assistant-enriched') : null;
+    if (enriched && enriched.status !== 'granted') {
+      return lockedAnswer(base, revision, { capabilityId: 'assistant-enriched', reason: enriched.reason ?? enriched.status, message: enriched.message });
+    }
+
     if (plan.status === 'clarification') {
       const message = memoryClarificationMessage(plan.clarificationReason);
       return { ...base, status: 'clarification', label: 'UNE PRÉCISION EST NÉCESSAIRE', answer: message,
@@ -103,6 +124,9 @@ export function createFamilyMemoryAnswerPort({
 
     const result = await memory.search(plan.query);
     if (signal?.aborted) return null;
+    if (result.status === 'locked') {
+      return lockedAnswer(base, revision, { capabilityId: result.capabilityId, reason: result.reason, message: describeMemoryLock(result) });
+    }
     const coverage = describeMemoryCoverage(result);
     base.memory.coverage = coverage;
 

@@ -97,7 +97,8 @@ export function createFaceExperimentalSession({
   createReferenceId = () => globalThis.crypto.randomUUID(),
   createTaskId = () => globalThis.crypto.randomUUID(),
   onTaskEvent = () => {},
-  persistAuthorization = null
+  persistAuthorization = null,
+  guardNewUse = null
 } = {}) {
   if (config?.enabled !== true || config.thresholdsStatus !== "provisional-not-calibrated") {
     throw new FaceExperimentalError("disabled", "La fonction expérimentale est désactivée ou sa configuration n'est pas provisoire.");
@@ -136,6 +137,15 @@ export function createFaceExperimentalSession({
     }
   };
   const tasks = createFaceTaskRegistry();
+
+  // Droits : seul le lancement d'un nouvel usage (référence, indexation) est soumis au droit. Autorisation,
+  // retrait, purge, consultation et suppression des associations restent toujours possibles.
+  function assertNewUseAllowed() {
+    const decision = guardNewUse ? guardNewUse() : { allowed: true };
+    if (decision && decision.allowed === false) {
+      throw new FaceExperimentalError("premium-required", decision.message || "Cette fonction n'est pas disponible avec votre droit actuel.");
+    }
+  }
 
   const profiles = {
     get: id => profileMap.get(id),
@@ -340,6 +350,7 @@ export function createFaceExperimentalSession({
       return Boolean(profileId) && !isDeclaredAdult(profileMap.get(profileId));
     },
     async enrollReference({ profileId, file, noMinorsConfirmed } = {}) {
+      assertNewUseAllowed();
       requireAdultMember(profileId);
       if (noMinorsConfirmed !== true) {
         throw new FaceExperimentalError("minor-safeguard-required", "Confirmez qu'aucune photo sélectionnée ne montre de mineur.");
@@ -355,6 +366,7 @@ export function createFaceExperimentalSession({
     },
     // `files` : descripteurs { id, size, type, read() } d'un fournisseur d'octets, ou File pour compatibilité.
     async startSuggestions(files, { noMinorsConfirmed } = {}) {
+      assertNewUseAllowed();
       if (noMinorsConfirmed !== true) {
         throw new FaceExperimentalError("minor-safeguard-required", "Confirmez qu'aucune photo sélectionnée ne montre de mineur.");
       }

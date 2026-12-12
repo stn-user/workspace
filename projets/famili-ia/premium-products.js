@@ -174,7 +174,7 @@ export function listCapabilities({ group, tier } = {}) {
  * `status` : granted | locked | suspended | unavailable | not-announced.
  * `existingDataAccessible` vaut toujours true : aucun état ne masque une donnée déjà locale.
  */
-export function resolveAccess(capabilityId, { entitlementState = 'free', local = {} } = {}) {
+export function resolveAccess(capabilityId, { entitlementState = 'free', local = {}, rolloutEnabled = false } = {}) {
   const entry = getCapability(capabilityId);
   if (!ENTITLEMENT_STATES.includes(entitlementState)) {
     throw new RangeError(`État de droit inconnu : ${String(entitlementState)}.`);
@@ -189,7 +189,8 @@ export function resolveAccess(capabilityId, { entitlementState = 'free', local =
   });
 
   if (entry.tier === 'essential') return result('granted', null);
-  if (entry.rollout === 'not-announced') return result('not-announced', 'not-announced');
+  // `rolloutEnabled` : build qui active explicitement une fonction non annoncée ; elle reste soumise au droit.
+  if (entry.rollout === 'not-announced' && !rolloutEnabled) return result('not-announced', 'not-announced');
   if (entitlementState === 'free') return result('locked', 'premium-required');
   if (entitlementState === 'pending') return result('locked', 'purchase-pending');
   if (entitlementState === 'error') return result('locked', 'store-unavailable');
@@ -200,8 +201,18 @@ export function resolveAccess(capabilityId, { entitlementState = 'free', local =
   return result('granted', null);
 }
 
-/**
- * Présentation commerciale : par plan, capacités annoncées par groupe, sans composant technique.
+/** Libellé court d'un accès, pour l'interface : jamais un composant technique. */
+export function describeAccessLabel(access) {
+  if (access.status === 'granted') return 'Disponible';
+  if (access.status === 'suspended') return 'Suspendue : abonnement terminé';
+  if (access.status === 'unavailable') return 'Non disponible sur cet appareil';
+  if (access.status === 'not-announced') return 'Non proposée';
+  if (access.reason === 'purchase-pending') return 'En attente de confirmation de l\'achat';
+  if (access.reason === 'store-unavailable') return 'Abonnement non vérifié';
+  return 'Premium requis';
+}
+
+/** Présentation commerciale : par plan, capacités annoncées par groupe, sans composant technique.
  * Les enrichissements automatiques ne sont jamais la promesse principale : ils sont rendus à
  * part (`complementary`), comme un avantage lorsque l'appareil le permet.
  */

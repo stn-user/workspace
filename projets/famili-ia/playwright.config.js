@@ -3,6 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: "**/*.spec.js",
+  // Les droits Premium se testent dans leur build dédié (playwright.premium.config.js).
+  testIgnore: "**/premium-access.spec.js",
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

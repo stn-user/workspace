@@ -243,6 +243,7 @@
               </div>
             </div>
             <p id="moments-life-search-status" role="status" aria-live="polite" tabindex="-1"></p>
+            <button id="moments-life-open-offers" class="ui-button ui-button--secondary" type="button" hidden>Voir mon offre et les fonctions disponibles</button>
             <section id="moments-life-memory-summary" class="moments-life-memory-summary" aria-label="Données utilisées et limites de couverture" hidden>
               <h4>Données utilisées</h4>
               <ul id="moments-life-memory-used"></ul>
@@ -689,9 +690,18 @@
           </section>
           <section class="settings-group" aria-labelledby="settings-offers-title">
             <h2 class="section" id="settings-offers-title">Offres et abonnement</h2>
-            <details class="prop">
-              <summary>Découvrir les offres <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-              <p class="lead">Les offres et tarifs ne sont pas définis dans cette version. Aucun achat ni abonnement n’est proposé.</p>
+            <details class="prop" id="settings-subscription">
+              <summary>Abonnement et fonctionnalités <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+              <div id="subscription-panel" class="subscription-panel">
+                <p class="lead"><strong id="subscription-state" tabindex="-1" role="status"></strong></p>
+                <p id="subscription-summary" class="lead"></p>
+                <ul id="subscription-details" class="household-note"></ul>
+                <div id="subscription-groups"></div>
+                <h4>Toujours accessible, quel que soit votre abonnement</h4>
+                <ul id="subscription-kept"></ul>
+                <p id="subscription-suspended" class="household-note"></p>
+                <p id="subscription-offers" class="household-note"></p>
+              </div>
             </details>
           </section>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Votre profil et vos préférences restent sur cet appareil.</p>
