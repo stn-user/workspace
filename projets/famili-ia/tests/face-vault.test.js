@@ -256,3 +256,19 @@ test("l'enrôlement et le coffre fictif fonctionnent ensemble, sans trace dans l
     []
   );
 });
+
+test("un rejet d'association est scellé, remplace l'association du visage et part avec le profil", async () => {
+  const { adapter, vault } = setup();
+  const documentId = "b".repeat(64);
+  const base = { documentId, faceNumber: 2, profileId: "u-a", createdAt: "2026-12-12T12:00:00.000Z" };
+  await vault.putAssociation(base);
+  await vault.putAssociation({ ...base, state: "rejected" });
+
+  const read = () => vault.readAssociations({ profileIds: ["u-a"], isAuthorized: () => true });
+  assert.deepEqual((await read()).map(record => record.state), ["rejected"]);
+  assert.equal(JSON.stringify(adapter.raw()).includes("rejected"), false);
+  await assert.rejects(vault.putAssociation({ ...base, state: "active-ish" }), error => error.code === "invalid-association");
+
+  assert.equal(await vault.removeProfile("u-a"), 0);
+  assert.deepEqual(await read(), []);
+});

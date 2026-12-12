@@ -121,10 +121,10 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
       });
     },
 
-    putAssociation({ documentId, faceNumber, profileId, createdAt }) {
+    putAssociation({ documentId, faceNumber, profileId, createdAt, state }) {
       return serialize(async () => {
         const key = associationKey(documentId, faceNumber);
-        const record = createAssociationRecord({ documentId, faceNumber, profileId, createdAt });
+        const record = createAssociationRecord({ documentId, faceNumber, profileId, createdAt, state });
         await ensureLoaded();
         let sealed;
         try {
@@ -136,7 +136,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         const associations = cloneAssociations();
         associations[key] = { documentId, faceNumber, profileId, sealed };
         await commit({ ...snapshot, associations });
-        return { documentId, faceNumber, profileId };
+        return { documentId, faceNumber, profileId, ...(state === undefined ? {} : { state }) };
       });
     },
 

@@ -647,7 +647,12 @@ envoyée à un fournisseur IA. Aucun contenu n'est traité pour le compte de l'�
 Export et suppression restent accessibles, y compris après expiration d'un
 abonnement. Toute action qui modifie les données exige une validation humaine.
 Les prérequis E.4, E.5 et E.6 restent pilotés indépendamment et ne sont pas rouverts
-par ce backlog.
+par ce backlog. **Décision de pilotage FACE-033 (12 décembre 2026) :** ils ne
+bloquent plus l'intégration logicielle, le raccordement au produit ni les parcours
+finaux de la Phase 7 ; ils restent des gates pour toute activation ou revendication
+(qualification, FAR, données réelles). Indicateurs et garde-fous sont conservés ;
+FACE-007 (distribution des poids), FACE-009/018 (mineurs), FACE-012 (pas de
+persistance Web) et FACE-026 restent applicables.
 
 #### Arbitrages ouverts — recommandation pour poursuivre sans bloquer les autres lots
 
@@ -953,9 +958,52 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Critère d'acceptation :** progression dérivée du worker, annulation empêche
   toute nouvelle photo, erreurs visibles, révocation invalide le profil puis
   purge ses dérivés ; aucune annotation manuelle n'est effacée par la purge.
+- **Statut (12 décembre 2026) : livré partiellement, non validé.** Première
+  livraison limitée au profil `face-test` ; réalignée ensuite sur FACE-033 (voir
+  « Relecture » ci-dessous).
+  Le contrôleur émet maintenant les étapes réellement atteintes ; la session
+  expose états, étapes, compteurs et photos ignorées avec code (sans nom, contenu
+  ni score), `cancelSuggestions()`, `withdrawProfile()` et `onMemberDeleted()`
+  branchés sur `createFaceRevocation`/`createFacePurge` et le registre de tâches
+  (invalidation, annulation avec attente, purge coffre et suggestions de session).
+  La vue affiche le suivi, l'annulation et le retrait ; la suppression d'un membre
+  de Famille déclenche la purge. L'accord par tâche reste distinct de
+  l'autorisation individuelle. Preuve : 5 nouveaux tests dans
+  `tests/face-experimental-integration.test.js` (progression, erreurs, annulation,
+  retrait y compris pendant une tâche, suppression de membre) ; 61 tests Node
+  ciblés, build `face-test`, specs `face-indexing-app` et `face-revocation`.
+  Écarts : `family-memory-indexing.js`, `index.html`, `styles.css`,
+  `face-consent.js` et `face-purge.js` inchangés ; `tests/face-revocation.test.js`
+  non modifié. Restent à faire avant validation : test navigateur de la vue
+  (suivi, annulation, retrait) ; test que la purge ne touche pas les annotations
+  manuelles dans ce parcours (la session n'y a aucun accès, vérifié seulement par
+  conception) ; essai sur appareil ; décision sur l'activation hors `face-test`.
+- **Relecture B-05 à la lumière de FACE-033 (12 décembre 2026).**
+  *Réellement terminé :* progression issue du contrôleur, erreurs par photo sans
+  contenu, annulation, retrait/suppression → invalidation, attente des tâches et
+  purge ; accord par tâche distinct de l'autorisation individuelle (tests Node).
+  *Limité uniquement par les anciennes contraintes (levé) :* parcours réservé au
+  build `face-test` et à ses fixtures ; autorisation de profil perdue à chaque
+  session ; profils figés au montage ; libellés « build de test / E.4 ouverte ».
+  *Ajusté :* indicateur de build `VITE_FACE_MEMORY=1` (défaut désactivé, `face-test`
+  inchangé) qui raccorde le parcours à l'application standard — le build sans
+  indicateur ne contient ni l'interface ni aucun `.onnx`, vérifié ; autorisation
+  persistée comme métadonnées seules via `setFaceAuthorization` (octroi, retrait,
+  purge) ; `syncMembers` réaligne les profils sur Famille ; URL des modèles
+  configurable (`VITE_FACE_MODEL_BASE_URL`, défaut `/models/face`) avec erreur
+  explicite si les poids ne sont pas installés ; libellés sans mention du build de
+  test, sans revendication de qualification.
+  *Garde-fous conservés (non liés à E.4/E.5/E.6) :* FACE-007 (aucun poids dans le
+  build standard, distribution à décider), FACE-009/018 (mineurs, confirmation du
+  titulaire à chaque session), FACE-012 (coffre Android seulement, pas de
+  persistance Web), accord par tâche, données synthétiques tant qu'aucune
+  autorisation de données réelles n'existe.
+  *Reste avant validation :* test navigateur de la vue ; essai sur appareil ;
+  décision de distribution des poids ; arbitrage Web (coffre désactivé : le
+  parcours y échoue explicitement à l'enrôlement).
 
 ### B-06 — Relier les rapprochements aux personnes avec confirmation
-- [ ] À faire
+- [ ] Partiellement livré — non validé
 
 - **Objectif :** transformer les candidats en associations locales consultables,
   sans confondre suggestion et donnée confirmée.
@@ -968,19 +1016,42 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Fichiers impactés :** `face-match-review.js`, `face-match-review-view.js`,
   `face-vault.js`, `face-vault-android.js`, `family-memory-indexing.js`,
   `tests/face-match-review.test.js`, `tests/face-revocation.test.js`.
-- **Dépendances :** B-05 et arbitrage sur FACE-015 ; code d'interface découplé
-  derrière le flag en attendant.
+- **Dépendances :** B-05 ; l'arbitrage FACE-015 n'est plus bloquant (FACE-033) :
+  l'écriture automatique reste désactivée par son garde-fou.
 - **Effort estimé :** M (4–6 j.p.).
 - **Critère d'acceptation :** candidat non confirmé absent des résultats ; après
   confirmation, association `face-match` visible avec provenance ; correction ou
   retrait est persistant et ne modifie pas les annotations manuelles. Aucun
   gabarit, score ou photo n'est exporté ou envoyé.
+- **Statut (12 décembre 2026) : livré partiellement, non validé.** Les
+  associations confirmées restent dans le coffre, séparées des annotations
+  manuelles (FACE-025/027). Ajouts : `face-vault-schema.js` accepte un état
+  optionnel `rejected` (les enregistrements actifs gardent exactement leur format) ;
+  la session expose `listAssociations`, `removeAssociation` et
+  `correctAssociation` (rejet seul, ou remplacement par une personne autorisée) ;
+  un rejet persisté n'est plus reproposé à la réindexation du même visage ; la vue
+  affiche photo, visage, personne et origine, avec Corriger, Rejeter et Supprimer,
+  sans score ni gabarit ; le rejet part avec la purge du profil. Preuve : 1 test de
+  session et 1 test de coffre nouveaux ; 79 tests Node ciblés ; builds standard
+  (interface absente), indicateur et `face-test`. Écarts : `face-match-review.js`
+  et `face-match-review-view.js` (prototype à stockage volatil) ne sont pas
+  branchés — la session s'appuie sur le coffre ; `family-memory-indexing.js` et
+  `tests/face-revocation.test.js` inchangés. Décision FACE-015 : l'écriture
+  automatique reste derrière `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`
+  (garde-fou conservé, FACE-033) ; le mode manuel est le comportement livré, et
+  le rejet persistant est prêt pour le mode automatique. Restent : test navigateur
+  de la vue (le coffre Android est requis), « candidat non confirmé absent des
+  résultats » à vérifier dans le service de recherche (B-07), essai sur appareil.
 
 ### B-07 — Construire le service de recherche de mémoire
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (périmètre : service ; raccordement des appelants en B-08/B-09)
 
 - **Objectif :** exposer une recherche unifiée et réutilisable par Recherche et
-  l'Assistant.
+  l'Assistant. Capacité visée : retrouver des souvenirs familiaux à partir d'une
+  personne, d'un groupe, d'une période ou d'un critère. Les associations faciales
+  ne sont qu'un enrichissement facultatif ; le service ne dépend ni d'un modèle IA,
+  ni de E.4/E.5/E.6, ni des associations automatiques. Architecture :
+  `docs/architecture/memoire-familiale.md`.
 - **Description :** créer `family-memory-service.js` avec adaptateurs en lecture
   pour annotations, profils, groupes et associations face-match autorisées.
   Distinguer provenance manuelle, métadonnée et face-match ; ne pas recopier les
@@ -993,6 +1064,24 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Critère d'acceptation :** mêmes filtres et résultats quel que soit l'appelant ;
   provenance exacte conservée ; profil révoqué/supprimé absent ; aucun résultat
   biométrique sans activation autorisée.
+- **Statut (12 décembre 2026) : livré.** `family-memory-service.js` : ports en
+  lecture seule (photos, profils, groupes ; associations faciales, catalogues
+  d'événements et de lieux facultatifs) ; requête structurée (personnes avec
+  « toutes » ou « l'une d'elles », groupe, événement, lieu saisi, période de prise de
+  vue ou d'import, limite) ; `searchText` s'appuie sur l'interpréteur existant. Chaque
+  résultat porte critères, provenance (`manual`, `metadata`, `face-match`) et
+  confiance ; couverture et limites sont annoncées ; requêtes sans critère ou avec
+  personne/groupe inconnu refusées. Associations faciales : seulement si le port
+  existe et répond, profil existant à autorisation active ; sinon recherche exacte
+  sur les annotations manuelles. Preuve : `tests/family-memory-service.test.js`
+  (9 tests dont parité avec `searchMomentsLife` sur le corpus d'évaluation) et
+  34 tests Node de recherche de moments, de requête et d'index unifié inchangés.
+  `moments-life-search.js` exporte désormais ses utilitaires de date et de photo.
+  Écarts : `photo-annotations.js`, `face-match-review.js` et `state.js` inchangés
+  (les ports lisent les accesseurs existants). Limites : aucun appelant n'est encore
+  raccordé (Recherche : B-08/B-09 ; Assistant : adaptateur `memory.answer` futur) ;
+  l'interpréteur reste mono-personne tant que B-08 n'est pas fait ; photos hors
+  session absentes du port facial si leur empreinte n'est pas connue.
 
 ### B-08 — Ajouter les recherches multi-personnes, groupes, événements et périodes
 - [ ] À faire

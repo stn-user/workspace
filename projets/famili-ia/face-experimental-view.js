@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { FACE_EXPERIMENTAL_CONFIG, FACE_EXPERIMENTAL_ENABLED } from "./face-experimental-config.js";
 import { createFaceExperimentalSession } from "./face-experimental-integration.js";
+import { createFaceTaskPanel } from "./face-task-panel.js";
 import { createAndroidFaceVault } from "./face-vault-android.js";
 import {
   NON_INDEXABLE_REASONS,
@@ -80,18 +81,57 @@ function appendLabeledControl(parent, title, control) {
   parent.append(label);
 }
 
-export async function mountFaceExperimental({ root, members = [], getInventoryDocuments = () => [], assetProviders } = {}) {
+const STEP_LABELS = {
+  preparing: "Préparation du moteur local",
+  "loading-references": "Chargement des références autorisées",
+  analyzing: "Analyse photo par photo"
+};
+
+const PHOTO_ERROR_LABELS = {
+  "size-mismatch": "taille réelle différente de la taille annoncée",
+  "task-size-limit": "plafond de 500 Mo de la tâche atteint",
+  "read-failed": "lecture impossible",
+  unavailable: "copie indisponible dans cette session"
+};
+
+const photoErrorLabel = reason => PHOTO_ERROR_LABELS[reason] ?? `photo illisible ou hors limites (${String(reason)})`;
+
+export async function mountFaceExperimental({
+  root, members = [], getMembers = null, persistAuthorization = null,
+  getInventoryDocuments = () => [], assetProviders, subscribeMemberDeleted
+} = {}) {
   if (!FACE_EXPERIMENTAL_ENABLED || !root) return null;
   if (typeof assetProviders?.describe !== "function") {
     throw new TypeError("Le fournisseur d'octets des photos locales est requis.");
   }
 
   const vault = createAndroidFaceVault({ platform: Capacitor.getPlatform() });
+  const photoNames = new Map();
+  const reachedSteps = new Set();
+  let taskPanel = null;
+  let taskStepList = null;
+  let taskErrorList = null;
+  const onTaskEvent = event => {
+    if (!taskPanel) return;
+    if (event.type === "state") taskPanel.onState(event);
+    else if (event.type === "progress") taskPanel.onProgress(event);
+    else if (event.type === "step") {
+      reachedSteps.add(event.step);
+      taskStepList.replaceChildren(...Object.entries(STEP_LABELS)
+        .filter(([step]) => reachedSteps.has(step))
+        .map(([, label]) => makeElement("li", "", label)));
+    } else if (event.type === "photo" && event.status === "skipped") {
+      taskErrorList.append(makeElement("li", "",
+        `${photoNames.get(event.photoId) ?? "Photo"} — ignorée : ${photoErrorLabel(event.reason)}`));
+    }
+  };
   const session = createFaceExperimentalSession({
     members,
     vault,
     ask: createTaskConsentPrompt(),
-    config: FACE_EXPERIMENTAL_CONFIG
+    config: FACE_EXPERIMENTAL_CONFIG,
+    onTaskEvent,
+    persistAuthorization
   });
   root.hidden = false;
   root.replaceChildren();
@@ -99,10 +139,10 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
   const panel = makeElement("section", "ui-card face-experimental");
   panel.setAttribute("aria-labelledby", "face-experimental-title");
   panel.append(
-    makeElement("p", "eyebrow", "MODE LOCAL EXPÉRIMENTAL"),
+    makeElement("p", "eyebrow", "MÉMOIRE FAMILIALE · VISAGES"),
     makeElement("h2", "", "Suggestions de visages"),
     makeElement("p", "face-experimental__warning",
-      "Build de test dédié Android uniquement. E.4 reste ouverte : aucune qualification biométrique ni FAR revendiqué. Utilisez uniquement des données synthétiques. Les scores bruts ne sont pas calibrés ; toute association exige une confirmation manuelle et reste dans le coffre local.")
+      "Traitement local sur cet appareil. Aucune qualification biométrique ni FAR n'est revendiqué et les scores bruts ne sont pas calibrés. N'utilisez que des données synthétiques tant que l'usage de données réelles n'est pas autorisé. Toute association exige votre confirmation manuelle et reste dans le coffre local.")
   );
   panel.querySelector("h2").id = "face-experimental-title";
 
@@ -174,6 +214,32 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
   analysisSection.append(photoList, skippedList, refreshPhotosButton, analyzeButton);
   panel.append(analysisSection);
 
+  const taskPanelElement = makeElement("section", "face-experimental__task");
+  taskPanelElement.hidden = true;
+  taskPanelElement.setAttribute("aria-label", "Suivi de la tâche d'indexation");
+  const taskStatus = makeElement("p", "face-experimental__task-status");
+  taskStatus.dataset.faceTaskStatus = "";
+  taskStatus.setAttribute("role", "status");
+  taskStatus.setAttribute("aria-live", "polite");
+  const taskSteps = makeElement("ol", "face-experimental__steps");
+  taskSteps.setAttribute("aria-label", "Étapes exécutées");
+  const taskProgress = makeElement("p", "face-experimental__task-progress");
+  taskProgress.dataset.faceTaskProgress = "";
+  const taskErrors = makeElement("ul", "face-experimental__task-errors");
+  taskErrors.setAttribute("aria-label", "Photos ignorées ou en erreur");
+  const cancelTaskButton = makeElement("button", "ui-button ui-button--secondary", "Annuler la tâche");
+  cancelTaskButton.type = "button";
+  cancelTaskButton.dataset.faceTaskCancel = "";
+  taskPanelElement.append(taskStatus, taskSteps, taskProgress, taskErrors, cancelTaskButton);
+  panel.append(taskPanelElement);
+  taskPanel = createFaceTaskPanel(taskPanelElement);
+  taskStepList = taskSteps;
+  taskErrorList = taskErrors;
+
+  const withdrawButton = makeElement("button", "ui-button ui-button--secondary", "Retirer l'autorisation du profil et purger ses dérivés");
+  withdrawButton.type = "button";
+  withdrawButton.dataset.faceWithdraw = "";
+  panel.append(withdrawButton);
   const purgeButton = makeElement("button", "ui-button ui-button--secondary", "Purger gabarits et associations du coffre");
   purgeButton.type = "button";
   purgeButton.dataset.facePurge = "";
@@ -183,11 +249,21 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
   status.setAttribute("aria-live", "polite");
   status.setAttribute("aria-atomic", "true");
   panel.append(status);
+  const associationsHeading = makeElement("h3", "", "Associations confirmées");
+  const associationsStatus = makeElement("p", "face-experimental__status");
+  associationsStatus.setAttribute("role", "status");
+  associationsStatus.setAttribute("aria-live", "polite");
+  const associationList = makeElement("ul", "face-experimental__associations");
+  associationList.dataset.faceAssociations = "";
+  associationList.setAttribute("aria-label", "Associations de visages confirmées");
+  panel.append(associationsHeading, associationsStatus, associationList);
+
   const resultList = makeElement("ul", "face-experimental__results");
   resultList.setAttribute("aria-label", "Suggestions de cette session");
   panel.append(resultList);
   root.append(panel);
   let busy = false;
+  let withdrawing = false;
 
   let controlUpdate = 0;
   async function updateControls() {
@@ -230,6 +306,8 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
   }
 
   function refreshProfiles() {
+    if (getMembers) session.syncMembers(getMembers());
+    void renderAssociations().catch(showError);
     const selected = profileSelect.value;
     const eligible = session.getEligibleProfiles();
     profileSelect.replaceChildren();
@@ -275,6 +353,7 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
               await session.confirmSuggestion(photo.photoId, face.faceNumber, candidate.profileId);
               status.textContent = "Association enregistrée dans le coffre local après votre confirmation. Elle ne contient pas le score.";
               renderSuggestions();
+              void renderAssociations().catch(showError);
             } catch (error) {
               confirmButton.disabled = false;
               status.textContent = error instanceof Error ? error.message : "La confirmation n'a pas abouti.";
@@ -287,6 +366,67 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
       }
       resultList.append(photoItem);
     }
+  }
+
+  // Consultation, retrait et correction des associations confirmées : aucun score ni gabarit affiché.
+  async function renderAssociations() {
+    const names = new Map(session.getEligibleProfiles().map(profile => [profile.id, profile.name]));
+    const authorizedProfiles = session.getAuthorizedProfiles();
+    const photosByHash = new Map(getInventoryDocuments()
+      .filter(document => typeof document.sourceContentHash === "string")
+      .map(document => [document.sourceContentHash.replace(/^sha256:/, ""), document.name || document.originalName || "Photo"]));
+    const associations = await session.listAssociations();
+    associationList.replaceChildren(...associations.map(association => {
+      const person = names.get(association.profileId) ?? "Profil autorisé";
+      const photo = photosByHash.get(association.documentId) ?? "Photo hors de cette session";
+      const item = makeElement("li", "face-experimental__association");
+      item.append(makeElement("p", "",
+        `${photo}, visage ${association.faceNumber} : ${person} — origine : reconnaissance faciale, confirmée par vous.`));
+      const selectId = `face-correct-${association.documentId.slice(0, 8)}-${association.faceNumber}`;
+      const select = document.createElement("select");
+      select.id = selectId;
+      select.className = "ui-input";
+      const placeholder = makeElement("option", "", "Choisir la personne correcte");
+      placeholder.value = "";
+      select.append(placeholder, ...authorizedProfiles.filter(profile => profile.id !== association.profileId).map(profile => {
+        const option = makeElement("option", "", profile.name);
+        option.value = profile.id;
+        return option;
+      }));
+      const selectLabel = makeElement("label", "face-experimental__field");
+      selectLabel.htmlFor = selectId;
+      selectLabel.append(makeElement("span", "", `Personne correcte pour ${photo}, visage ${association.faceNumber}`), select);
+      const act = (button, action, message) => button.addEventListener("click", async () => {
+        try {
+          await action();
+          associationsStatus.textContent = message;
+          await renderAssociations();
+          renderSuggestions();
+        } catch (error) {
+          associationsStatus.textContent = error instanceof Error ? error.message : "L'action n'a pas abouti.";
+        }
+      });
+      const correct = makeElement("button", "ui-button ui-button--secondary", "Corriger");
+      correct.type = "button";
+      correct.setAttribute("aria-label", `Corriger l'association de ${person} sur ${photo}`);
+      act(correct, () => (select.value
+        ? session.correctAssociation({ documentId: association.documentId, faceNumber: association.faceNumber, wrongProfileId: association.profileId, rightProfileId: select.value })
+        : Promise.reject(new Error("Choisissez la personne correcte avant de corriger."))),
+      "Association corrigée ; vos annotations manuelles n'ont pas été modifiées.");
+      const reject = makeElement("button", "ui-button ui-button--secondary", "Rejeter");
+      reject.type = "button";
+      reject.setAttribute("aria-label", `Rejeter l'attribution de ${person} sur ${photo}`);
+      act(reject, () => session.correctAssociation({ documentId: association.documentId, faceNumber: association.faceNumber, wrongProfileId: association.profileId }),
+        "Attribution rejetée ; elle ne sera pas reproposée pour ce visage.");
+      const remove = makeElement("button", "ui-button ui-button--secondary", "Supprimer");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Supprimer l'association de ${person} sur ${photo}`);
+      act(remove, () => session.removeAssociation(association.documentId, association.faceNumber),
+        "Association supprimée ; vos annotations manuelles n'ont pas été modifiées.");
+      item.append(selectLabel, correct, reject, remove);
+      return item;
+    }));
+    if (associations.length === 0) associationList.append(makeElement("li", "", "Aucune association confirmée."));
   }
 
   function showError(error) {
@@ -353,14 +493,48 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
     status.textContent = "Traitement local expérimental en cours ; les suggestions ne sont pas des associations.";
     try {
       const files = createSelectionDescriptors(selectedIds, getInventoryDocuments(), assetProviders);
+      photoNames.clear();
+      for (const photo of listIndexablePhotos(getInventoryDocuments(), assetProviders).indexable) {
+        if (selectedIds.includes(photo.documentId)) photoNames.set(photo.documentId, photo.name);
+      }
+      reachedSteps.clear();
+      taskStepList.replaceChildren();
+      taskErrorList.replaceChildren();
+      taskPanel.attach(() => session.cancelSuggestions());
       const summary = await session.startSuggestions(files, { noMinorsConfirmed });
-      status.textContent = `Traitement terminé pour ${summary.completed} photo${summary.completed === 1 ? "" : "s"} ; les associations attendent votre confirmation.`;
+      const skipped = summary.skipped ?? 0;
+      status.textContent = `Traitement terminé pour ${summary.completed} photo${summary.completed === 1 ? "" : "s"}${skipped ? `, dont ${skipped} ignorée${skipped === 1 ? "" : "s"} (voir le suivi)` : ""} ; les associations attendent votre confirmation.`;
+    } catch (error) {
+      if (error?.code === "cancelled") {
+        status.textContent = "Tâche annulée : aucune photo supplémentaire n'a été analysée.";
+      } else {
+        showError(error);
+      }
+    } finally {
       renderSuggestions();
+      busy = false;
+      updateControlsSafely();
+    }
+  });
+  withdrawButton.addEventListener("click", async () => {
+    const profileId = profileSelect.value;
+    if (!profileId || withdrawing) return;
+    withdrawing = true;
+    withdrawButton.disabled = true;
+    try {
+      const { cancelledTasks, vaultReferences, associations, errors } = await session.withdrawProfile(profileId);
+      individualConsent.checked = false;
+      adultConfirmation.checked = false;
+      status.textContent = errors.length
+        ? "Le profil est invalidé, mais la purge de ses dérivés a échoué en partie ; relancez le retrait pour la reprendre."
+        : `Autorisation retirée : ${cancelledTasks} tâche(s) annulée(s), ${vaultReferences} référence(s) du coffre et ${associations} suggestion(s) de la session purgées. Vos annotations manuelles et vos photos ne sont pas modifiées.`;
+      renderSuggestions();
+      refreshProfiles();
     } catch (error) {
       showError(error);
     } finally {
-      busy = false;
-      updateControlsSafely();
+      withdrawing = false;
+      withdrawButton.disabled = false;
     }
   });
   purgeButton.addEventListener("click", async () => {
@@ -379,8 +553,14 @@ export async function mountFaceExperimental({ root, members = [], getInventoryDo
   });
   refreshProfiles();
   refreshPhotoChoices();
+  const unsubscribeMemberDeleted = subscribeMemberDeleted?.(async profileId => {
+    await session.onMemberDeleted(profileId);
+    renderSuggestions();
+    refreshProfiles();
+  });
 
   const onPageHide = () => {
+    unsubscribeMemberDeleted?.();
     void session.close().catch(error => {
       status.textContent = error instanceof Error ? error.message : "La fermeture du traitement facial a échoué.";
     });

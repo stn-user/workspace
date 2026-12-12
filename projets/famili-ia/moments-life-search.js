@@ -1,7 +1,7 @@
 import { interpretMomentsLifeQuery } from "./moments-life-query.js";
 import { resolvePhotoFact } from "./photo-facts.js";
 
-function normalizeText(value) {
+export function normalizeText(value) {
   return String(value ?? "")
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -23,7 +23,7 @@ function isValidDate(value) {
   return day >= 1 && day <= daysInMonth[month - 1];
 }
 
-function getCaptureDateEvidence(photo) {
+export function getCaptureDateEvidence(photo) {
   if (photo.photoFacts != null) {
     const resolution = resolvePhotoFact(photo.photoFacts, "captureDate");
     return {
@@ -41,13 +41,13 @@ function getCaptureDateEvidence(photo) {
   };
 }
 
-function getCaptureDate(photo) {
+export function getCaptureDate(photo) {
   const value = getCaptureDateEvidence(photo).value?.localDateTime ?? null;
   const date = typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) ? value.slice(0, 10) : null;
   return isValidDate(date) ? date : null;
 }
 
-function getImportedDate(photo) {
+export function getImportedDate(photo) {
   const value = photo.importedAt ?? null;
   if (typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value);
@@ -55,7 +55,7 @@ function getImportedDate(photo) {
   return isValidDate(date) ? date : null;
 }
 
-function matchesDateFilters(photo, filters) {
+export function matchesDateFilters(photo, filters) {
   const captureDate = getCaptureDate(photo);
   const importedDate = getImportedDate(photo);
 
@@ -69,17 +69,17 @@ function matchesDateFilters(photo, filters) {
   return true;
 }
 
-function getPersonIds(photo) {
+export function getPersonIds(photo) {
   const value = photo.photoAnnotations?.personIds ?? photo.personIds;
   return Array.isArray(value) ? value.filter(id => typeof id === "string") : [];
 }
 
-function getEventTags(photo) {
+export function getEventTags(photo) {
   const value = photo.photoAnnotations?.eventTags ?? photo.eventTags;
   return Array.isArray(value) ? value.filter(tag => typeof tag === "string") : [];
 }
 
-function getUserPlace(photo) {
+export function getUserPlace(photo) {
   const annotationPlace = photo.photoAnnotations?.placeLabel;
   if (photo.photoAnnotations?.placeSource === "user"
     && typeof annotationPlace === "string" && annotationPlace.trim()) return annotationPlace;
@@ -117,7 +117,7 @@ function compareNullableDescending(first, second) {
   return first === second ? 0 : first > second ? -1 : 1;
 }
 
-function comparePhotos(first, second) {
+export function comparePhotos(first, second) {
   const captureOrder = compareNullableDescending(getCaptureDate(first), getCaptureDate(second));
   if (captureOrder !== 0) return captureOrder;
   const importOrder = compareNullableDescending(getImportedDate(first), getImportedDate(second));
@@ -179,7 +179,7 @@ function getConfidence(photo, filters) {
   };
 }
 
-function getPhotoCatalog(photos) {
+export function getPhotoCatalog(photos) {
   const placesByKey = new Map();
   const eventsByKey = new Map();
   for (const photo of photos) {

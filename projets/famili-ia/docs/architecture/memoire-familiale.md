@@ -1,0 +1,80 @@
+# Mémoire familiale intelligente — service de recherche (B-07)
+
+**Objectif produit :** retrouver des souvenirs familiaux à partir d'une personne, de
+plusieurs personnes, d'un groupe, d'un événement, d'un lieu saisi ou d'une période.
+Le service est le socle commun de la Recherche de souvenirs, de la recherche de
+personnes et des parcours de l'Assistant enrichi.
+
+## Principes
+
+- **Lecture seule, locale, déterministe.** Aucun modèle IA, aucun réseau, aucune écriture.
+- **Indépendant du moteur facial.** Il fonctionne sans modèle, sans qualification
+  E.4/E.5/E.6 et sans association automatique. Les associations faciales sont un
+  enrichissement facultatif d'une personne déjà identifiée par Famille.
+- **Une seule définition des filtres et des résultats** pour tous les appelants.
+- **Provenance conservée** pour chaque critère : `manual` (annotation de l'utilisateur),
+  `metadata` (date EXIF ou fournisseur), `face-match` (association faciale confirmée).
+- **Aucune invention :** sans critère, personne inconnue ou groupe inconnu, la requête
+  est refusée (`invalid`) ; l'absence de résultat reste `not-found` avec la couverture.
+
+## Responsabilités
+
+1. Valider une requête structurée (`MemoryQuery`) contre les profils et groupes existants.
+2. Retrouver les photos qui satisfont tous les critères ; trier de façon stable
+   (date de prise de vue décroissante, date d'import, identifiant).
+3. Expliquer chaque résultat : critères satisfaits, provenance, confiance et raisons.
+4. Annoncer la **couverture réellement indexée** et ses limites pour les critères utilisés.
+5. Interpréter une question en langage naturel via l'interpréteur déterministe existant
+   (`searchText`), puis exécuter la même requête structurée.
+
+Hors périmètre : écrire des annotations ou associations, lancer l'indexation faciale,
+classer par similarité visuelle, générer du texte (Assistant), interface.
+
+## Entrées
+
+`createFamilyMemoryService({ getPhotos, getMembers, getGroups, getFaceAssociations?,
+getEventCatalog?, getPlaceCatalog? })` — ports en lecture seule.
+
+| Port | Source | Obligatoire |
+|---|---|---|
+| `getPhotos()` | documents photo de l'inventaire : `photoAnnotations`, faits datés, `importedAt`, `sourceContentHash` | oui |
+| `getMembers()` | profils Famille (identité stable : l'ID du profil) | oui |
+| `getGroups()` | groupes nommés `{ id, label, memberIds }` (B-01/B-03) | non |
+| `getFaceAssociations()` | `[{ documentId (SHA-256), faceNumber, profileId }]` | non |
+| `getEventCatalog()` / `getPlaceCatalog()` | synonymes d'événements et lieux | non |
+
+`MemoryQuery` : `personIds[]`, `personMatch` (`all` par défaut = « ensemble », ou `any`),
+`groupId`, `eventTag`, `placeLabel`, `period { basis: capture|import, year, date, from,
+toExclusive }`, `personBirth { year, date }`, `limit`.
+
+## Sorties
+
+`{ status: results | not-found | invalid | clarification, reason, resolved { persons,
+personMatch, group }, results[], totalMatches, coverage, limits[] }` avec, pour chaque
+résultat, `{ photoId, photo, rank, matches[{ criterion, provenance[], … }], confidence
+{ level, label, reasons[] } }`. Aucun score, vecteur, gabarit ni empreinte dans
+`matches`, `coverage` ou `resolved`.
+
+## Règles sur les associations faciales
+
+- Prises en compte seulement si le port existe **et** que la lecture réussit ; sinon la
+  recherche reste exacte sur les annotations manuelles et la couverture indique
+  `unavailable` ou `error`.
+- Retenues seulement si le profil existe dans Famille et que son autorisation est active
+  (profil révoqué ou supprimé : absent) et si la photo est connue par son empreinte.
+- Une personne trouvée uniquement par association faciale abaisse la confiance à
+  « Modéré » ; une annotation manuelle de même personne garde les deux provenances.
+
+## Intégration future de l'Assistant enrichi
+
+`createAssistantService` accepte déjà `memory.answer({ question, signal })`. Un adaptateur
+appellera `searchText(question)` puis citera `matches` et `coverage` comme preuves
+(provenance et limites comprises) ; une `clarification` ou `not-found` devient une
+abstention. L'Assistant ne reçoit jamais de score ni de donnée biométrique et n'écrit
+rien. La Recherche appellera `search`/`searchText` avec les mêmes ports.
+
+## Évolutions prévues (hors B-07)
+
+- B-08 : interpréteur multi-personnes, groupe nommé, événements et intervalles, avec
+  demandes de précision (le service accepte déjà ces critères structurés).
+- B-09 : timeline, accès aux annotations et aux copies locales depuis un résultat.

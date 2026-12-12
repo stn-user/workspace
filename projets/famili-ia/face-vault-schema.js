@@ -69,11 +69,17 @@ export function associationKey(documentId, faceNumber) {
   return `${documentId}/${faceNumber}`;
 }
 
-export function createAssociationRecord({ documentId, faceNumber, profileId, createdAt }) {
+export const FACE_VAULT_ASSOCIATION_STATES = ["rejected"];
+
+// `state` n'est écrit que pour un rejet : un enregistrement actif garde exactement son format antérieur.
+export function createAssociationRecord({ documentId, faceNumber, profileId, createdAt, state }) {
   associationKey(documentId, faceNumber);
   assertVaultId(profileId, "Identifiant de profil");
   if (typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
     throw new FaceVaultError("invalid-association", "L'horodatage de l'association est invalide.");
+  }
+  if (state !== undefined && !FACE_VAULT_ASSOCIATION_STATES.includes(state)) {
+    throw new FaceVaultError("invalid-association", "L'état de l'association est invalide.");
   }
   return {
     schemaVersion: 1,
@@ -81,13 +87,15 @@ export function createAssociationRecord({ documentId, faceNumber, profileId, cre
     faceNumber,
     profileId,
     origin: FACE_VAULT_ASSOCIATION_ORIGIN,
-    createdAt
+    createdAt,
+    ...(state === undefined ? {} : { state })
   };
 }
 
 export function validateAssociationRecord(record, documentId, faceNumber, profileId) {
   const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
-  if (keys !== "createdAt,documentId,faceNumber,origin,profileId,schemaVersion"
+  if (!["createdAt,documentId,faceNumber,origin,profileId,schemaVersion",
+    "createdAt,documentId,faceNumber,origin,profileId,schemaVersion,state"].includes(keys)
     || record.schemaVersion !== 1
     || record.documentId !== documentId
     || record.faceNumber !== faceNumber

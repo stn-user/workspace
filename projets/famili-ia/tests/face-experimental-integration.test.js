@@ -18,7 +18,7 @@ function fixtureFile(marker) {
   return new Blob([Uint8Array.of(marker)], { type: "image/jpeg" });
 }
 
-function setup({ beforeExtract = async () => {}, vault: suppliedVault } = {}) {
+function setup({ beforeExtract = async () => {}, beforeAnalyze = async () => {}, onTaskEvent, vault: suppliedVault } = {}) {
   const members = [
     { id: "adult-a", name: "Synthetic adult", ageStatus: "adult" },
     { id: "adult-b", name: "Synthetic adult B", adultStatus: "adult" },
@@ -37,6 +37,7 @@ function setup({ beforeExtract = async () => {}, vault: suppliedVault } = {}) {
     vault,
     config,
     now,
+    onTaskEvent,
     createTaskId: (() => { let task = 0; return () => `synthetic-task-${++task}`; })(),
     createReferenceId: () => "synthetic-reference",
     ask: async ({ scopeLabel }) => {
@@ -63,6 +64,7 @@ function setup({ beforeExtract = async () => {}, vault: suppliedVault } = {}) {
           return template;
         },
         async analyzeItem(item) {
+          await beforeAnalyze(item);
           matchingVectors.push(...item.profiles.flatMap(profile => profile.embeddings));
           return {
             faces: [{
@@ -118,6 +120,9 @@ function createMockVault(state = { templates: [], associations: [] }) {
         item.profileId !== profileId || item.referenceId !== referenceId);
       return state.templates.length !== before;
     },
+    async listProfileIds() {
+      return [...new Set(state.templates.map(item => item.profileId))];
+    },
     async removeProfile(profileId) {
       const before = state.templates.length;
       state.templates = state.templates.filter(item => item.profileId !== profileId);
@@ -132,6 +137,12 @@ function createMockVault(state = { templates: [], associations: [] }) {
     async readAssociations({ profileIds, isAuthorized }) {
       return state.associations.filter(item =>
         profileIds.includes(item.profileId) && isAuthorized(item.profileId)).map(item => ({ ...item }));
+    },
+    async removeAssociation(documentId, faceNumber) {
+      const before = state.associations.length;
+      state.associations = state.associations.filter(item =>
+        item.documentId !== documentId || item.faceNumber !== faceNumber);
+      return state.associations.length !== before;
     },
     async clear() {
       const removedTemplates = state.templates.length;
@@ -320,4 +331,206 @@ test("une purge interrompt un enrôlement avant l'écriture du gabarit", async (
   });
   assert.deepEqual(session.getAuthorizedProfiles(), []);
   assert.deepEqual(await session.getReferenceProfiles(), []);
+});
+
+async function enrolled(options, profileIds = ["adult-a"]) {
+  const context = setup(options);
+  for (const profileId of profileIds) {
+    await context.session.authorizeProfile(profileId, { individuallyAuthorized: true });
+    await context.session.enrollReference({ profileId, file: fixtureFile(1), noMinorsConfirmed: true });
+  }
+  return context;
+}
+
+const photoDescriptor = (id, read = async () => fixtureFile(1)) => ({ id, size: 1, type: "image/jpeg", read });
+
+test("la tâche expose états, étapes, compteurs et photos ignorées sans contenu ni score", async () => {
+  const events = [];
+  const { session } = await enrolled({ onTaskEvent: event => events.push(event) });
+  const summary = await session.startSuggestions([
+    photoDescriptor("doc-ok"),
+    photoDescriptor("doc-broken", async () => { throw new Error("secret detail"); })
+  ], { noMinorsConfirmed: true });
+
+  assert.equal(summary.skipped, 1);
+  assert.deepEqual(events.filter(event => event.type === "state").map(event => event.state),
+    ["selecting", "awaiting-consent", "running", "completed"]);
+  assert.deepEqual(events.filter(event => event.type === "step").map(event => event.step),
+    ["preparing", "loading-references", "analyzing"]);
+  assert.deepEqual(events.filter(event => event.type === "progress").at(-1), { type: "progress", total: 2, completed: 2 });
+  assert.deepEqual(events.filter(event => event.type === "photo"), [
+    { type: "photo", photoId: "doc-ok", status: "analyzed", faceCount: 1 },
+    { type: "photo", photoId: "doc-broken", status: "skipped", reason: "read-failed" }
+  ]);
+  assert.equal(/secret detail|score/.test(JSON.stringify(events)), false);
+  assert.deepEqual(session.getSuggestions().map(photo => photo.photoId), ["doc-ok"]);
+});
+
+test("annuler pendant l'analyse empêche toute nouvelle lecture", async () => {
+  const events = [];
+  let releaseAnalysis;
+  let markAnalyzing;
+  const analyzing = new Promise(resolve => { markAnalyzing = resolve; });
+  const gate = new Promise(resolve => { releaseAnalysis = resolve; });
+  const reads = [];
+  const { session } = await enrolled({
+    onTaskEvent: event => events.push(event),
+    beforeAnalyze: async () => { markAnalyzing(); await gate; }
+  });
+  const task = session.startSuggestions([
+    photoDescriptor("first", async () => { reads.push("first"); return fixtureFile(1); }),
+    photoDescriptor("second", async () => { reads.push("second"); return fixtureFile(1); })
+  ], { noMinorsConfirmed: true });
+  await analyzing;
+  assert.equal(session.cancelSuggestions(), true);
+  releaseAnalysis();
+
+  await assert.rejects(task, error => error.code === "cancelled");
+  assert.deepEqual(reads, ["first"]);
+  assert.equal(events.filter(event => event.type === "state").at(-1).state, "cancelled");
+  assert.equal(session.cancelSuggestions(), false);
+});
+
+test("le retrait invalide le profil puis purge ses références, associations et suggestions", async () => {
+  const { session, vault } = await enrolled({}, ["adult-a", "adult-b"]);
+  await session.startSuggestions([photoDescriptor("doc-1")], { noMinorsConfirmed: true });
+  await session.confirmSuggestion("doc-1", 1, "adult-b");
+  assert.equal(vault.state.associations.length, 1);
+
+  const outcome = await session.withdrawProfile("adult-b");
+  assert.deepEqual([outcome.vaultReferences, outcome.errors], [1, []]);
+  assert.deepEqual(session.getAuthorizedProfiles().map(profile => profile.id), ["adult-a"]);
+  assert.deepEqual(vault.state.templates.map(item => item.profileId), ["adult-a"]);
+  assert.deepEqual(vault.state.associations, []);
+  const [face] = session.getSuggestions()[0].faces;
+  assert.equal(face.confirmedProfileId, null);
+  assert.equal(face.candidates.some(candidate => candidate.profileId === "adult-b"), false);
+  await assert.rejects(session.withdrawProfile("missing"), error => error.code === "unknown-profile");
+});
+
+test("un retrait pendant une tâche l'annule et attend sa fin avant la purge", async () => {
+  let releaseAnalysis;
+  let markAnalyzing;
+  const analyzing = new Promise(resolve => { markAnalyzing = resolve; });
+  const gate = new Promise(resolve => { releaseAnalysis = resolve; });
+  const reads = [];
+  const { session, vault } = await enrolled({
+    beforeAnalyze: async () => { markAnalyzing(); await gate; }
+  }, ["adult-a", "adult-b"]);
+  const task = session.startSuggestions([
+    photoDescriptor("first", async () => { reads.push("first"); return fixtureFile(1); }),
+    photoDescriptor("second", async () => { reads.push("second"); return fixtureFile(1); })
+  ], { noMinorsConfirmed: true });
+  await analyzing;
+  const withdrawal = session.withdrawProfile("adult-a");
+  releaseAnalysis();
+
+  const [outcome] = await Promise.all([withdrawal, assert.rejects(task, error => error.code === "cancelled")]);
+  assert.equal(outcome.cancelledTasks, 1);
+  assert.deepEqual(reads, ["first"]);
+  assert.deepEqual(vault.state.templates.map(item => item.profileId), ["adult-b"]);
+});
+
+test("la suppression d'un membre retire son profil de session et purge ses dérivés", async () => {
+  const { session, vault } = await enrolled({}, ["adult-a", "adult-b"]);
+  await session.startSuggestions([photoDescriptor("doc-1")], { noMinorsConfirmed: true });
+  await session.confirmSuggestion("doc-1", 1, "adult-a");
+
+  await session.onMemberDeleted("adult-a");
+  assert.deepEqual(vault.state.templates.map(item => item.profileId), ["adult-b"]);
+  assert.deepEqual(vault.state.associations, []);
+  assert.equal(session.getEligibleProfiles().some(profile => profile.id === "adult-a"), false);
+});
+
+test("les autorisations sont persistées comme métadonnées seulement, à l'octroi, au retrait et à la purge", async () => {
+  const persisted = [];
+  const members = [{ id: "adult-a", name: "Synthetic adult", ageStatus: "adult" }];
+  const context = setup();
+  const session = createFaceExperimentalSession({
+    members,
+    vault: context.vault,
+    config,
+    now,
+    persistAuthorization: async (id, authorization) => { persisted.push([id, authorization.status, Object.keys(authorization).sort()]); },
+    ask: async () => "granted",
+    loadModels: async () => ({ yunetModel: new ArrayBuffer(1), sfaceModel: new ArrayBuffer(1) }),
+    createAnalyzer: async () => ({
+      ready: Promise.resolve(),
+      extractReferenceTemplate: async item => extractReferenceTemplate({
+        engine: {
+          id: "yunet-sface-onnxruntime-web",
+          version: "yunet-2023mar+sface-2021dec-ort-web-1.31.1",
+          detectFaces: async image => image.faces,
+          createEmbedding: async () => new Float32Array(128).fill(0.25)
+        },
+        image: item.image
+      }),
+      close: async () => {}
+    }),
+    decodeImage: async () => ({ width: 1, height: 1, data: new Uint8Array(4), faces: [{ synthetic: true }] })
+  });
+  const keys = ["noticeVersion", "status", "timestamp"];
+  await session.authorizeProfile("adult-a", { individuallyAuthorized: true });
+  await session.withdrawProfile("adult-a");
+  await session.authorizeProfile("adult-a", { individuallyAuthorized: true });
+  await session.purge();
+  assert.deepEqual(persisted, [
+    ["adult-a", "active", keys],
+    ["adult-a", "withdrawn", keys],
+    ["adult-a", "active", keys],
+    ["adult-a", "withdrawn", keys]
+  ]);
+  assert.deepEqual(session.getAuthorizedProfiles(), []);
+});
+
+test("syncMembers réaligne les profils de session sur Famille sans les purger", async () => {
+  const { session } = setup();
+  session.syncMembers([
+    { id: "adult-a", name: "Renamed", ageStatus: "adult" },
+    { id: "adult-new", name: "New", ageStatus: "adult" }
+  ]);
+  assert.deepEqual(session.getEligibleProfiles(), [
+    { id: "adult-a", name: "Renamed" },
+    { id: "adult-new", name: "New" }
+  ]);
+});
+
+test("une association confirmée est consultable, retirable et corrigeable ; un rejet n'est pas reproposé", async () => {
+  const { session, vault } = await enrolled({}, ["adult-a", "adult-b"]);
+  const run = () => session.startSuggestions([photoDescriptor("doc-1")], { noMinorsConfirmed: true });
+  await run();
+  await session.confirmSuggestion("doc-1", 1, "adult-a");
+
+  const [association] = await session.listAssociations();
+  assert.deepEqual(Object.keys(association).sort(), ["createdAt", "documentId", "faceNumber", "profileId"]);
+  assert.equal(association.profileId, "adult-a");
+  assert.equal(/^[0-9a-f]{64}$/.test(association.documentId), true);
+
+  assert.deepEqual(await session.correctAssociation({
+    documentId: association.documentId, faceNumber: 1, wrongProfileId: "adult-a"
+  }), { state: "rejected" });
+  assert.deepEqual(await session.listAssociations(), []);
+  assert.equal(session.getSuggestions()[0].faces[0].confirmedProfileId, null);
+  await assert.rejects(session.correctAssociation({
+    documentId: association.documentId, faceNumber: 1, wrongProfileId: "adult-a"
+  }), error => error.code === "association-unavailable");
+
+  await run();
+  const candidates = session.getSuggestions().at(-1).faces[0].candidates.map(candidate => candidate.profileId);
+  assert.equal(candidates.includes("adult-a"), false);
+  assert.equal(candidates.includes("adult-b"), true);
+  assert.equal(vault.state.associations.some(item => item.state === "rejected" && item.profileId === "adult-a"), true);
+
+  await session.confirmSuggestion("doc-1", 1, "adult-b");
+  const [second] = await session.listAssociations();
+  assert.deepEqual(await session.correctAssociation({
+    documentId: second.documentId, faceNumber: 1, wrongProfileId: "adult-b", rightProfileId: "adult-a"
+  }), { state: "corrected", profileId: "adult-a" });
+  assert.deepEqual((await session.listAssociations()).map(item => item.profileId), ["adult-a"]);
+  await assert.rejects(session.correctAssociation({
+    documentId: second.documentId, faceNumber: 1, wrongProfileId: "adult-a", rightProfileId: "unknown-age"
+  }), error => error.code === "profile-not-authorized");
+
+  assert.equal(await session.removeAssociation(second.documentId, 1), true);
+  assert.deepEqual(await session.listAssociations(), []);
 });

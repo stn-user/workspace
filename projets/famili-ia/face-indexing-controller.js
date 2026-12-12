@@ -22,6 +22,7 @@ export class FaceIndexingError extends Error {
  * - prepare({ signal }) : préparation asynchrone de l'analyseur, après l'accord et avant toute lecture ;
  * - loadProfiles() : profils autorisés pour le rapprochement, appelé seulement après l'accord ;
  * - dispose() : libération des ressources externes (ex. fermeture du worker).
+ * - onStep({ step }) : étapes réellement atteintes (preparing, loading-references, analyzing).
  * Ordre : accord -> prepare -> profils -> read/décodage/analyse séquentiels -> libération de la source -> dispose.
  * Un refus ne consomme pas l'itérateur, donc n'appelle ni prepare, ni les profils, ni read.
  */
@@ -36,7 +37,8 @@ export function createFaceIndexingController({
   maxBytes = FACE_TASK_MAX_BYTES,
   onState = () => {},
   onProgress = () => {},
-  onResult = () => {}
+  onResult = () => {},
+  onStep = () => {}
 }) {
   if (typeof analyzer?.analyzeItem !== "function" || typeof decodeImage !== "function") {
     throw new TypeError("Un analyseur et un décodeur d'image sont requis.");
@@ -56,8 +58,11 @@ export function createFaceIndexingController({
   }
 
   async function* items(isCancelled) {
+    onStep({ step: "preparing" });
     await prepare({ signal: cancelController.signal });
+    onStep({ step: "loading-references" });
     const profiles = await loadProfiles();
+    onStep({ step: "analyzing" });
     let bytesRead = 0;
     for (const descriptor of source.entries()) {
       if (isCancelled()) return;

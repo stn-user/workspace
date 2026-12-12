@@ -24,7 +24,7 @@ import {
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
   clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints, mergeFamilyMembers,
-  getMemoryGroups, addMemoryGroup, updateMemoryGroup, deleteMemoryGroup
+  getMemoryGroups, addMemoryGroup, updateMemoryGroup, deleteMemoryGroup, onFamilyMemberDeleted, setFaceAuthorization
 } from "./state.js";
 import { previewMemberMerge } from "./family-member-merge.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
@@ -5965,28 +5965,31 @@ initImportView();
 void refreshLocalQwenAvailability();
 initAssistantView();
 
-if (import.meta.env.MODE === "face-test") {
+if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY === "1") {
   void familyStateReady
     .then(() => import("./face-experimental-view.js"))
     .then(({ mountFaceExperimental }) => mountFaceExperimental({
       root: document.querySelector("#face-experimental-root"),
       members: getFamilyMembers(),
+      getMembers: getFamilyMembers,
+      persistAuthorization: setFaceAuthorization,
       getInventoryDocuments: () => {
         const documents = getDocuments();
         sessionPhotoProvider.retainOnly(documents.map(entry => entry.id));
         return documents;
       },
-      assetProviders: photoAssetProviders
+      assetProviders: photoAssetProviders,
+      subscribeMemberDeleted: onFamilyMemberDeleted
     }))
     .catch(error => {
-      console.error("Impossible d'initialiser le parcours facial du build de test.", error);
+      console.error("Impossible d'initialiser le parcours facial.", error);
       const root = document.querySelector("#face-experimental-root");
       if (!root) return;
       root.hidden = false;
       const status = document.createElement("p");
       status.className = "face-experimental__status";
       status.setAttribute("role", "alert");
-      status.textContent = "Le mode facial expérimental n'a pas pu être initialisé.";
+      status.textContent = "Le parcours facial n'a pas pu être initialisé.";
       root.replaceChildren(status);
     });
 }

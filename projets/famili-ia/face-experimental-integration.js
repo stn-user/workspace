@@ -2,8 +2,11 @@ import { createFaceConsentService } from "./face-consent.js";
 import { createFaceEnrollment } from "./face-enrollment.js";
 import { createBoundedImageDecoder } from "./face-image-decoder.js";
 import { createFaceIndexingController } from "./face-indexing-controller.js";
+import { createFacePurge } from "./face-purge.js";
+import { createFaceRevocation, createFaceTaskRegistry } from "./face-revocation.js";
 import { describeFiles } from "./face-photo-source.js";
 import {
+  createWithdrawnFaceAuthorization,
   isFaceAuthorizationActive
 } from "./face-profile-references.js";
 import {
@@ -13,7 +16,9 @@ import {
 import { loadVerifiedFaceModels } from "./face-model-manifest.js";
 import {
   FACE_EXPERIMENTAL_CONFIG,
-  FACE_EXPERIMENTAL_ENGINE_ID
+  FACE_EXPERIMENTAL_ENABLED,
+  FACE_EXPERIMENTAL_ENGINE_ID,
+  FACE_MODEL_BASE_URL
 } from "./face-experimental-config.js";
 
 export class FaceExperimentalError extends Error {
@@ -56,14 +61,14 @@ function createMemoryStorage() {
 }
 
 function localModelLoader(signal) {
-  if (import.meta.env?.MODE !== "face-test") {
-    throw new FaceExperimentalError("test-build-only", "Le parcours expérimental exige le build de test dédié.");
+  if (!FACE_EXPERIMENTAL_ENABLED) {
+    throw new FaceExperimentalError("feature-disabled", "Le parcours facial est désactivé dans ce build.");
   }
   return loadVerifiedFaceModels({
     fetchModel: async fileName => {
-      const response = await fetch(`/tests/fixtures/face-models/${encodeURIComponent(fileName)}`, { signal });
+      const response = await fetch(`${FACE_MODEL_BASE_URL}/${encodeURIComponent(fileName)}`, { signal });
       if (!response.ok) {
-        throw new FaceExperimentalError("model-unavailable", "Un modèle local est indisponible.");
+        throw new FaceExperimentalError("model-unavailable", "Les modèles locaux ne sont pas installés sur cet appareil.");
       }
       return response.arrayBuffer();
     }
@@ -90,7 +95,9 @@ export function createFaceExperimentalSession({
   createAnalyzer = localAnalyzerFactory,
   decodeImage = createBoundedImageDecoder(),
   createReferenceId = () => globalThis.crypto.randomUUID(),
-  createTaskId = () => globalThis.crypto.randomUUID()
+  createTaskId = () => globalThis.crypto.randomUUID(),
+  onTaskEvent = () => {},
+  persistAuthorization = null
 } = {}) {
   if (config?.enabled !== true || config.thresholdsStatus !== "provisional-not-calibrated") {
     throw new FaceExperimentalError("disabled", "La fonction expérimentale est désactivée ou sa configuration n'est pas provisoire.");
@@ -100,9 +107,9 @@ export function createFaceExperimentalSession({
     throw new TypeError("Les interfaces locales de la session expérimentale sont incomplètes.");
   }
   if (!["putReference", "readCandidateTemplates", "countReferences", "removeReference",
-    "removeProfile", "putAssociation", "readAssociations", "clear"]
+    "removeProfile", "listProfileIds", "putAssociation", "readAssociations", "removeAssociation", "clear"]
     .every(method => typeof vault?.[method] === "function")) {
-    throw new TypeError("Le coffre facial persistant est requis pour le build de test.");
+    throw new TypeError("Le coffre facial persistant est requis pour le parcours facial.");
   }
 
   const profileMap = new Map(members
@@ -120,11 +127,23 @@ export function createFaceExperimentalSession({
   let activeEnrollmentAbort = null;
   let activeTask = null;
 
+  // Événements de tâche : états, étapes, compteurs et codes d'erreur seulement, jamais de contenu.
+  const emit = event => {
+    try {
+      onTaskEvent(event);
+    } catch {
+      // Un affichage défaillant ne doit ni interrompre ni fausser la tâche.
+    }
+  };
+  const tasks = createFaceTaskRegistry();
+
   const profiles = {
     get: id => profileMap.get(id),
     setAuthorization: async (id, authorization) => {
       const member = profileMap.get(id);
       if (!member) throw new FaceExperimentalError("unknown-profile", "Le profil sélectionné n'est plus disponible.");
+      // Métadonnées d'autorisation seulement (FACE-019) : persistées avant la mise à jour de session.
+      if (persistAuthorization) await persistAuthorization(id, authorization);
       profileMap.set(id, { ...member, faceAuthorization: authorization });
     }
   };
@@ -168,9 +187,55 @@ export function createFaceExperimentalSession({
     }
   });
 
+  // Les associations confirmées vivent dans le coffre (`removeProfile` les retire) ; ce port
+  // purge seulement les suggestions de la session, qui sont des données dérivées.
+  const review = {
+    listProfileIds: () => [...new Set(suggestions.flatMap(photo => photo.faces
+      .flatMap(face => face.candidates.map(candidate => candidate.profileId))))],
+    purgeProfile(profileId) {
+      let removed = 0;
+      for (const photo of suggestions) {
+        for (const face of photo.faces) {
+          const kept = face.candidates.filter(candidate => candidate.profileId !== profileId);
+          if (kept.length === face.candidates.length && face.confirmedProfileId !== profileId) continue;
+          face.candidates = kept;
+          if (face.confirmedProfileId === profileId) face.confirmedProfileId = null;
+          if (kept.length === 0) face.status = "unknown";
+          removed += 1;
+        }
+      }
+      return removed;
+    }
+  };
+  const revocation = createFaceRevocation({
+    enrollment,
+    purge: createFacePurge({ vault, review }),
+    tasks,
+    listMembers: () => [...profileMap.values()],
+    isAuthorized: isFaceAuthorizationActive
+  });
+
   function eligibleMembers() {
     const today = new Date(now());
     return [...profileMap.values()].filter(member => !isDeclaredMinor(member, today));
+  }
+
+  // Lit les enregistrements du coffre des profils adultes dont l'autorisation est active.
+  async function readVaultAssociations() {
+    const authorizedIds = eligibleMembers().filter(isFaceAuthorizationActive).map(member => member.id);
+    if (authorizedIds.length === 0) return [];
+    const allowed = new Set(authorizedIds);
+    return vault.readAssociations({ profileIds: authorizedIds, isAuthorized: id => allowed.has(id) });
+  }
+
+  // Répercute une correction ou un retrait sur les suggestions affichées de la session.
+  function syncSuggestionConfirmation(documentId, faceNumber, profileId) {
+    for (const [photoId, hash] of documentIdByPhotoId) {
+      if (hash !== documentId) continue;
+      const face = suggestions.find(photo => photo.photoId === photoId)?.faces
+        .find(item => item.faceNumber === faceNumber);
+      if (face) face.confirmedProfileId = profileId;
+    }
   }
 
   function requireAdultMember(profileId) {
@@ -222,6 +287,7 @@ export function createFaceExperimentalSession({
       }
     })();
     activeTask = runningTask;
+    tasks.track({ cancel: () => abortController.abort() }, runningTask);
     try {
       return await runningTask;
     } finally {
@@ -231,6 +297,13 @@ export function createFaceExperimentalSession({
   }
 
   return {
+    // Réaligne les profils de session sur Famille (ajouts, corrections) ; l'état familial fait foi.
+    syncMembers(list = []) {
+      const incoming = new Map(list.filter(member => member && typeof member.id === "string")
+        .map(member => [member.id, { ...member }]));
+      for (const id of [...profileMap.keys()]) if (!incoming.has(id)) profileMap.delete(id);
+      for (const [id, member] of incoming) profileMap.set(id, member);
+    },
     getEligibleProfiles() {
       return eligibleMembers().map(({ id, name }) => ({ id, name: name || "Profil adulte" }));
     },
@@ -297,6 +370,7 @@ export function createFaceExperimentalSession({
         throw new FaceExperimentalError("reference-required", "Aucune référence adulte autorisée n'est disponible dans le coffre.");
       }
       const authorizedIds = new Set(withReferences.map(member => member.id));
+      let rejectedKeys = new Set();
       const controller = createFaceIndexingController({
         consent,
         ask,
@@ -309,6 +383,13 @@ export function createFaceExperimentalSession({
         decodeImage,
         prepare: prepareAnalyzer,
         async loadProfiles() {
+          // Rejets persistés : une réindexation ne repropose pas une attribution corrigée.
+          const records = await vault.readAssociations({
+            profileIds: [...authorizedIds],
+            isAuthorized: profileId => authorizedIds.has(profileId)
+          });
+          rejectedKeys = new Set(records.filter(record => record.state === "rejected")
+            .map(record => `${record.documentId}/${record.faceNumber}/${record.profileId}`));
           const templates = await vault.readCandidateTemplates({
             profileIds: withReferences.map(member => member.id),
             isAuthorized: profileId => authorizedIds.has(profileId)
@@ -321,17 +402,29 @@ export function createFaceExperimentalSession({
           }
         },
         dispose: disposeAnalyzer,
+        onState: ({ state }) => emit({ type: "state", state }),
+        onStep: ({ step }) => emit({ type: "step", step }),
+        onProgress: ({ total, completed }) => emit({ type: "progress", total, completed }),
         onResult({ itemId, result }) {
+          if (result?.status === "skipped") {
+            emit({ type: "photo", photoId: itemId, status: "skipped", reason: result.reason ?? "unknown" });
+            return;
+          }
           const faces = Array.isArray(result?.faces) ? result.faces : [];
+          emit({ type: "photo", photoId: itemId, status: "analyzed", faceCount: faces.length });
+          const documentHash = documentIdByPhotoId.get(itemId);
+          const isRejected = (index, profileId) => rejectedKeys.has(`${documentHash}/${index + 1}/${profileId}`);
           suggestions.push({
             photoId: itemId,
             faces: faces.map((face, index) => {
               const candidates = Array.isArray(face?.match?.candidates)
                 ? face.match.candidates
-                  .filter(candidate => authorizedIds.has(candidate?.profileId) && Number.isFinite(candidate?.score))
+                  .filter(candidate => authorizedIds.has(candidate?.profileId) && Number.isFinite(candidate?.score)
+                    && !isRejected(index, candidate.profileId))
                   .slice(0, 3)
                   .map(candidate => ({ profileId: candidate.profileId, score: candidate.score }))
                 : face?.match?.status === "candidate" && authorizedIds.has(face.match.profileId)
+                  && !isRejected(index, face.match.profileId)
                   ? [{ profileId: face.match.profileId, score: face.match.score }]
                   : [];
               return {
@@ -373,6 +466,7 @@ export function createFaceExperimentalSession({
         taskId: createTaskId(),
         scopeLabel: `${list.length} photo${list.length === 1 ? "" : "s"} sélectionnée${list.length === 1 ? "" : "s"}`
       });
+      tasks.track(controller, activeTask);
       try {
         const summary = await activeTask;
         if (controller.cleanupError) {
@@ -414,6 +508,60 @@ export function createFaceExperimentalSession({
       face.confirmedProfileId = profileId;
       return { photoId, faceNumber, profileId, confirmed: true };
     },
+    // Annule la tâche d'indexation en cours : aucune nouvelle photo n'est lue (FACE-017).
+    cancelSuggestions() {
+      if (!activeController) return false;
+      activeController.cancel();
+      return true;
+    },
+    // Retrait d'un profil : invalidation, annulation et attente des tâches, puis purge (FACE-028).
+    async withdrawProfile(profileId) {
+      if (!profileMap.has(profileId)) {
+        throw new FaceExperimentalError("unknown-profile", "Le profil sélectionné n'est plus disponible.");
+      }
+      confirmedAdultProfileIds.delete(profileId);
+      return revocation.withdraw(profileId);
+    },
+    // Suppression d'un membre de Famille : le profil de session disparaît, ses dérivés sont purgés.
+    async onMemberDeleted(profileId) {
+      profileMap.delete(profileId);
+      confirmedAdultProfileIds.delete(profileId);
+      return revocation.onMemberDeleted(profileId);
+    },
+    // Associations face-match confirmées, lisibles et modifiables après coup (FACE-015/025/027).
+    // Elles restent dans le coffre, séparées des annotations manuelles ; aucun score ni gabarit.
+    async listAssociations() {
+      const records = await readVaultAssociations();
+      return records.filter(record => record.state !== "rejected")
+        .map(({ documentId, faceNumber, profileId, createdAt }) => ({ documentId, faceNumber, profileId, createdAt }));
+    },
+    async removeAssociation(documentId, faceNumber) {
+      const removed = await vault.removeAssociation(documentId, faceNumber);
+      syncSuggestionConfirmation(documentId, faceNumber, null);
+      return removed;
+    },
+    // Corrige : l'attribution erronée est rejetée (une réindexation ne la propose plus) ; si une
+    // bonne personne autorisée est fournie, elle remplace l'association du même visage.
+    async correctAssociation({ documentId, faceNumber, wrongProfileId, rightProfileId } = {}) {
+      const current = (await readVaultAssociations()).find(record => record.documentId === documentId
+        && record.faceNumber === faceNumber && record.profileId === wrongProfileId && record.state !== "rejected");
+      if (!current) {
+        throw new FaceExperimentalError("association-unavailable", "Cette association n'existe plus.");
+      }
+      if (rightProfileId !== undefined && (rightProfileId === wrongProfileId
+        || !isFaceAuthorizationActive(profileMap.get(rightProfileId)))) {
+        throw new FaceExperimentalError("profile-not-authorized", "La personne choisie n'est pas autorisée.");
+      }
+      const createdAt = new Date(now()).toISOString();
+      if (rightProfileId === undefined) {
+        await vault.putAssociation({ documentId, faceNumber, profileId: wrongProfileId, createdAt, state: "rejected" });
+        syncSuggestionConfirmation(documentId, faceNumber, null);
+        return { state: "rejected" };
+      }
+      await vault.putAssociation({ documentId, faceNumber, profileId: rightProfileId, createdAt });
+      syncSuggestionConfirmation(documentId, faceNumber, rightProfileId);
+      return { state: "corrected", profileId: rightProfileId };
+    },
     async purge() {
       let taskError = null;
       try {
@@ -427,7 +575,14 @@ export function createFaceExperimentalSession({
       documentIdByPhotoId.clear();
       confirmedAdultProfileIds.clear();
       for (const member of profileMap.values()) {
-        if (isFaceAuthorizationActive(member)) member.faceAuthorization = null;
+        if (!isFaceAuthorizationActive(member)) continue;
+        const withdrawn = createWithdrawnFaceAuthorization({ previous: member.faceAuthorization, now });
+        try {
+          if (persistAuthorization) await persistAuthorization(member.id, withdrawn);
+          member.faceAuthorization = withdrawn;
+        } catch (error) {
+          taskError ??= error;
+        }
       }
       if (taskError) throw taskError;
       return { removedTemplates, removedAssociations, removedSuggestions };
