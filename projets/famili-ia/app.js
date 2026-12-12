@@ -57,7 +57,9 @@ import { loadSourceRunStatuses, saveSourceRunStatus } from "./source-status-stor
 import { describeExperimentalResult, summarizePhotoSources } from "./experimental-result.js";
 import { findDocumentDuplicateCandidates } from "./document-deduplication.js";
 import { findIndexDeadlines } from "./index-deadline-search.js";
-import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } from "./unified-index-query.js";
+import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters, hasPhotoIntent } from "./unified-index-query.js";
+import { createFamilyMemoryService } from "./family-memory-service.js";
+import { describeMemoryCoverage, toTimelineItems } from "./family-memory-presentation.js";
 import { OneDriveAuth } from "./onedrive-auth.js";
 import { OneDriveNativeAuth } from "./onedrive-native-auth.js";
 import { DropboxNativeAuth } from "./dropbox-native-auth.js";
@@ -101,6 +103,9 @@ let localImportStopRequested = false;
 let suspendPhotoThumbnailRendering = () => {};
 let resumePhotoThumbnailRendering = () => {};
 let renderUnifiedPhotoResults = () => {};
+renderUnifiedPhotoResults.memory = () => {};
+// Photo dont le bouton « Corriger » reprend le focus après une correction d'annotations (parcours Recherche).
+let pendingMemoryFocusPhotoId = null;
 let visualSearchController = null;
 let replayOnboarding = false;
 let onboarding;
@@ -788,6 +793,56 @@ function getUnifiedIndexSearchRequest(query) {
   return createUnifiedIndexQuery(query, { members: getFamilyMembers(), photos });
 }
 
+// Moteur unique de la mémoire familiale : l'interface lui délègue toute question photo
+// entièrement interprétée et n'applique aucune règle de recherche elle-même.
+let faceAssociationsReader = null;
+let familyMemoryService = null;
+let memorySearchToken = 0;
+
+function getFamilyMemory() {
+  familyMemoryService ??= createFamilyMemoryService({
+    getPhotos: () => mergeInventoryDocuments(uploadedDocuments, getDocuments()).filter(isPhotoDocument),
+    getMembers: getFamilyMembers,
+    getGroups: getMemoryGroups,
+    getFaceAssociations: faceAssociationsReader
+  });
+  return familyMemoryService;
+}
+
+// Retourne le plan d'interprétation à exécuter par le service, ou null pour le parcours multi-sources habituel
+// (filtres choisis, coordonnées, question de source, termes libres non interprétés).
+function getMemoryPlan(query, selectedFilterCount) {
+  if (selectedFilterCount || contractsOnly() || !hasPhotoIntent(query)) return null;
+  const legacy = getUnifiedIndexSearchRequest(query);
+  if (legacy.kind === "photo" && (legacy.filters?.coordinates || legacy.sourceIntent)) return null;
+  if (legacy.kind === "clarification" && legacy.clarificationReason === "invalid-coordinates") return null;
+  const plan = getFamilyMemory().interpret(query);
+  if (plan.status === "clarification") return plan.clarificationReason === "unsupported-query" ? null : plan;
+  return plan.remainingTerms ? null : plan;
+}
+
+// Délègue la recherche au service ; les réponses tardives d'une question remplacée sont ignorées.
+function runMemorySearch(plan) {
+  const token = memorySearchToken;
+  renderVisualSearchSuggestions([]);
+  if (plan.status === "clarification") {
+    renderUnifiedPhotoResults([], { kind: "clarification" });
+    experimentalIndexStatus.textContent = getPhotoQueryClarification(plan.clarificationReason);
+    return;
+  }
+  experimentalIndexStatus.textContent = "Recherche dans la mémoire familiale…";
+  getFamilyMemory().search(plan.query).then(result => {
+    if (token !== memorySearchToken) return;
+    experimentalIndexStatus.textContent = "";
+    renderUnifiedPhotoResults.memory(result, plan);
+  }).catch(error => {
+    if (token !== memorySearchToken) return;
+    console.error("La recherche dans la mémoire familiale a échoué :", error);
+    renderUnifiedPhotoResults([], { kind: "error" });
+    experimentalIndexStatus.textContent = "La recherche dans la mémoire familiale a échoué. Réessayez ou vérifiez vos photos et annotations.";
+  });
+}
+
 function getPhotoQueryClarification(reason) {
   const messages = {
     "person-required": "Précisez le membre de la famille concerné.",
@@ -800,7 +855,14 @@ function getPhotoQueryClarification(reason) {
     "place-ambiguous": "Plusieurs lieux correspondent. Précisez le lieu ou vérifiez les annotations.",
     "invalid-coordinates": "Les coordonnées doivent former une paire latitude/longitude valide.",
     "event-ambiguous": "Plusieurs événements correspondent. Précisez l'événement ou vérifiez les annotations.",
-    "season-ambiguous": "Précisez une seule saison."
+    "season-ambiguous": "Précisez une seule saison.",
+    "person-combination-ambiguous": "Précisez si vous cherchez les photos où ces personnes sont ensemble (« ensemble ») ou celles de l'une ou l'autre (« ou »).",
+    "group-ambiguous": "Plusieurs groupes correspondent. Précisez le nom du groupe.",
+    "invalid-period": "La période indiquée n'est pas valide : la date de début doit précéder la date de fin.",
+    "year-out-of-range": "L'année indiquée dépasse la plage prise en charge.",
+    "single-person-required": "L'âge ou la naissance ne se recherche que pour une seule personne.",
+    "event-not-annotated": "Un anniversaire n'est retrouvé que si vous avez annoté l'événement sur la photo. Annotez-le, ou cherchez par date.",
+    "period-basis-ambiguous": "Précisez si la période concerne la date de prise de vue ou la date d'import."
   };
   return messages[reason] || "Une précision est nécessaire pour interpréter cette recherche photo.";
 }
@@ -1270,6 +1332,7 @@ function clearVisualSearchSuggestions() {
 }
 
 function refreshExperimentalIndex() {
+  memorySearchToken += 1;
   const currentSemanticGeneration = ++semanticSearchGeneration;
   pendingSemanticSearch = null;
   visualSearchController?.clearResults();
@@ -1304,6 +1367,11 @@ function refreshExperimentalIndex() {
     if (!experimentalQuery.trim() && !selectedFilterCount) {
       renderUnifiedPhotoResults([], { kind: "empty" });
       experimentalIndexStatus.textContent = "Saisissez quelques mots ou choisissez un filtre pour retrouver un fichier.";
+      return;
+    }
+    const memoryPlan = getMemoryPlan(experimentalQuery, selectedFilterCount);
+    if (memoryPlan) {
+      runMemorySearch(memoryPlan);
       return;
     }
     const request = getUnifiedIndexSearchRequest(experimentalQuery);
@@ -1744,7 +1812,7 @@ function openDocumentPreview(document) {
 
 let currentPhotoDetail = null;
 
-function openPhotoDetailsDialog(photo) {
+function openPhotoDetailsDialog(photo, memory = null) {
   const dialog = document.querySelector('#photo-detail-dialog');
   const image = document.querySelector('#photo-detail-image');
   const noPreview = document.querySelector('#photo-detail-no-preview');
@@ -1784,6 +1852,11 @@ function openPhotoDetailsDialog(photo) {
       ? `${annotations.placeLabel} (saisi manuellement)`
       : 'Aucun lieu saisi']
   ];
+  if (memory) {
+    details.push(['Pourquoi ce résultat', memory.lines.map(line => line.text).join(' · ')]);
+    details.push(['Confiance', `${memory.confidence.label}${memory.confidence.reasons.length ? ` — ${memory.confidence.reasons.join(' ')}` : ''}`]);
+  }
+  details.push(['Original', "Accès non vérifié : seule la copie locale (vignette) est affichée dans Famili-IA."]);
   for (const [label, value] of details) {
     const term = document.createElement('dt');
     term.textContent = label;
@@ -5981,6 +6054,13 @@ if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY ===
       assetProviders: photoAssetProviders,
       subscribeMemberDeleted: onFamilyMemberDeleted
     }))
+    .then(mounted => {
+      // Enrichissement facultatif de la mémoire familiale : lecture seule des associations confirmées.
+      if (!mounted?.session) return;
+      faceAssociationsReader = () => mounted.session.listAssociations();
+      familyMemoryService = null;
+      refreshExperimentalIndex();
+    })
     .catch(error => {
       console.error("Impossible d'initialiser le parcours facial.", error);
       const root = document.querySelector("#face-experimental-root");
@@ -6486,6 +6566,30 @@ function initUnifiedPhotoResults() {
       addTextElement(row, 'p', 'photo-vision-poc__caption', `Description : ${visionPoc.caption}`);
       addTextElement(row, 'p', 'photo-vision-poc__keywords', `Mots-clés : ${visionPoc.keywords.join(", ") || "aucun libellé produit"}`);
     }
+    if (item.memory) {
+      if (item.memory.faceOnly) {
+        addTextElement(row, 'span', 'memory-result-badge', "Association faciale seule : enrichissement, sans annotation manuelle de cette personne");
+      }
+      const why = addTextElement(row, 'ul', 'memory-result-reasons', '');
+      why.setAttribute('aria-label', 'Pourquoi cette photo correspond');
+      for (const line of item.memory.lines) {
+        const reason = addTextElement(why, 'li', `memory-result-reason memory-result-reason--${line.kind}`, '');
+        addTextElement(reason, 'span', '', line.text);
+        if (line.action) {
+          const follow = addTextElement(reason, 'button', 'ui-button ui-button--text', `Voir : ${line.action.label}`);
+          follow.type = 'button';
+          follow.dataset.memoryAction = line.action.type;
+          follow.setAttribute('aria-label', `Rechercher les photos : ${line.action.label}`);
+          follow.addEventListener('click', () => search(line.action.query));
+          if (['person', 'group'].includes(line.action.type)) {
+            const family = addTextElement(reason, 'button', 'ui-button ui-button--text', 'Famille');
+            family.type = 'button';
+            family.setAttribute('aria-label', `Ouvrir ${line.action.label} dans Famille`);
+            family.addEventListener('click', () => showView('famille'));
+          }
+        }
+      }
+    }
     const provenance = addTextElement(row, 'details', 'search-result-details', '');
     addTextElement(provenance, 'summary', '', 'Provenance et annotations');
     const details = [getTimelineDateLabel(dateInfo)];
@@ -6515,6 +6619,10 @@ function initUnifiedPhotoResults() {
     for (const detailText of details) {
       addTextElement(provenance, 'p', '', detailText);
     }
+    if (item.memory) {
+      addTextElement(provenance, 'p', '', `Confiance : ${item.memory.confidence.label}.`);
+      for (const reason of item.memory.confidence.reasons) addTextElement(provenance, 'p', '', reason);
+    }
 
     const criteria = item.reasons.map(reason => reason.phrase).filter(Boolean).join(', ');
     const metadata = document.createElement('span');
@@ -6532,11 +6640,12 @@ function initUnifiedPhotoResults() {
       openButton.className = 'ui-button ui-button--secondary';
       openButton.textContent = 'Détail';
       openButton.setAttribute('aria-label', `Voir le détail de ${item.photo.name || item.photo.originalName || 'la photo'}`);
-      openButton.addEventListener('click', () => openPhotoDetailsDialog(item.photo));
+      openButton.addEventListener('click', () => openPhotoDetailsDialog(item.photo, item.memory));
       const correctButton = document.createElement('button');
       correctButton.type = 'button';
       correctButton.className = 'ui-button ui-button--secondary';
       correctButton.textContent = 'Corriger les annotations';
+      correctButton.dataset.correctPhoto = item.photo.id;
       correctButton.addEventListener('click', () => openPhotoAnnotationsDialog(item.photo));
       actions.append(openButton, correctButton);
       if (getInventorySource(item.photo) === "onedrive") addOneDriveOriginalAction(actions, item.photo);
@@ -6575,6 +6684,60 @@ function initUnifiedPhotoResults() {
     if (groupingControls) groupingControls.hidden = photoResults.length === 0;
     updateSelectionUI();
     resumeThumbnails();
+    if (pendingMemoryFocusPhotoId !== null) {
+      const target = results.querySelector(`[data-correct-photo="${CSS.escape(pendingMemoryFocusPhotoId)}"]`) ?? status;
+      pendingMemoryFocusPhotoId = null;
+      target.focus();
+    }
+  }
+
+  // Résultats du service de mémoire familiale : mêmes cartes et même timeline que le parcours
+  // multi-sources, avec en plus la provenance, les données utilisées et les limites de couverture.
+  function showMemoryResults(result, plan) {
+    clearResults();
+    const panel = document.querySelector('#moments-life-search');
+    const summary = document.querySelector('#moments-life-memory-summary');
+    const used = document.querySelector('#moments-life-memory-used');
+    const face = document.querySelector('#moments-life-memory-face');
+    const limits = document.querySelector('#moments-life-memory-limits');
+    panel.hidden = false;
+    summary.hidden = true;
+    if (result.status === 'invalid') {
+      status.textContent = 'Cette recherche ne peut pas être exécutée : une personne ou un groupe a changé. Reformulez la question.';
+      return;
+    }
+    const coverage = describeMemoryCoverage(result);
+    used.replaceChildren(...coverage.usedData.map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+    face.textContent = [coverage.faceNote, coverage.faceOnlyNote].filter(Boolean).join(' ');
+    face.hidden = !face.textContent;
+    limits.replaceChildren(...coverage.limits.map(text => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
+    summary.hidden = false;
+    if (result.status === 'not-found') {
+      status.textContent = `Aucun souvenir ne correspond à ces critères. ${coverage.summary.replace(/^0 photo trouvée sur/, 'Photos indexées :')}`;
+      return;
+    }
+    const recordsByIdentity = new Map(experimentalIndex.getAllRecords().map(record =>
+      [JSON.stringify([record.sourceId, record.accountRef, record.itemId]), record]));
+    const identityOf = photo => [INDEX_SOURCES[getInventorySource(photo)], getInventoryAccountRef(photo) ?? null];
+    photoResults = toTimelineItems(result, {
+      members: getFamilyMembers(),
+      groups: getMemoryGroups(),
+      explanations: plan.explanations,
+      sourceLabelFor: photo => summarizePhotoSources([{ sourceId: identityOf(photo)[0], accountRef: identityOf(photo)[1], itemId: photo.id }])[0].label,
+      lastCheckFor: photo => recordsByIdentity.get(JSON.stringify([...identityOf(photo), photo.id]))?.lastCheck
+    });
+    const criteria = plan.explanations.map(item => item.phrase).filter(Boolean).join(', ');
+    status.textContent = `${coverage.summary}${criteria ? ` Critères : ${criteria}.` : ''}`;
+    if (actions) actions.hidden = false;
+    renderResultsPage();
   }
 
   suspendPhotoThumbnailRendering = suspendThumbnails;
@@ -6683,7 +6846,8 @@ function initUnifiedPhotoResults() {
     showView('vos-donnees', { params: { category: 'Images' } });
   });
 
-  return (matches, request = {}, documentsByMatch = new Map()) => {
+  const renderPhotoMatches = (matches, request = {}, documentsByMatch = new Map()) => {
+    document.querySelector('#moments-life-memory-summary').hidden = true;
     clearResults();
     const sourceGroups = summarizePhotoSources(matches);
     const groupByIdentity = new Map(sourceGroups.map(group =>
@@ -6724,9 +6888,12 @@ function initUnifiedPhotoResults() {
     if (actions) actions.hidden = false;
     renderResultsPage();
   };
+  renderPhotoMatches.memory = showMemoryResults;
+  return renderPhotoMatches;
 }
 
 function openPhotoAnnotationsDialog(photo) {
+  if (activeView === 'recherche') pendingMemoryFocusPhotoId = photo.id;
   const dialog = document.querySelector('#photo-annotations-dialog');
   const form = document.querySelector('#photo-annotations-form');
   const membersContainer = document.querySelector('#photo-annotations-members');

@@ -73,8 +73,12 @@ function importedDateRange(filters) {
   return null;
 }
 
-function remainingQueryTerms(query, explanations) {
-  const ignoredWords = new Set(QUERY_STOP_WORDS);
+export function hasPhotoIntent(query) {
+  return typeof query === "string" && PHOTO_INTENT.test(normalizeText(query));
+}
+
+export function remainingQueryTerms(query, explanations, extraStopWords = []) {
+  const ignoredWords = new Set([...QUERY_STOP_WORDS, ...extraStopWords]);
   for (const explanation of explanations) {
     for (const word of normalizeText(explanation.phrase).split(" ")) {
       if (word) ignoredWords.add(word);

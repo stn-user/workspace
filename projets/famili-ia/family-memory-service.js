@@ -23,6 +23,7 @@
 import { isFaceAuthorizationActive } from './face-profile-references.js';
 import { isPhotoDocument } from './photo-annotations.js';
 import { interpretMomentsLifeQuery } from './moments-life-query.js';
+import { remainingQueryTerms } from './unified-index-query.js';
 import {
   comparePhotos,
   getCaptureDate,
@@ -54,6 +55,8 @@ export class FamilyMemoryError extends Error {
 }
 
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
+// Mots de liaison du langage naturel familial, sans valeur de recherche propre.
+const MEMORY_CONNECTIVES = ['ou', 'et', 'entre', 'depuis', 'apres', 'avant', 'jusqu', 'moins', 'ensemble', 'tous', 'toutes', 'deux', 'trois', 'quatre', 'cinq', 'groupe'];
 const CONFIDENCE_LABELS = { high: 'Élevé', medium: 'Modéré', low: 'À vérifier' };
 
 function stripHashPrefix(value) {
@@ -269,7 +272,7 @@ export function createFamilyMemoryService({
     const notes = [];
     const missing = (label, present) => {
       const gap = coverage.photosTotal - present;
-      if (gap > 0) notes.push(`${gap} photo${gap > 1 ? 's' : ''} sur ${coverage.photosTotal} n'ont ${label} : elles ne peuvent pas apparaître pour ce critère.`);
+      if (gap > 0) notes.push(`${gap} photo${gap > 1 ? 's' : ''} sur ${coverage.photosTotal} ${gap > 1 ? "n'ont" : "n'a"} ${label} : ${gap > 1 ? 'elles ne peuvent' : 'elle ne peut'} pas apparaître pour ce critère.`);
     };
     if (query.personIds.length) missing('aucune personne annotée', coverage.withPeople);
     if (query.eventTag !== undefined) missing('aucun événement annoté', coverage.withEvent);
@@ -359,48 +362,89 @@ export function createFamilyMemoryService({
   }
 
   /**
-   * Question en langage naturel : l'interprétation déterministe existante produit une requête
-   * structurée, exécutée par `search`. Les demandes ambiguës renvoient une clarification.
+   * Traduit les filtres interprétés en requête structurée : unique point de passage du langage
+   * naturel vers `search`. L'interpréteur ne contient aucune logique de recherche.
    */
-  async function searchText(text) {
-    const { members, photos } = readSources();
-    const catalog = getPhotoCatalog(photos);
-    const interpretation = interpretMomentsLifeQuery(text, {
-      members: members.map(member => ({ ...member, displayName: member.displayName ?? member.name ?? '' })),
-      places: getPlaceCatalog ? getPlaceCatalog() : catalog.places,
-      events: getEventCatalog ? getEventCatalog() : catalog.events
-    });
-    if (interpretation.status === 'clarification') {
-      return {
-        status: 'clarification',
-        clarificationReason: interpretation.clarificationReason,
-        explanations: interpretation.explanations,
-        results: [],
-        coverage: null,
-        limits: []
-      };
-    }
-    const { filters } = interpretation;
-    const period = {};
-    const captureKeys = { captureYear: 'year', captureLocalDate: 'date', captureDateStart: 'from', captureDateEndExclusive: 'toExclusive' };
-    const importKeys = { importYear: 'year', importLocalDate: 'date' };
-    for (const [key, target] of Object.entries(captureKeys)) if (filters[key] !== undefined) period[target] = filters[key];
-    for (const [key, target] of Object.entries(importKeys)) if (filters[key] !== undefined) period[target] = filters[key];
-    const isImport = Object.keys(importKeys).some(key => filters[key] !== undefined);
+  function toMemoryQuery(filters) {
     const query = {};
-    if (filters.personId) query.personIds = [filters.personId];
+    const ids = [...(filters.personIds ?? []), ...(filters.personId ? [filters.personId] : [])];
+    if (ids.length) query.personIds = ids;
+    if (filters.personMatch !== undefined) query.personMatch = filters.personMatch;
+    if (filters.groupId !== undefined) query.groupId = filters.groupId;
     if (filters.eventTag !== undefined) query.eventTag = filters.eventTag;
     if (filters.placeLabel !== undefined) query.placeLabel = filters.placeLabel;
-    if (Object.keys(period).length) query.period = { basis: isImport ? 'import' : 'capture', ...period };
+
+    const capture = {};
+    const imported = {};
+    const copy = (target, mapping) => {
+      for (const [key, field] of Object.entries(mapping)) if (filters[key] !== undefined) target[field] = filters[key];
+    };
+    copy(capture, { captureYear: 'year', captureLocalDate: 'date', captureDateStart: 'from', captureDateEndExclusive: 'toExclusive' });
+    copy(imported, { importYear: 'year', importLocalDate: 'date', importDateStart: 'from', importDateEndExclusive: 'toExclusive' });
+    if (Object.keys(capture).length && Object.keys(imported).length) {
+      // Deux bases de date dans une même question : demander une précision plutôt que d'en ignorer une.
+      return { ambiguousPeriod: true };
+    }
+    if (Object.keys(capture).length) query.period = { basis: 'capture', ...capture };
+    if (Object.keys(imported).length) query.period = { basis: 'import', ...imported };
     if (filters.memberBirthYear !== undefined || filters.memberBirthDate !== undefined) {
       query.personBirth = {
         ...(filters.memberBirthYear !== undefined ? { year: filters.memberBirthYear } : {}),
         ...(filters.memberBirthDate !== undefined ? { date: filters.memberBirthDate } : {})
       };
     }
-    const result = await search(query);
-    return { ...result, explanations: interpretation.explanations, interpretedFilters: filters };
+    return query;
   }
 
-  return { search, searchText };
+  /**
+   * Interprétation seule (synchrone, sans recherche) : produit la requête structurée ou une
+   * demande de précision, plus les termes de la question que l'interprétation n'a pas utilisés.
+   * Un appelant ne doit déléguer au service que les questions entièrement interprétées.
+   */
+  function interpret(text) {
+    const { members, groups, photos } = readSources();
+    const catalog = getPhotoCatalog(photos);
+    const interpretation = interpretMomentsLifeQuery(text, {
+      members: members.map(member => ({ ...member, displayName: member.displayName ?? member.name ?? '' })),
+      groups,
+      extended: true,
+      places: getPlaceCatalog ? getPlaceCatalog() : catalog.places,
+      events: getEventCatalog ? getEventCatalog() : catalog.events
+    });
+    const remainingTerms = typeof text === 'string'
+      ? remainingQueryTerms(text, interpretation.explanations, MEMORY_CONNECTIVES)
+      : '';
+    if (interpretation.status === 'clarification') {
+      return {
+        status: 'clarification',
+        clarificationReason: interpretation.clarificationReason,
+        explanations: interpretation.explanations,
+        remainingTerms
+      };
+    }
+    const query = toMemoryQuery(interpretation.filters);
+    if (query.ambiguousPeriod) {
+      return { status: 'clarification', clarificationReason: 'period-basis-ambiguous', explanations: interpretation.explanations, remainingTerms };
+    }
+    return { status: 'ready', query, explanations: interpretation.explanations, interpretedFilters: interpretation.filters, remainingTerms };
+  }
+
+  /** Question en langage naturel : `interpret` puis `search`, comme tout autre appelant. */
+  async function searchText(text) {
+    const plan = interpret(text);
+    if (plan.status === 'clarification') {
+      return {
+        status: 'clarification',
+        clarificationReason: plan.clarificationReason,
+        explanations: plan.explanations,
+        results: [],
+        coverage: null,
+        limits: []
+      };
+    }
+    const result = await search(plan.query);
+    return { ...result, explanations: plan.explanations, interpretedFilters: plan.interpretedFilters, query: plan.query };
+  }
+
+  return { search, searchText, interpret };
 }

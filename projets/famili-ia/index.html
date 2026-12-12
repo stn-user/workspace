@@ -242,7 +242,14 @@
                 <p class="panel-subtitle">Les photos sont issues du même index que les documents. Les annotations et dates absentes ne sont pas déduites.</p>
               </div>
             </div>
-            <p id="moments-life-search-status" role="status" aria-live="polite"></p>
+            <p id="moments-life-search-status" role="status" aria-live="polite" tabindex="-1"></p>
+            <section id="moments-life-memory-summary" class="moments-life-memory-summary" aria-label="Données utilisées et limites de couverture" hidden>
+              <h4>Données utilisées</h4>
+              <ul id="moments-life-memory-used"></ul>
+              <p id="moments-life-memory-face" hidden></p>
+              <h4 id="moments-life-memory-limits-title">Limites de couverture</h4>
+              <ul id="moments-life-memory-limits"></ul>
+            </section>
             <div id="moments-life-source-summary" hidden>
               <p>Copies trouvées dans l'index :</p>
               <ul id="moments-life-source-list"></ul>

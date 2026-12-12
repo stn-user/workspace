@@ -73,8 +73,65 @@ appellera `searchText(question)` puis citera `matches` et `coverage` comme preuv
 abstention. L'Assistant ne reçoit jamais de score ni de donnée biométrique et n'écrit
 rien. La Recherche appellera `search`/`searchText` avec les mêmes ports.
 
-## Évolutions prévues (hors B-07)
+## Langage naturel (B-08)
 
-- B-08 : interpréteur multi-personnes, groupe nommé, événements et intervalles, avec
-  demandes de précision (le service accepte déjà ces critères structurés).
-- B-09 : timeline, accès aux annotations et aux copies locales depuis un résultat.
+Le langage naturel est une couche d'interprétation au-dessus du service, sans logique de
+recherche propre. `searchText(question)` : (1) `interpretMomentsLifeQuery(..., { extended: true,
+groups })` produit des filtres ; (2) `toMemoryQuery` les traduit en `MemoryQuery` ; (3) `search`
+exécute la requête, comme pour tout autre appelant. Les résultats, la provenance et la
+couverture sont donc identiques à l'appel structuré équivalent (testé).
+
+Le mode `extended` est facultatif : sans lui, l'interpréteur historique (utilisé par
+`searchMomentsLife` et la requête d'index unifiée) répond comme avant.
+
+| Formulation | Interprétation |
+|---|---|
+| « Alex et Mina ensemble », « Alex avec Mina », « tous les deux » | plusieurs personnes, toutes présentes |
+| « Alex ou Mina », « au moins un des cousins » | l'une d'elles |
+| « Alex et Mina » (sans précision) | demande de précision `person-combination-ambiguous` |
+| « les cousins » (nom d'un groupe) | membres du groupe, tous présents par défaut (`group-all-members`) |
+| « entre 2022 et 2024 », « de 2022 à 2024 » | années entières, bornes incluses |
+| « en juin 2024 », « entre le 14 juillet et le 1 août 2024 » | mois ou dates, fin incluse |
+| « depuis / après / avant / jusqu'en 2024 » | borne ouverte |
+| « importées … » | mêmes périodes sur la date d'import |
+| « l'anniversaire d'Alex » | seulement via un événement annoté ; sinon `event-not-annotated` |
+| âge ou naissance avec plusieurs personnes ou un groupe | `single-person-required` |
+
+Autres précisions demandées : `person-ambiguous` (deux profils de même nom), `group-ambiguous`,
+`event-ambiguous`, `invalid-period`, `invalid-date`, `year-required`. Une demande
+ambiguë ne lance aucune recherche.
+
+## Parcours dans l'interface (B-09)
+
+La Recherche délègue au service toute question photo entièrement interprétée : aucun filtre
+choisi, ni coordonnées, ni question de source, ni terme libre restant (`interpret().remainingTerms`
+vide). Les autres questions gardent le parcours multi-sources. L'interface ne contient aucune
+règle de recherche : `family-memory-presentation.js` met le résultat en texte
+(`describeMemoryResult`, `describeMemoryCoverage`, `toTimelineItems`) et réutilise
+`groupPhotosForTimeline` (jour, mois, événement).
+
+Chaque carte affiche, par critère, sa provenance (annotation manuelle, métadonnée, association
+faciale), un badge « association faciale seule » sans annotation manuelle de la personne, la
+confiance, puis des liens vers les photos d'une personne, d'un groupe ou d'un événement (nouvelle
+question au même service), Famille, le détail de la copie et la correction des annotations. Une
+synthèse indique les données utilisées, l'état des associations faciales et les limites de
+couverture. Le détail et les cartes ne promettent jamais l'accès à l'original.
+
+## Avant de raccorder l'Assistant enrichi
+
+1. Écrire l'adaptateur `memory.answer({ question, signal })` : `interpret` puis `search`, en
+   répondant seulement si la question est entièrement interprétée (sinon `null`).
+2. Traduire un résultat en réponse de l'Assistant : preuves (photo, critères, provenance),
+   inconnues (couverture, limites), abstention sur clarification ou absence de résultat.
+3. Exclure des réponses toute association faciale seule, ou la présenter comme enrichissement
+   explicite ; ne jamais transmettre de score, gabarit ou empreinte.
+4. Définir comment une demande de précision est reposée dans l'Assistant et réutilisée.
+5. Décider si l'adaptateur répond avant Qwen3 ou après les règles documentaires, puis ajouter
+   les cas d'évaluation Assistant (`assistant-response-evaluation`) de la mémoire familiale.
+6. Tester le parcours Assistant avec le même corpus que la Recherche (résultats identiques).
+
+## Évolutions prévues (hors B-07 et B-08)
+
+- B-09 : timeline, accès aux annotations et aux copies locales depuis un résultat, et
+  présentation des précisions demandées à l'utilisateur.
+- Adaptateur `memory.answer` de l'Assistant enrichi.

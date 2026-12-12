@@ -175,6 +175,9 @@ export function groupPhotosForTimeline(results, grouping = "day") {
 export function getTimelineDateLabel(dateInfo) {
   if (!dateInfo) return "Date de prise de vue indisponible";
   if (!dateInfo.localDate && dateInfo.conflict) return "Dates contradictoires · prise de vue à vérifier";
+  if (dateInfo.conflict && dateInfo.source === "user") {
+    return `Dates contradictoires · ${dateInfo.localDate} · date corrigée manuellement retenue`;
+  }
   if (dateInfo.conflict) return `Dates contradictoires · ${dateInfo.localDate}`;
   if (dateInfo.estimated) return `Date estimée · ${dateInfo.localDate}`;
   if (dateInfo.timezoneUnknown) {

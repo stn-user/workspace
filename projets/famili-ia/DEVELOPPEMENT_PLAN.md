@@ -1084,7 +1084,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   session absentes du port facial si leur empreinte n'est pas connue.
 
 ### B-08 — Ajouter les recherches multi-personnes, groupes, événements et périodes
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (périmètre : interprétation et service ; appelants en B-09)
 
 - **Objectif :** répondre aux recherches de souvenirs formulées par critères
   familiaux compréhensibles.
@@ -1102,9 +1102,30 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   de deux personnes, groupe, événement annoté, année/période, ambiguïté et
   couverture vide ; les résultats correspondent au corpus annoté, sans identité
   ou événement inventé.
+- **Statut (12 décembre 2026) : livré.** Principe : le langage naturel est une
+  couche d'interprétation au-dessus de `family-memory-service.js`, sans logique de
+  recherche propre ; `searchText` = interpréteur → `toMemoryQuery` → `search`.
+  `interpretMomentsLifeQuery` gagne un mode facultatif `extended` (+ `groups`) :
+  plusieurs personnes (« ensemble », « avec », « ou », « au moins un »), groupe nommé
+  (tous présents par défaut, signalé), mois, années et dates en intervalle, bornes
+  ouvertes (depuis, après, avant, jusqu'en) sur prise de vue ou import, anniversaire
+  seulement via un événement annoté. Précisions demandées sans recherche :
+  combinaison de personnes, groupe/personne/événement ambigus, période ou date
+  invalide, âge ou naissance avec plusieurs personnes. Sans `extended`, l'interpréteur
+  historique et ses appelants répondent comme avant (testé). Preuve :
+  `tests/family-memory-service.test.js` (+4 tests : 11 formulations comparées à leur
+  requête structurée — résultats, correspondances et couverture identiques —,
+  clarifications, couverture vide, anniversaire) et `tests/moments-life-query.test.js`
+  (+1) ; 39 tests Node de recherche, requête, corpus et index unifié. Écarts :
+  `moments-life-search.js` et `tests/moments-life-search.test.js` /
+  `tests/moments-life-corpus.test.js` inchangés (le corpus historique sert de
+  parité) ; le corpus d'évaluation annoté n'a pas de cas multi-personnes : les cas
+  étendus sont dans la suite du service. Limites : aucun appelant UI ni Assistant ;
+  « Alex et Mina » seul demande une précision (choix volontaire) ; un seul événement
+  par question ; formulations françaises usuelles seulement, pas de langage libre.
 
 ### B-09 — Finaliser timeline, détails et accès aux sources
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (Web/Chromium ; Android non essayé)
 
 - **Objectif :** rendre les résultats mémoire explorables et corrigeables.
 - **Description :** réutiliser le regroupement existant par jour/mois/événement ;
@@ -1117,10 +1138,42 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Critère d'acceptation :** les groupes de résultats sont exacts, la copie locale
   s'ouvre, les annotations sont corrigeables et l'interface ne promet pas l'accès
   à l'original lorsqu'il n'est pas vérifié.
+- **Statut (12 décembre 2026) : livré.** Parcours Recherche → résultat expliqué →
+  détail de la copie → annotation → retour à la mémoire. `app.js` délègue à
+  `family-memory-service.js` toute question photo entièrement interprétée
+  (`interpret` : sans filtre choisi, sans coordonnées ni question de source, sans
+  terme libre restant) ; sinon le parcours multi-sources habituel est conservé. Aucune
+  règle de recherche dans l'interface : `family-memory-presentation.js` ne fait que
+  mettre en texte (provenance, données utilisées, limites, entrées de timeline). Les
+  cartes réutilisent la timeline jour/mois/événement et affichent, par critère, sa
+  provenance (annotation manuelle, métadonnée, association faciale), un badge
+  « association faciale seule » quand aucune annotation manuelle ne l'appuie, la
+  confiance, les données utilisées, l'état des associations faciales et les limites de
+  couverture. Accès depuis un résultat : photos d'une personne, d'un groupe ou d'un
+  événement (nouvelle question au même service), Famille, détail de la copie,
+  correction des annotations avec retour du focus sur la carte. Une date corrigée
+  s'affiche comme retenue malgré la date EXIF contradictoire (`photo-timeline.js`).
+  Le détail et les cartes indiquent que l'accès à l'original n'est pas vérifié.
+  Preuve : `tests/family-memory-presentation.test.js` (4 tests : groupes exacts par
+  jour/mois/événement, provenance, face seule, couverture),
+  `tests/e2e/moments-life.spec.js` (2 scénarios Chromium) ; 47 tests Node ciblés ;
+  specs `family`, `semantic-search`, `visual-search` et 4 tests `application`
+  (photos, Recherche, Assistant) inchangés. Écarts : `index.html` et `styles.css`
+  reçoivent un panneau de synthèse minimal ; `vision-poc.spec.js` exige sa
+  configuration dédiée (`test:vision-poc`) et n'a pas été exécuté. Limites :
+  association faciale seule vérifiée en Node, pas en navigateur (coffre Android
+  requis) ; Web seulement, pas d'essai Android ; les filtres choisis, coordonnées,
+  questions de source et termes libres restent sur le parcours multi-sources, hors
+  service.
 
 **Clôture du Lot B :** cycle de vie personne/groupe fonctionnel ; recherche locale
 multi-personnes, événement et période opérationnelle ; annotations et associations
 restent séparées par provenance ; indexation est annulable et contrôlée.
+- **Statut (12 décembre 2026) : Lot B clos** sur décision du responsable, au regard
+  des critères B-01 à B-09. B-05 et B-06 restent « partiellement livrés » (voir leurs
+  statuts : test navigateur de la vue faciale, essai appareil, distribution des poids).
+  Le raccordement de l'Assistant à la mémoire n'est pas dans le Lot B : il est porté
+  par **D-01** (voir ci-dessous).
 
 ## Lot C — Monétisation
 
@@ -1252,6 +1305,15 @@ aux données conservés indépendamment de l'abonnement.
   locales typées. Pour les photos, répondre sur personne, tag, période et
   provenance uniquement ; renvoyer les photos à consulter plutôt que prétendre
   décrire leur contenu.
+- **Périmètre précisé (12 décembre 2026, après B-09) :** D-01 porte l'adaptateur
+  `memory.answer()` (appel de `interpret` puis `search`, réponse seulement si la
+  question est entièrement interprétée) ; la traduction des résultats en preuves,
+  inconnues et abstentions ; la reprise des clarifications ; le traitement explicite
+  d'une association faciale seule (enrichissement signalé, jamais présentée comme
+  annotation) sans score, gabarit ni empreinte ; l'ordre de priorité de la mémoire
+  face à l'index documentaire, à la recherche sémantique et à Qwen3 ; la vérification
+  de cohérence Assistant / Recherche sur un même corpus. Les états dégradés relèvent
+  de D-03 et la vérification finale de D-04. Détail : `docs/architecture/memoire-familiale.md`.
 - **Fichiers impactés :** `assistant-service.js`, `family-memory-service.js`,
   `assistant-context.js`, `app.js`, `tests/assistant-service.test.js`,
   `tests/e2e/assistant-memory.spec.js` (nouveau).

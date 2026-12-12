@@ -114,3 +114,31 @@ test("parses French numeric dates day-first and ISO dates with calendar validati
     assert.equal(interpret(`Photos du ${date}`).clarificationReason, "invalid-date", date);
   }
 });
+
+test("mode étendu : plusieurs personnes, groupe, mois et périodes ; le mode historique reste inchangé", () => {
+  const groups = [{ id: "g-cousins", label: "Les cousins", memberIds: ["member-alex", "member-mina"] }];
+  const extended = (query, extra = {}) => interpret(query, { extended: true, groups, ...extra });
+
+  assert.deepEqual(extended("Photos d'Alex et Mina ensemble").filters,
+    { personIds: ["member-alex", "member-mina"], personMatch: "all" });
+  assert.deepEqual(extended("Photos d'Alex ou Mina").filters,
+    { personIds: ["member-alex", "member-mina"], personMatch: "any" });
+  assert.equal(extended("Photos d'Alex et Mina").clarificationReason, "person-combination-ambiguous");
+  assert.deepEqual(extended("Photos des cousins").filters, { groupId: "g-cousins", personMatch: "all" });
+  assert.deepEqual(extended("Photos d'Alex entre 2022 et 2024").filters,
+    { personId: "member-alex", captureDateStart: "2022-01-01", captureDateEndExclusive: "2025-01-01" });
+  assert.deepEqual(extended("Photos prises en juin 2024").filters,
+    { captureDateStart: "2024-06-01", captureDateEndExclusive: "2024-07-01" });
+  assert.deepEqual(extended("Photos importées depuis 2025").filters, { importDateStart: "2025-01-01" });
+  assert.deepEqual(extended("Photos de décembre 2024").filters,
+    { captureDateStart: "2024-12-01", captureDateEndExclusive: "2025-01-01" });
+  assert.equal(extended("Photos entre 2025 et 2024").clarificationReason, "invalid-period");
+  assert.equal(extended("Photos entre le 31 février 2024 et le 2 mars 2024").clarificationReason, "invalid-date");
+  assert.equal(extended("Photos des cousins nés en 2021").clarificationReason, "single-person-required");
+  assert.equal(extended("Photos à Tokyo entre 2022 et 2024").filters.placeLabel, "Tokyo");
+
+  // Sans le mode étendu : mêmes réponses qu'avant, aucun nouveau filtre.
+  assert.equal(interpret("Photos d'Alex et Mina ensemble").clarificationReason, "person-ambiguous");
+  assert.deepEqual(interpret("Photos d'Alex entre 2022 et 2024").filters, { personId: "member-alex", captureYear: 2022 });
+  assert.deepEqual(interpret("Photos des cousins", { groups }).status, "clarification");
+});

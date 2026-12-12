@@ -101,10 +101,114 @@ function clarification(filters, explanations, reason) {
   return { status: "clarification", filters, explanations, clarificationReason: reason };
 }
 
+const MONTH_PATTERN = "janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre";
+const LEADING_ARTICLE = /^(?:le|la|les|l|un|une|des|du|de|d) /;
+
+function removePhrase(text, phrase) {
+  return text.replace(new RegExp(`(?:^| )${escapeRegExp(phrase)}(?= |$)`), " ").replace(/\s+/g, " ").trim();
+}
+
+// Groupes nommés : le libellé complet ou sans article initial (« les cousins » → « cousins »).
+function getGroupMatches(text, groups) {
+  const matches = [];
+  for (const group of groups) {
+    if (typeof group?.id !== "string" || typeof group?.label !== "string") continue;
+    const full = normalizeText(group.label);
+    const phrases = [full, full.replace(LEADING_ARTICLE, "")].filter(Boolean);
+    const phrase = phrases.find(candidate => containsPhrase(text, candidate));
+    if (phrase) matches.push({ group, phrase });
+  }
+  return matches;
+}
+
+function nextDay(value) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+// Périodes explicites du mode étendu : années, mois, dates et bornes ouvertes. Une borne est
+// toujours exprimée en date de début inclusive / fin exclusive, comme le reste des filtres.
+function parsePeriodRange(text, dateBasis) {
+  const keys = dateBasis === "import"
+    ? { start: "importDateStart", end: "importDateEndExclusive" }
+    : { start: "captureDateStart", end: "captureDateEndExclusive" };
+  const reasonPrefix = dateBasis === "import" ? "explicit-import-period" : "explicit-capture-period";
+  const build = (phrase, start, endExclusive) => {
+    if (start && endExclusive && start >= endExclusive) return { clarification: "invalid-period" };
+    const filters = {};
+    const explanations = [];
+    if (start) {
+      filters[keys.start] = start;
+      explanations.push(getExplanation(keys.start, phrase, reasonPrefix));
+    }
+    if (endExclusive) {
+      filters[keys.end] = endExclusive;
+      explanations.push(getExplanation(keys.end, phrase, reasonPrefix));
+    }
+    return { filters, explanations };
+  };
+  const validYear = year => Number.isInteger(year) && year >= 1 && year <= 9998;
+
+  const yearRange = /\b(?:entre|de|du)(?: l an)? (\d{4}) (?:et|a|au) (\d{4})\b/.exec(text);
+  if (yearRange) {
+    const [phrase, first, last] = yearRange;
+    if (!validYear(Number(first)) || !validYear(Number(last)) || Number(first) > Number(last)) {
+      return { clarification: "invalid-period" };
+    }
+    return build(phrase, `${first}-01-01`, `${String(Number(last) + 1).padStart(4, "0")}-01-01`);
+  }
+
+  const dateTokens = [...text.matchAll(new RegExp(`\\b(\\d{1,2}) (${MONTH_PATTERN}) (\\d{4})\\b`, "g"))];
+  if (dateTokens.length >= 2 && /\b(?:entre|du)\b/.test(text)) {
+    const [first, second] = dateTokens.map(match => ({
+      phrase: match[0], day: Number(match[1]), month: MONTHS.get(match[2]), year: Number(match[3])
+    }));
+    if (![first, second].every(item => isValidDate(item.year, item.month, item.day))) {
+      return { clarification: "invalid-date" };
+    }
+    const start = dateString(first.year, first.month, first.day);
+    const end = dateString(second.year, second.month, second.day);
+    return build(`${first.phrase} ${second.phrase}`, start, start <= end ? nextDay(end) : end);
+  }
+
+  const monthYear = new RegExp(`(?<!\\d )\\b(${MONTH_PATTERN}) (\\d{4})\\b`).exec(text);
+  if (monthYear) {
+    const month = MONTHS.get(monthYear[1]);
+    const year = Number(monthYear[2]);
+    if (!validYear(year) || (month === 12 && year === 9999)) return { clarification: "year-out-of-range" };
+    const endYear = month === 12 ? year + 1 : year;
+    return build(monthYear[0], dateString(year, month, 1), dateString(endYear, month === 12 ? 1 : month + 1, 1));
+  }
+
+  const open = /\b(depuis|apres|avant|jusqu a|jusqu en) (\d{4})\b/.exec(text);
+  if (open) {
+    const year = Number(open[2]);
+    if (!validYear(year)) return { clarification: "year-out-of-range" };
+    const edge = offset => dateString(year + offset, 1, 1);
+    if (open[1] === "depuis") return build(open[0], edge(0), null);
+    if (open[1] === "apres") return build(open[0], edge(1), null);
+    if (open[1] === "avant") return build(open[0], null, edge(0));
+    return build(open[0], null, edge(1));
+  }
+  return null;
+}
+
+function getPersonCombination(text, persons) {
+  const names = persons.map(member => escapeRegExp(normalizeText(member.displayName))).join("|");
+  const together = /\b(?:ensemble|avec|tous les (?:deux|trois|quatre|cinq)|toutes les (?:deux|trois|quatre|cinq))\b/.test(text);
+  const either = /\bau moins (?:un|une)\b|\bl (?:un|une) des\b/.test(text)
+    || (names !== "" && new RegExp(`(?:${names}) ou (?:${names})`).test(text));
+  if (together && either) return "ambiguous";
+  return together ? "all" : either ? "any" : null;
+}
+
 export function interpretMomentsLifeQuery(query, {
   members = [],
   places = [],
-  events = []
+  events = [],
+  groups = [],
+  extended = false
 } = {}) {
   if (typeof query !== "string" || query.trim() === "") {
     return clarification({}, [], "empty-query");
@@ -114,16 +218,51 @@ export function interpretMomentsLifeQuery(query, {
   const filters = {};
   const explanations = [];
   let clarificationReason = null;
-  const matchedMembers = getMemberMatches(text, members);
+  const matchedGroups = extended ? getGroupMatches(text, groups) : [];
+  if (matchedGroups.length > 1) return clarification({}, [], "group-ambiguous");
+  const group = matchedGroups[0]?.group ?? null;
+  const matchedMembers = getMemberMatches(group ? removePhrase(text, matchedGroups[0].phrase) : text, members);
   const ageMatch = /\b(?:quand (?:il|elle) avait|avait|avait alors|a ses)\s+(\d{1,2})\s+ans?\b/.exec(text);
 
-  if (matchedMembers.length > 1) {
+  if (extended) {
+    const byName = new Map();
+    for (const matched of matchedMembers) {
+      const key = normalizeText(matched.displayName);
+      byName.set(key, [...(byName.get(key) ?? []), matched]);
+    }
+    if ([...byName.values()].some(entries => entries.length > 1)) {
+      return clarification({}, [], "person-ambiguous");
+    }
+  } else if (matchedMembers.length > 1) {
     return clarification({}, [], "person-ambiguous");
   }
-  const member = matchedMembers[0] ?? null;
+  const multiplePeople = extended && (matchedMembers.length > 1 || group !== null);
+  const member = multiplePeople ? null : matchedMembers[0] ?? null;
+  if (multiplePeople && /\b(?:ne(?:e|s|es)? (?:le|en)|date de naissance)\b|\b(?:quand (?:il|elle) avait|avait|a ses)\s+\d{1,2}\s+ans?\b/.test(text)) {
+    return clarification({}, [], "single-person-required");
+  }
   if (member) {
     filters.personId = member.id;
     explanations.push(getExplanation("personId", member.displayName, "explicit-member-name"));
+  } else if (multiplePeople) {
+    const combination = getPersonCombination(text, matchedMembers);
+    if (combination === "ambiguous" || (matchedMembers.length > 1 && combination === null)) {
+      return clarification({}, [], "person-combination-ambiguous");
+    }
+    if (matchedMembers.length) {
+      filters.personIds = matchedMembers.map(item => item.id);
+      for (const matched of matchedMembers) {
+        explanations.push(getExplanation("personIds", matched.displayName, "explicit-member-name"));
+      }
+    }
+    if (group) {
+      filters.groupId = group.id;
+      explanations.push(getExplanation("groupId", group.label, "explicit-group-name"));
+    }
+    filters.personMatch = combination === "any" ? "any" : "all";
+    explanations.push(getExplanation("personMatch",
+      filters.personMatch === "any" ? "au moins une personne" : "ensemble",
+      combination ? "explicit-person-combination" : "group-all-members"));
   }
 
   const birthDateMatch = /\b(?:ne(?:e|s|es)? le|date de naissance(?:(?: de| d) [a-z0-9]+){0,3}(?: est)?(?: le)?) (\d{1,2}) (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (\d{4})\b/.exec(text);
@@ -192,7 +331,13 @@ export function interpretMomentsLifeQuery(query, {
     : birthYearMatch ? text.replace(birthYearMatch[0], "") : text;
   const explicitYear = /\b(\d{4})\b/.exec(textWithoutBirthDate)?.[1];
 
-  if (fullDateMatch) {
+  const period = extended ? parsePeriodRange(textWithoutBirthDate, dateBasis) : null;
+  if (period?.clarification) {
+    clarificationReason = clarificationReason ?? period.clarification;
+  } else if (period) {
+    Object.assign(filters, period.filters);
+    explanations.push(...period.explanations);
+  } else if (fullDateMatch) {
     const [, dayText, monthName, yearText] = fullDateMatch;
     const year = Number(yearText);
     const month = numericDateMatch ? Number(monthName) : MONTHS.get(monthName);
@@ -246,6 +391,9 @@ export function interpretMomentsLifeQuery(query, {
   } else if (eventMatches.length === 1 && typeof eventMatches[0]?.tag === "string") {
     filters.eventTag = eventMatches[0].tag;
     explanations.push(getExplanation("eventTag", eventMatches[0].label, "explicit-event-label"));
+  } else if (extended && /\banniversaires?\b/.test(text)) {
+    // Un anniversaire n'est cherché que par une annotation d'événement explicite, jamais par la date de naissance.
+    clarificationReason = clarificationReason ?? "event-not-annotated";
   }
 
   const matchedPlaces = catalogMatches(text, places, place => [place?.label])
@@ -259,7 +407,12 @@ export function interpretMomentsLifeQuery(query, {
   } else {
     const freePlaceMatch = /(?:^|\s)(?:à|a|au|aux|dans)\s+([^.!?]+)$/iu.exec(query);
     if (freePlaceMatch) {
-      const label = freePlaceMatch[1].replace(/\s+\b(?:en|du|le|import[ée]e?s?|prises?|prise|quand)\b.*$/iu, "").trim();
+      let label = freePlaceMatch[1].replace(/\s+\b(?:en|du|le|import[ée]e?s?|prises?|prise|quand)\b.*$/iu, "").trim();
+      if (extended) {
+        // Une période (« entre 2022 et 2024 », « à 2024 ») n'est pas un lieu.
+        label = label.replace(/\s+(?:(?:entre|depuis|avant|après|apres|jusqu\S*|ensemble)\b|(?:de|du|des)\s+\d).*$/iu, "").trim();
+        if (/^(?:\d|moins\b)/iu.test(label)) label = "";
+      }
       if (label && !/^ses\s+\d+\s+ans?$/iu.test(label)) {
         filters.placeLabel = label;
         filters.placeSource = "user";

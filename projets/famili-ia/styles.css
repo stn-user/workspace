@@ -5759,3 +5759,11 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
     flex-direction: column;
   }
 }
+/* Mémoire familiale : explication, provenance et limites de couverture (B-09). */
+.moments-life-memory-summary { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-page); }
+.moments-life-memory-summary h4 { margin: 0; font-size: 0.9rem; }
+.moments-life-memory-summary ul { margin: 0; padding-left: 1.25rem; }
+.memory-result-reasons { display: grid; gap: 0.35rem; margin: 0.5rem 0; padding-left: 1.1rem; }
+.memory-result-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.memory-result-reason .ui-button { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
+.memory-result-badge { display: inline-block; padding: 0.2rem 0.6rem; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 0.85rem; font-weight: 600; }

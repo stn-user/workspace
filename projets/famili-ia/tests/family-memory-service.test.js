@@ -84,7 +84,7 @@ test("la couverture réelle est annoncée avec les limites du critère utilisé"
   assert.equal(result.coverage.withPeople, 3);
   assert.equal(result.coverage.withCaptureDate, 4);
   assert.equal(result.limits.some(note => note.includes("2 photos sur 5 n'ont aucune personne annotée")), true);
-  assert.equal(result.limits.some(note => note.includes("1 photo sur 5 n'ont aucune date")), true);
+  assert.equal(result.limits.some(note => note.includes("1 photo sur 5 n'a aucune date")), true);
 });
 
 test("les associations faciales enrichissent la recherche sans en être le cœur", async () => {
@@ -169,4 +169,76 @@ test("parité avec la recherche de moments existante sur le corpus d'évaluation
       evaluationCase.id
     );
   }
+});
+
+const nlGroups = [{ id: "g-cousins", label: "Les cousins", memberIds: ["u-alex", "u-mina"] }];
+const nl = overrides => service({ getGroups: () => nlGroups, ...overrides });
+
+test("langage naturel : personnes, groupe et périodes passent par la même requête structurée", async () => {
+  const memory = nl();
+  const cases = [
+    ["Les photos d'Alex et Mina ensemble", { personIds: ["u-alex", "u-mina"], personMatch: "all" }, ["p1"]],
+    ["Les photos d'Alex ou Mina", { personIds: ["u-alex", "u-mina"], personMatch: "any" }, ["p2", "p1", "p3"]],
+    ["Les photos des cousins", { personIds: [], groupId: "g-cousins", personMatch: "all" }, ["p1"]],
+    ["Les photos de au moins un des cousins", { groupId: "g-cousins", personMatch: "any" }, ["p2", "p1", "p3"]],
+    ["Les photos de Mina entre 2023 et 2024", { personIds: ["u-mina"], period: { basis: "capture", from: "2023-01-01", toExclusive: "2025-01-01" } }, ["p1", "p3"]],
+    ["Les photos de Mina depuis 2024", { personIds: ["u-mina"], period: { basis: "capture", from: "2024-01-01" } }, ["p1"]],
+    ["Les photos de Mina avant 2024", { personIds: ["u-mina"], period: { basis: "capture", toExclusive: "2024-01-01" } }, ["p3"]],
+    ["Les photos prises en août 2024", { period: { basis: "capture", from: "2024-08-01", toExclusive: "2024-09-01" } }, ["p2"]],
+    ["Les photos entre le 14 juillet 2024 et le 1 août 2024", { period: { basis: "capture", from: "2024-07-14", toExclusive: "2024-08-02" } }, ["p2", "p1"]],
+    ["Les photos importées entre 2025 et 2026", { period: { basis: "import", from: "2025-01-01", toExclusive: "2027-01-01" } }, ["p2", "p1", "p3"]],
+    ["Les photos d'Alex en vacances", { personIds: ["u-alex"], eventTag: "Vacances" }, ["p1"]]
+  ];
+  for (const [question, structured, expected] of cases) {
+    const viaText = await memory.searchText(question);
+    assert.equal(viaText.status, "results", question);
+    assert.deepEqual(ids(viaText), expected, question);
+    const { personIds = [], ...rest } = structured;
+    const direct = await memory.search({ ...(personIds.length ? { personIds } : {}), ...rest });
+    assert.deepEqual(ids(direct), ids(viaText), question);
+    assert.deepEqual(direct.results.map(entry => entry.matches), viaText.results.map(entry => entry.matches), question);
+    assert.deepEqual(viaText.coverage, direct.coverage, question);
+  }
+  const group = await memory.searchText("Les photos des cousins");
+  assert.deepEqual(group.resolved.group.memberIds, ["u-alex", "u-mina"]);
+  assert.equal(group.explanations.some(item => item.reason === "group-all-members"), true);
+});
+
+test("langage naturel : les demandes ambiguës ou invalides demandent une précision sans rien chercher", async () => {
+  const memory = nl();
+  const reasons = {
+    "Les photos d'Alex et Mina": "person-combination-ambiguous",
+    "Les photos d'Alex ou Mina ensemble": "person-combination-ambiguous",
+    "Les photos de Mina entre 2025 et 2023": "invalid-period",
+    "Les photos des cousins nés en 2015": "single-person-required",
+    "Raconte-moi un souvenir": "unsupported-query"
+  };
+  for (const [question, reason] of Object.entries(reasons)) {
+    const result = await memory.searchText(question);
+    assert.deepEqual([result.status, result.clarificationReason, result.results], ["clarification", reason, []], question);
+  }
+  const twins = createFamilyMemoryService({
+    getPhotos: () => photos,
+    getMembers: () => [{ id: "a1", name: "Alex" }, { id: "a2", name: "Alex" }]
+  });
+  assert.equal((await twins.searchText("Les photos d'Alex")).clarificationReason, "person-ambiguous");
+});
+
+test("langage naturel : une personne sans photo annotée est annoncée avec la couverture", async () => {
+  const result = await nl().searchText("Les photos de Sam");
+  assert.equal(result.status, "not-found");
+  assert.equal(result.coverage.photosTotal, 5);
+  assert.equal(result.limits.some(note => note.includes("aucune personne annotée")), true);
+});
+
+test("langage naturel : un anniversaire n'est retrouvé que par une annotation d'événement explicite", async () => {
+  const question = "Les photos de l'anniversaire d'Alex";
+  const without = await nl().searchText(question);
+  assert.deepEqual([without.status, without.clarificationReason, without.results], ["clarification", "event-not-annotated", []]);
+
+  const annotated = photos.map(entry => (entry.id === "p2"
+    ? { ...entry, photoAnnotations: { ...entry.photoAnnotations, eventTags: ["Anniversaire"] } }
+    : entry));
+  const result = await nl({ getPhotos: () => annotated }).searchText(question);
+  assert.deepEqual([result.status, ids(result)], ["results", ["p2"]]);
 });
