@@ -1178,7 +1178,7 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
 ## Lot C — Monétisation
 
 ### C-01 — Implémenter le catalogue Gratuit/Premium
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (contrat et frontière ; valeurs commerciales hors périmètre)
 
 - **Objectif :** centraliser les produits, périodes et droits utilisés par
   l'interface et les services.
@@ -1195,9 +1195,28 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
 - **Critère d'acceptation :** l'offre et les droits sont lus depuis un catalogue
   unique ; scénario Free/Premium et mensuel/annuel couvert par tests ; données
   existantes jamais masquées ou supprimées.
+- **Statut (12 décembre 2026) : livré et validé** après décision du responsable sur la
+  frontière : recherches avancées (multi-personnes, groupes dans les requêtes, périodes,
+  critères croisés), Assistant enrichi, questions libres avancées et comparaisons =
+  Premium ; gestion familiale, groupes, annotations, recherche simple, Assistant sourcé,
+  export et suppression = Essentielle ; enrichissements automatiques = avantage
+  complémentaire selon l'appareil, jamais la promesse principale.
+  `premium-products.js` décrit l'offre par la valeur utilisateur et non par des composants : aucun modèle ni
+  moteur n'y figure. Plans Essentielle / Premium ; capacités avec palier, dépendance
+  facultative à une aptitude locale abstraite et état de déploiement ; règle
+  d'accès `resolveAccess()` pour chaque état de droit (`free`, `pending`, `active`,
+  `grace`, `expired`, `error`) qui conserve toujours l'accès aux données existantes ;
+  produits mensuel et annuel sans prix (fournis par la boutique) et identifiants
+  boutique à `null`, donc rien de proposable ; fonction « suggestions de personnes »
+  non annoncée. Preuve : `tests/premium-products.test.js` (11 tests). Proposition et
+  15 arbitrages (3 décidés) : `docs/architecture/offre-premium.md`. Écarts : `index.html` et
+  `app.js` inchangés (le texte « offres non définies » reste exact jusqu'à C-05) ;
+  aucune lecture du catalogue par l'interface avant C-05/D-02. Restent à décider avant les
+  achats : prix et périodes, limites, politique hors ligne, droits Web/Android,
+  fournisseurs, avantages famille, bêta, volet juridique.
 
 ### C-02 — Créer le service d'entitlements locaux
-- [ ] À faire
+- [x] Validée — 12 décembre 2026 (service et contrat d'adaptateur ; boutiques réelles : C-03/C-04)
 
 - **Objectif :** traduire l'état de la boutique en droits applicatifs cohérents.
 - **Description :** créer un `entitlement-service.js` avec états `free`,
@@ -1212,6 +1231,28 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** restauration/expiration met à jour les droits sans
   supprimer ni verrouiller consultation, export ou suppression des données.
+- **Statut (12 décembre 2026) : livré.** `entitlement-service.js` : états `free`,
+  `active`, `grace`, `expired`, `pending`, `error` ; l'état ne change que par une
+  réponse de boutique validée (statut, produit connu, fin de période ISO ; toute réponse
+  hors contrat est refusée sans écraser le dernier droit vérifié) ou par la lecture du
+  cache ; instantané figé (aucune valeur d'interface ne fixe le droit) avec produit,
+  fin de période, renouvellement automatique, dernière vérification, source et
+  indicateur « non vérifié » ; `refresh`, `restore` (adaptateur dédié, sinon requête),
+  `load` sans requête, `clear`, `subscribe` (événements d'actualisation),
+  vérifications simultanées fusionnées, annulation ; `getAccess` applique le catalogue.
+  Une période écoulée ne donne aucun droit : fin certaine si le renouvellement
+  automatique est coupé, état d'erreur « à vérifier » sinon. Le cache (un seul
+  enregistrement validé, d'une seule plateforme) vit dans `source_sync` via
+  `createEntitlementStateCache()` (`state.js`) ; le service ne lit, n'écrit ni ne
+  supprime aucune autre donnée (testé). Preuve : `tests/entitlement-service.test.js`
+  (15 tests) ; avec le catalogue, 26 tests Node ; build standard ; trois specs
+  `family`/`face-profile-state` inchangées. Écarts : `db.js` inchangé (magasin existant
+  réutilisé, sans migration) ; aucun adaptateur Play ni Web (C-03/C-04, interface
+  testée par des adaptateurs fictifs). Limites : politique hors ligne par défaut =
+  aucune prolongation propre (`offlineToleranceMs = 0`, arbitrage 9) ; un cache
+  local reste modifiable par le propriétaire de l'appareil, d'où la vérification
+  auprès de la boutique à chaque démarrage et, pour le Web, une preuve serveur (C-04) ;
+  la purge complète des données efface le cache et la restauration le reconstruit.
 
 ### C-03 — Intégrer Google Play Billing
 - [ ] À faire

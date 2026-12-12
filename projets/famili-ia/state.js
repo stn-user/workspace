@@ -25,6 +25,7 @@ import {
   remapPhotoAnnotations,
   resolveMemberMerge
 } from './family-member-merge.js';
+import { createEntitlementCache } from './entitlement-service.js';
 import {
   MEMORY_GROUP_STORE,
   createMemoryGroupId,
@@ -1026,6 +1027,19 @@ export async function addLog(action, details) {
   };
   await put('logs', logEntry);
   return logEntry;
+}
+
+/**
+ * Cache local du droit d'abonnement (C-02), dans le magasin clé-valeur existant. Il ne contient
+ * que le dernier état vérifié auprès de la boutique ; la purge complète des données l'efface et
+ * la restauration le reconstruit.
+ */
+export function createEntitlementStateCache() {
+  return createEntitlementCache({
+    get: id => get('source_sync', id),
+    put: record => put('source_sync', record),
+    remove: id => remove('source_sync', id)
+  });
 }
 
 async function resetStateUnlocked() {
