@@ -23,7 +23,8 @@ import {
   updateAlertNotificationPreferences, getAlertAssigneeId, setAlertAssignee, updateUserProfile, updateDisplayName, getNameInitial, getFullState,
   addFamilyMember, addEquipment, updateEquipment, updateEquipmentPhoto, deleteEquipment, deleteFamilyMember, updateFamilyMember,
   updatePhotoAnnotations, resetState, getDropboxIndexCheckpoint, saveDropboxIndexCheckpoint,
-  clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints, mergeFamilyMembers
+  clearDropboxIndexCheckpoint, clearDropboxIndexCheckpoints, mergeFamilyMembers,
+  getMemoryGroups, addMemoryGroup, updateMemoryGroup, deleteMemoryGroup
 } from "./state.js";
 import { previewMemberMerge } from "./family-member-merge.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
@@ -5248,7 +5249,137 @@ function renderFamilyMembers() {
       `;
     }).join('');
   }
+  renderMemoryGroups();
+}
 
+function renderMemoryGroups() {
+  const list = document.querySelector('#memory-group-list');
+  if (!list) return;
+  const groups = getMemoryGroups();
+  const members = getFamilyMembers();
+  document.querySelector('#memory-groups-count').textContent = `${groups.length} groupe${groups.length > 1 ? 's' : ''}`;
+  const addButton = document.querySelector('#add-memory-group');
+  addButton.onclick = () => openMemoryGroupDialog();
+  addButton.disabled = members.length === 0;
+  if (groups.length === 0) {
+    list.innerHTML = '<li class="family-empty"><p>Aucun groupe pour le moment.</p></li>';
+    return;
+  }
+  list.innerHTML = groups.map(group => {
+    const names = group.memberIds.map(id => members.find(member => member.id === id)?.name).filter(Boolean);
+    return `
+      <li class="ui-card member-card" data-memory-group="${escapeHtml(group.id)}">
+        <h3>${escapeHtml(group.label)}</h3>
+        <p class="household-note">${names.length ? escapeHtml(names.join(', ')) : 'Aucun membre'}</p>
+        <button type="button" class="ui-button ui-button--secondary" data-edit-memory-group="${escapeHtml(group.id)}" aria-label="Modifier le groupe ${escapeHtml(group.label)}">Modifier</button>
+      </li>`;
+  }).join('');
+  list.querySelectorAll('[data-edit-memory-group]').forEach(button => {
+    button.addEventListener('click', () => openMemoryGroupDialog(button.dataset.editMemoryGroup));
+  });
+}
+
+// Créer, renommer, modifier les membres ou supprimer un groupe local ; la suppression ne touche ni personnes ni photos.
+function openMemoryGroupDialog(groupId = null) {
+  const group = groupId ? getMemoryGroups().find(entry => entry.id === groupId) : null;
+  if (groupId && !group) return;
+  const create = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
+  const dialog = create('dialog', 'ui-dialog');
+  dialog.id = 'memory-group-dialog';
+  dialog.setAttribute('aria-labelledby', 'memory-group-title');
+  const title = create('h2', '', group ? 'Modifier le groupe' : 'Créer un groupe');
+  title.id = 'memory-group-title';
+  const titleBlock = create('div');
+  titleBlock.append(create('p', 'eyebrow', 'FAMILLE'), title);
+  const closeButton = create('button', 'ui-dialog__close', '×');
+  closeButton.type = 'button';
+  closeButton.setAttribute('aria-label', 'Fermer le groupe');
+  const header = create('div', 'ui-dialog__header');
+  header.append(titleBlock, closeButton);
+
+  const form = create('form', 'household-form');
+  const labelField = create('div', 'field');
+  const labelText = create('label', '', 'Nom du groupe');
+  labelText.htmlFor = 'memory-group-label';
+  const labelInput = create('input');
+  labelInput.id = 'memory-group-label';
+  labelInput.maxLength = 80;
+  labelInput.required = true;
+  labelInput.value = group?.label ?? '';
+  labelField.append(labelText, labelInput);
+  const fieldset = create('fieldset', 'field');
+  fieldset.append(create('legend', '', 'Membres'));
+  for (const member of getFamilyMembers()) {
+    const label = create('label');
+    const input = create('input');
+    input.type = 'checkbox';
+    input.name = 'memberIds';
+    input.value = member.id;
+    input.checked = group?.memberIds.includes(member.id) ?? false;
+    label.append(input, ` ${member.name}`);
+    fieldset.append(label);
+  }
+  const status = create('p', '');
+  status.setAttribute('role', 'status');
+  const actions = create('div', 'household-form-actions');
+  if (group) {
+    const deleteButton = create('button', 'ui-button ui-button--danger', 'Supprimer le groupe');
+    deleteButton.type = 'button';
+    deleteButton.addEventListener('click', async () => {
+      const confirmed = await askConfirmation({
+        eyebrow: 'FAMILLE',
+        title: 'Supprimer ce groupe ?',
+        paragraphs: [`Le groupe « ${group.label} » sera supprimé.`],
+        notes: ['Les personnes et les photos ne sont pas supprimées.'],
+        confirmLabel: 'Supprimer le groupe',
+        destructive: true
+      });
+      if (!confirmed) return;
+      try {
+        await deleteMemoryGroup(group.id);
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+      dialog.close();
+      renderMemoryGroups();
+      showDemoNotice('Groupe supprimé');
+    });
+    actions.append(deleteButton);
+  }
+  const cancelButton = create('button', 'ui-button ui-button--secondary', 'Annuler');
+  cancelButton.type = 'button';
+  const submitButton = create('button', 'ui-button ui-button--primary', 'Enregistrer');
+  submitButton.type = 'submit';
+  actions.append(cancelButton, submitButton);
+  form.append(labelField, fieldset, status, actions);
+  dialog.append(header, form);
+  document.body.append(dialog);
+
+  closeButton.addEventListener('click', () => dialog.close());
+  cancelButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const memberIds = [...form.querySelectorAll('input[name="memberIds"]:checked')].map(input => input.value);
+    try {
+      if (group) await updateMemoryGroup({ id: group.id, label: labelInput.value, memberIds });
+      else await addMemoryGroup({ label: labelInput.value, memberIds });
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+    dialog.close();
+    renderMemoryGroups();
+    showDemoNotice(group ? 'Groupe modifié' : 'Groupe créé');
+  });
+  dialog.showModal();
+  labelInput.focus();
 }
 
 function refreshUploadedDocumentsFromState() {

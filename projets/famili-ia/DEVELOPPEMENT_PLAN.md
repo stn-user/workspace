@@ -871,7 +871,7 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
   la source ; pas d'essai Android.
 
 ### B-03 — Créer et gérer les groupes familiaux
-- [ ] À faire
+- [x] Validée — 12 décembre 2026
 
 - **Objectif :** permettre de rechercher un ensemble de personnes récurrent.
 - **Description :** ajouter créer, renommer, modifier les membres et supprimer un
@@ -884,6 +884,14 @@ factuelles sont traçables ; le modèle n'écrit jamais dans les données.
 - **Critère d'acceptation :** groupe modifiable et supprimable depuis Famille ;
   suppression de membre nettoie les références au groupe sans effacer les autres
   membres.
+- **Statut (12 décembre 2026) : livré.** Panneau « Groupes » dans Famille
+  (`index.html`, `app.js`) : création, renommage, choix des membres et
+  suppression confirmée, via les fonctions de `state.js` de B-01 ; la suppression
+  d'un membre retire sa référence des groupes (B-01/B-02). Preuve : second
+  scénario de `tests/e2e/family.spec.js`. Écarts : pas de fichier
+  `tests/e2e/family-memory-groups.spec.js` (scénario placé dans `family.spec.js`) ;
+  `styles.css` inchangé (styles existants réutilisés). Limites : pas d'essai
+  Android réel ; pas de vérification visuelle sur mobile.
 
 ### B-04 — Sélectionner les photos locales à indexer
 - [ ] À faire

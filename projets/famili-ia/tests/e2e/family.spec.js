@@ -74,3 +74,42 @@ test("la fusion exige de résoudre les conflits, puis remappe chaque référence
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
   expect(await snapshot(page)).toEqual(after);
 });
+
+test("les groupes se créent, se modifient et se suppriment sans toucher aux personnes ni aux photos", async ({ page }) => {
+  await seed(page);
+  await page.goto("/#/famille");
+  const panel = page.locator("#memory-groups-panel");
+  await expect(panel).toContainText("1 groupe");
+
+  await panel.getByRole("button", { name: "Créer un groupe" }).click();
+  const dialog = page.locator("#memory-group-dialog");
+  await dialog.getByLabel("Nom du groupe").fill("Cousins");
+  await dialog.getByLabel("Alex").check();
+  await dialog.getByLabel("Camille", { exact: true }).check();
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  const created = panel.locator("[data-memory-group]").filter({ hasText: "Cousins" });
+  await expect(created).toContainText("Alex");
+  await expect(created).toContainText("Camille");
+
+  await panel.getByRole("button", { name: "Modifier le groupe Cousins" }).click();
+  await dialog.getByLabel("Nom du groupe").fill("Les cousins");
+  await dialog.getByLabel("Camille", { exact: true }).uncheck();
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  const renamed = panel.locator("[data-memory-group]").filter({ hasText: "Les cousins" });
+  await expect(renamed).toContainText("Alex");
+  await expect(renamed).not.toContainText("Camille");
+
+  const before = await snapshot(page);
+  await page.evaluate(async () => (await import("/state.js")).deleteFamilyMember("u-other"));
+  const afterMemberDeletion = await snapshot(page);
+  expect(afterMemberDeletion.groups).toEqual([["u-src", "u-dst"], []]);
+
+  await panel.getByRole("button", { name: "Modifier le groupe Les cousins" }).click();
+  await dialog.getByRole("button", { name: "Supprimer le groupe" }).click();
+  await page.getByRole("dialog", { name: "Supprimer ce groupe ?" }).getByRole("button", { name: "Supprimer le groupe" }).click();
+  await expect(panel).not.toContainText("Les cousins");
+  const after = await snapshot(page);
+  expect(after.groups).toEqual([["u-src", "u-dst"]]);
+  expect(after.family).toEqual(afterMemberDeletion.family);
+  expect(Object.keys(after.photos)).toEqual(Object.keys(before.photos));
+});
