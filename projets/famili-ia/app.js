@@ -10,6 +10,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { encodeBinaryFile, writeVerifiedExport } from "./verified-export.js";
 import { installMobileViewSwipe, isSmartphoneScreen } from "./mobile-view-swipe.js";
 import { buildAlertsIcs, buildAlertsSummary, exportableAlerts } from "./alert-export.js";
 import { GoogleNativeAuth } from "./google-native-auth.js";
@@ -7127,48 +7128,133 @@ function initDataManagement() {
   settings.dataset.actionsInitialized = 'true';
 
   const exportBtn = document.querySelector('#export-all-data');
-  if (exportBtn) {
-    exportBtn.addEventListener('click', () => {
-      const dataToExport = redactPhotoFactLocationsForExport(redactPhotoLocationsForExport(getFullState()));
-      const dataStr = JSON.stringify(dataToExport, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'famili-ia-data.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showDemoNotice('Données exportées vers famili-ia-data.json. Les coordonnées GPS des photos sont exclues par défaut.');
-    });
+  const pdfExportBtn = document.querySelector('#export-pdf-data');
+  const exportStatus = document.querySelector('#data-export-status');
+  let exportInProgress = false;
+
+  async function getNativeExportData(blob, mimeType) {
+    return mimeType === 'application/pdf'
+      ? encodeBinaryFile(new Uint8Array(await blob.arrayBuffer()))
+      : await blob.text();
   }
 
-  const pdfExportBtn = document.querySelector('#export-pdf-data');
-  if (pdfExportBtn) {
-    pdfExportBtn.addEventListener('click', async () => {
-      const status = document.querySelector('#data-export-status');
-      pdfExportBtn.disabled = true;
-      status.textContent = 'Préparation du rapport PDF…';
-      status.removeAttribute('data-state');
-      try {
-        const dataToExport = redactPhotoFactLocationsForExport(redactPhotoLocationsForExport(getFullState()));
-        const pdfContent = await generatePDF(dataToExport);
-        const blob = new Blob([pdfContent], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'famili-ia-data.pdf';
-        a.click();
-        URL.revokeObjectURL(url);
-        status.textContent = 'Rapport PDF généré. Pour les données détaillées, utilisez l’export JSON.';
-        showDemoNotice(status.textContent);
-      } catch (error) {
-        console.error('Impossible de générer le rapport PDF :', error);
-        status.dataset.state = 'error';
-        status.textContent = `Impossible de générer le rapport PDF : ${error.message}. Vous pouvez utiliser l’export JSON.`;
-      } finally {
-        pdfExportBtn.disabled = false;
-      }
+  async function ensureAndroidExportDirectory() {
+    const path = 'Famili-IA';
+    try {
+      const directory = await Filesystem.stat({ path, directory: Directory.Documents });
+      if (directory.type !== 'directory') throw new Error('Le chemin Documents/Famili-IA existe mais n’est pas un dossier.');
+    } catch (error) {
+      if (error?.code !== 'OS-PLUG-FILE-0008') throw error;
+      await Filesystem.mkdir({ path, directory: Directory.Documents, recursive: true });
+    }
+  }
+
+  function createAndroidExportFilename(filename) {
+    const extensionIndex = filename.lastIndexOf('.');
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    return `${filename.slice(0, extensionIndex)}-${timestamp}${filename.slice(extensionIndex)}`;
+  }
+
+  async function writeAndroidDataExport(filename, blob, mimeType) {
+    await ensureAndroidExportDirectory();
+    const timestampedFilename = createAndroidExportFilename(filename);
+    const file = await writeVerifiedExport({
+      filesystem: Filesystem,
+      path: `Famili-IA/${timestampedFilename}`,
+      directory: Directory.Documents,
+      encoding: mimeType === 'application/pdf' ? undefined : Encoding.UTF8,
+      data: await getNativeExportData(blob, mimeType),
+      expectedSize: blob.size
     });
+
+    return { ...file, filename: timestampedFilename };
+  }
+
+  async function shareVerifiedDataExport(filename, blob, mimeType) {
+    const file = await writeVerifiedExport({
+      filesystem: Filesystem,
+      path: filename,
+      directory: Directory.Cache,
+      encoding: mimeType === 'application/pdf' ? undefined : Encoding.UTF8,
+      data: await getNativeExportData(blob, mimeType),
+      expectedSize: blob.size
+    });
+
+    try {
+      const result = await Share.share({
+        title: filename,
+        files: [file.uri],
+        dialogTitle: 'Enregistrer ou partager le fichier'
+      });
+      return { ...file, recipient: result.activityType || '' };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`Le fichier a été créé et vérifié (${file.size} octets), mais le partage natif a échoué : ${detail}`);
+    }
+  }
+
+  async function runDataExport(filename, mimeType, buildContent) {
+    if (exportInProgress) return;
+    exportInProgress = true;
+    exportBtn.disabled = true;
+    pdfExportBtn.disabled = true;
+    exportStatus.removeAttribute('data-state');
+    exportStatus.textContent = `Préparation de « ${filename} »…`;
+
+    try {
+      const blob = new Blob([await buildContent()], { type: mimeType });
+      let message;
+      if (Capacitor.getPlatform() === 'android') {
+        const file = await writeAndroidDataExport(filename, blob, mimeType);
+        message = `Fichier « ${file.filename} » créé et vérifié (${file.size} octets) dans Documents/Famili-IA.`;
+        exportStatus.dataset.state = 'success';
+      } else if (isNativePlatform) {
+        const file = await shareVerifiedDataExport(filename, blob, mimeType);
+        if (file.recipient) {
+          message = `Fichier « ${filename} » créé et vérifié (${file.size} octets), puis transmis à l’application choisie. Vérifiez qu’elle l’a bien enregistré.`;
+          exportStatus.dataset.state = 'success';
+        } else {
+          message = `Fichier « ${filename} » créé et vérifié (${file.size} octets), mais le système n’a confirmé aucune application destinataire. Choisissez où l’enregistrer ou l’ouvrir.`;
+          exportStatus.dataset.state = 'warning';
+        }
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        message = `Téléchargement de « ${filename} » démarré (${blob.size} octets).`;
+        exportStatus.dataset.state = 'success';
+      }
+
+      exportStatus.textContent = message;
+      showDemoNotice(message);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(`Échec de l'export ${filename}`, error);
+      exportStatus.dataset.state = 'error';
+      exportStatus.textContent = `Échec de l’export « ${filename} » : ${detail}`;
+      showDemoNotice(exportStatus.textContent);
+    } finally {
+      exportInProgress = false;
+      exportBtn.disabled = false;
+      pdfExportBtn.disabled = false;
+    }
+  }
+
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => runDataExport('famili-ia-data.json', 'application/json', () => {
+      const dataToExport = redactPhotoFactLocationsForExport(redactPhotoLocationsForExport(getFullState()));
+      return JSON.stringify(dataToExport, null, 2);
+    }));
+  }
+
+  if (pdfExportBtn) {
+    pdfExportBtn.addEventListener('click', () => runDataExport('famili-ia-data.pdf', 'application/pdf', async () => {
+      const dataToExport = redactPhotoFactLocationsForExport(redactPhotoLocationsForExport(getFullState()));
+      return generatePDF(dataToExport);
+    }));
   }
 
   const purgeBtn = document.querySelector('#purge-all-data');

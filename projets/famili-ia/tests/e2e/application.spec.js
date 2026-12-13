@@ -810,9 +810,16 @@ test("la gestion reste accessible directement dans Paramètres, hors de l’inve
   await openView(page, "/#/plus");
   await expect(page.locator("#purge-all-data")).toBeHidden();
   await page.locator("#settings-data summary").click();
-  const download = page.waitForEvent("download");
+  const jsonDownload = page.waitForEvent("download");
   await page.locator("#export-all-data").click();
-  expect((await download).suggestedFilename()).toBe("famili-ia-data.json");
+  expect((await jsonDownload).suggestedFilename()).toBe("famili-ia-data.json");
+  await expect(page.locator("#data-export-status")).toContainText("Téléchargement de");
+
+  const pdfDownload = page.waitForEvent("download");
+  await page.locator("#export-pdf-data").click();
+  expect((await pdfDownload).suggestedFilename()).toBe("famili-ia-data.pdf");
+  await expect(page.locator("#data-export-status")).toContainText("Téléchargement de");
+
   await page.locator("#purge-all-data").click();
   await expect(page.locator("#purge-confirmation")).toBeVisible();
   await page.locator("#cancel-purge").click();

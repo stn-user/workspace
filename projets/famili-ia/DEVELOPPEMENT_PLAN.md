@@ -1473,7 +1473,7 @@ aux données conservés indépendamment de l'abonnement.
   séparément.
 
 ### D-04 — Vérifier les parcours intégrés de Phase 7
-- [ ] À faire
+- [ ] Vérification partielle effectuée — achats C-03 à C-06 et export Android à valider
 
 - **Objectif :** confirmer les critères de clôture sur les fonctionnalités livrées,
   sans lancer une campagne globale.
@@ -1489,10 +1489,70 @@ aux données conservés indépendamment de l'abonnement.
 - **Critère d'acceptation :** les tests ciblés et builds déclarés pour chaque
   plateforme passent ; tout échec ou prérequis externe non satisfait reste
   explicitement bloquant, sans être masqué par un résultat simulé.
+- **Statut (12 décembre 2026) : vérification partielle, non clôturée.** Exécuté sans
+  campagne globale ni E.4/E.5/E.6 : 202 tests Node ciblés (assistant, mémoire familiale,
+  groupes, fusion, droits, entitlements, états dégradés, coffre, IA locale, annotations,
+  timeline) passés ; 26 specs Chromium (assistant, mémoire, états dégradés, groupes, revue
+  face-match, révocation, indexation synthétique) et 4 scénarios Premium passés ; build Web
+  standard et APK Android de test (`npm run android:debug`, Gradle 8.14.3, `cap copy`) réussis,
+  APK vérifié non-release. Critères de clôture : 1 (Assistant) et 2 (mémoire) vérifiés sur
+  Web ; 3 (face-match séparé, derrière flag) vérifié par les specs face ; 5 vérifié Web
+  (états Premium, appareils sans moteur) ; 6 respecté (aucun E.4/E.5/E.6 relancé ni déclaré
+  terminé). **Critère 4 (achats et restauration) non vérifiable : C-03 à C-06 non réalisés**
+  (décisions externes : produits boutique, fournisseur, tarifs) ; aucun achat n'est simulé
+  comme réussi. Sur la Tab A8 (SM-X200, essai technique, jamais référence de performance),
+  l'APK debug démarre ; Paramètres affiche les états dégradés prévus (« IA locale non vérifiée »,
+  recherche visuelle et associations faciales désactivées, données toujours accessibles, droits non
+  appliqués). Le modèle Qwen déjà présent a été qualifié avec des scénarios textuels fictifs ; le
+  résultat était « mémoire disponible insuffisante » et la qualification n'a pas été relancée.
+  Deux photos synthétiques sans personne ont été importées sans toucher aux données antérieures.
+  Une recherche sur le nom exact `photo-test-synthetique-jardin.jpg` retourne la photo attendue ;
+  la fiche affiche son annotation d'événement et distingue la vignette locale de l'original, dont
+  l'accès est explicitement non vérifié. L'éditeur d'annotations et de date corrigée s'ouvre ;
+  aucun changement n'y a été enregistré. L'export n'a pas été déclenché sur la tablette, car il
+  pourrait inclure les documents préexistants sur l'appareil.
+  **Vérification complémentaire sur un AVD Android 16/API 36 neuf**, sans réseau et contenant
+  uniquement les deux photos synthétiques : la recherche `jardin` retourne une photo ; l'événement
+  et la date corrigée (11 décembre 2026) sont enregistrés et visibles dans le résultat ; le détail
+  confirme que seule la vignette locale est affichée et que l'accès à l'original n'est pas vérifié.
+  L'inventaire affiche les deux photos importées. Les actions d'export JSON et PDF affichent un
+  message de réussite, mais aucun fichier correspondant n'a été trouvé dans le stockage partagé
+  ni dans les fichiers privés de l'application : l'export Android n'est donc pas validé et ce retour
+  de réussite doit être investigué. Coffre facial réel et achats non essayés. Les autres parcours
+  « Android » restent de l'émulation mobile dans Chromium ; droits Premium non appliqués par défaut
+  (`VITE_PREMIUM_GATING`).
+
+### D-04A — Investigation et correction de l'export Android
+- [ ] Vérification partielle — ouverture PDF dans une application Android compatible et anciens Android à confirmer
+
+- **Cause racine :** JSON et PDF utilisaient une URL `blob:` puis un clic sur un lien de téléchargement.
+  Android WebView ne fournit pas le téléchargement navigateur attendu ; l'interface affichait pourtant
+  le succès sans vérifier la création du fichier. Le partage natif seul n'est pas une solution fiable :
+  l'AVD de test ne disposait d'aucune application destinataire.
+- **Correction :** sur Android, écrire chaque export sous un nom horodaté dans
+  `Documents/Famili-IA/`, puis vérifier l'URI locale, la taille et la relecture exacte avant d'afficher
+  le succès. Le PDF est transmis au système de fichiers en base64. Les échecs d'écriture ou de
+  vérification restent visibles dans l'interface. Le téléchargement Web est conservé ; iOS garde son
+  partage natif après vérification. Les permissions Capacitor sont limitées à Android 10 (API 29) et
+  antérieur ; aucune permission de stockage n'est nécessaire sur l'AVD Android 16.
+- **Preuve Android :** AVD neuf Android 16/API 36, réseau désactivé, données fictives uniquement.
+  JSON présent et listé dans `Documents/Famili-IA/` :
+  `famili-ia-data-2026-12-12T11-30-40-640Z.json` (771 octets), relu depuis l'AVD et parsé avec
+  `JSON.parse`. PDF présent dans le même dossier :
+  `famili-ia-data-2026-12-12T11-30-43-552Z.pdf` (1 659 octets), relu depuis l'AVD ; signature
+  `%PDF-1.7`, une page et extraction de 18 éléments texte par PDF.js. La vue Documents
+  Android liste le PDF avec son type et sa taille, mais l'AVD indique « Can't open file » : aucun
+  lecteur PDF compatible n'y est installé. L'ouverture dans une application native reste donc à
+  confirmer sur un Android disposant d'un lecteur ; aucun essai n'a été fait sur la tablette contenant
+  des données préexistantes. Les Android 10 et antérieurs n'ont pas été testés.
+- **Vérifications ciblées :** 4 tests Node `verified-export.test.js`, le scénario E2E ciblé JSON/PDF
+  de `application.spec.js`, `node --check app.js` et `node --check verified-export.js` passent ;
+  `npm run android:debug` produit l'APK debug. Aucune suite complète Famili-IA n'a été relancée.
 
 **Clôture du Lot D :** mêmes contrats de résultats et droits sur Assistant,
 Recherche et achats ; états dégradés compréhensibles ; tests ciblés Web/Android
 passants, sans élargissement au corpus de tests global.
+
 
 ## Ordre d'exécution, chemin critique et clôture
 
