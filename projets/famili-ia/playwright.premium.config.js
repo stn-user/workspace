@@ -28,6 +28,7 @@ export default defineConfig({
       VITE_GOOGLE_APP_ID: "",
       VITE_GOOGLE_ANDROID_CLIENT_ID: "",
       VITE_MICROSOFT_CLIENT_ID: "",
+      VITE_REVENUECAT_ANDROID_API_KEY: "",
       VITE_DROPBOX_APP_KEY: "cle-publique-fictive",
       VITE_PREMIUM_GATING: "1",
       VITE_PREMIUM_TEST_ADAPTER: "1"

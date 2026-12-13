@@ -62,6 +62,7 @@ import { findIndexDeadlines } from "./index-deadline-search.js";
 import { createUnifiedIndexQuery, isWithinDateRange, mergeUnifiedIndexFilters } from "./unified-index-query.js";
 import { createFamilyMemoryService } from "./family-memory-service.js";
 import { createEntitlementService } from "./entitlement-service.js";
+import { createRevenueCatAndroidAdapter } from "./revenuecat-android-adapter.js";
 import { createPremiumAccess } from "./premium-access.js";
 import { describeDeviceCapabilities } from "./device-capabilities.js";
 import { LOCAL_CAPABILITIES } from "./premium-products.js";
@@ -507,18 +508,19 @@ const experimentalIndex = new IndexSession();
 const premiumEnforced = import.meta.env.VITE_PREMIUM_GATING === "1";
 const premiumTestAdapterEnabled = import.meta.env.VITE_PREMIUM_TEST_ADAPTER === "1";
 let faceFeatureMounted = false;
+const billingPlatform = Capacitor.getPlatform() === "android" ? "android" : "web";
+const testBillingAdapter = premiumTestAdapterEnabled ? {
+  platform: billingPlatform,
+  queryEntitlement: async () => {
+    const injected = window.__faTestEntitlement;
+    if (injected?.error) throw new Error("Boutique indisponible.");
+    return injected ?? { status: "none", productId: null };
+  }
+} : null;
 const entitlementService = createEntitlementService({
-  adapter: {
-    platform: Capacitor.getPlatform() === "android" ? "android" : "web",
-    // Aucune boutique n'est raccordée (C-03/C-04) : le droit vient de l'adaptateur de test seulement
-    // dans les builds de test, sinon l'absence d'achat.
-    queryEntitlement: async () => {
-      if (!premiumTestAdapterEnabled) return { status: "none", productId: null };
-      const injected = window.__faTestEntitlement;
-      if (injected?.error) throw new Error("Boutique indisponible.");
-      return injected ?? { status: "none", productId: null };
-    }
-  },
+  adapter: testBillingAdapter ?? (billingPlatform === "android"
+    ? createRevenueCatAndroidAdapter({ apiKey: import.meta.env.VITE_REVENUECAT_ANDROID_API_KEY })
+    : { platform: "web", queryEntitlement: async () => ({ status: "none", productId: null }) }),
   cache: createEntitlementStateCache()
 });
 const premiumAccess = createPremiumAccess({

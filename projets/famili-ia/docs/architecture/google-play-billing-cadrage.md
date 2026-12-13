@@ -1,8 +1,19 @@
 # C-03 — Cadrage de Google Play Billing
 
-**État au 13 décembre 2026 :** cadrage réalisé, aucun achat intégré, produit Play,
-paquet ou changement métier ajouté. La recommandation est de ne pas démarrer
-l'intégration complète avant résolution des prérequis listés ci-dessous.
+> **Mise à jour :** ce cadrage du 13 décembre 2026 est une analyse antérieure à
+> la comparaison finale. Sa recommandation d'un pont natif et d'un backend
+> Famili-IA est remplacée par la
+> [recommandation d'architecture de monétisation](./monetisation-architecture-comparison.md),
+> qui propose RevenueCat pour Play et le Web. RevenueCat pour Android a depuis
+> été approuvé sous conditions ; le blocage de gouvernance est levé et
+> l'implémentation Android est en cours. Voir le
+> [registre de décision](./c03-revenuecat-governance-decision.md) et le
+> [rapport d'implémentation](./c03-revenuecat-implementation.md). Le Web reste
+> hors de la mission actuelle.
+
+**État du cadrage initial au 13 décembre 2026 :** aucun achat intégré ni produit
+Play n'était configuré. Les constats historiques ci-dessous précèdent
+l'intégration partielle décrite dans le rapport courant.
 
 ## 1. Synthèse
 

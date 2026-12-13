@@ -1274,62 +1274,89 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   la purge complète des données efface le cache et la restauration le reconstruit.
 
 ### C-03 — Intégrer Google Play Billing
-- [ ] Cadrage et décisions proposées livrés — intégration non démarrée
+- [ ] En cours — adaptateur et build Android prêts ; configuration et essais Play réels restants
+
+- **Décision de gouvernance approuvée :**
+  [registre RevenueCat C-03](./docs/architecture/c03-revenuecat-governance-decision.md).
+  RevenueCat + Google Play Billing sont retenus pour Android. RevenueCat Billing
+  + Stripe sont la cible Web future, hors de ce lot. Les risques résiduels
+  documentés ont été acceptés ; le blocage de gouvernance est levé. Les
+  conditions permanentes interdisent tout contenu Famili-IA, identifiant
+  familial/publicitaire ou attribut utilisateur supplémentaire.
+- **Produit :** périodes mensuelle et annuelle ; aucun essai gratuit, promotion
+  ou publicité au lancement. Android et Web restent indépendants, sans compte,
+  partage d'entitlement ou synchronisation interplateforme au lancement.
+- **Rapport d'implémentation et validation :**
+  [C-03 RevenueCat Android](./docs/architecture/c03-revenuecat-implementation.md).
+  L'adaptateur C-02, le catalogue/achat/restauration, les tests fictifs,
+  l'enregistrement du plugin natif et la compilation Android debug sont
+  implémentés. Le lot reste ouvert : le projet RevenueCat, les produits/base
+  plans Play, la clé SDK publique et les essais réels ne sont pas configurés ou
+  vérifiés. Le rapport initial de blocage est conservé comme historique :
+  [contrôle préalable](./docs/architecture/c03-revenuecat-decision-blockage.md).
+  Les questions préparées au support n'ont pas été envoyées et ne bloquent plus
+  la décision approuvée :
+  [questions et grille](./docs/architecture/c03-revenuecat-questions-decision.md).
 
 - **Rapport de cadrage (13 décembre 2026) :**
   [Google Play Billing — C-03](./docs/architecture/google-play-billing-cadrage.md).
-  Aucun code métier, produit Play ou dépendance n'a été ajouté.
+  Les constats d'état qu'il contient sont historiques et précédents à
+  l'intégration partielle.
 - **Décisions proposées (13 décembre 2026) :**
   [Décisions C-03](./docs/architecture/google-play-billing-decisions.md).
-  Recommandations : abonnement mensuel + annuel sans promotion initiale, droits
-  C-01 inchangés et données toujours accessibles après expiration, vérificateur
-  Famili-IA minimal, pont Capacitor natif maintenu dans le dépôt et un produit
-  `familiia_premium` avec base plans `monthly`/`annual`. Ces propositions ne
-  valent pas approbation commerciale ou contractuelle. Conclusion : **NON prêt
-  pour l'intégration complète** tant que le responsable produit n'a pas approuvé
-  la stratégie et la portée Android/Web, que l'opérateur/hébergement et la
-  conservation du backend ne sont pas décidés, et que le pont n'est pas approuvé.
-  Les prix et la Console bloquent les essais réels, pas les tests isolés.
+  Leurs recommandations de backend et de pont maintenus par Famili-IA sont
+  historiques et ont été remplacées par la
+  [comparaison d'architecture de monétisation](./docs/architecture/monetisation-architecture-comparison.md).
+  Le choix RevenueCat pour Android est désormais approuvé ; le choix de paiement
+  Web, notamment Stripe, n'est pas décidé par la présente mission. Aucun code
+  métier, produit boutique, dépendance ni transfert de données n'a été ajouté.
 
 - **Objectif :** permettre l'achat Android mensuel/annuel, la restauration et la
   lecture de l'état d'abonnement.
-- **Description :** ajouter un `google-play-billing-adapter.js` derrière une
-  interface commune ; gérer attente, succès, annulation, erreur, renouvellement,
-  restauration et lien vers la gestion de l'abonnement Google Play. Ajouter le
-  pont Capacitor retenu et ses produits Play ; n'envoyer au service de facturation
-  que les jetons et métadonnées de transaction nécessaires, jamais le contenu
-  local.
-- **Fichiers impactés :** `google-play-billing-adapter.js` (nouveau),
-  `package.json`, `package-lock.json`, `capacitor.config.json`,
-  `android/app/build.gradle`, `android/app/src/main/java/fr/familiia/app/MainActivity.java`,
-  `tests/google-play-billing-adapter.test.js` (nouveau).
-- **Dépendances :** C-01, C-02, choix du pont compatible avec Capacitor 8,
-  décisions C-01 #5/#10/#13/#15, vérificateur serveur sécurisé utilisant Google
-  Play Developer API, configuration Console et comptes de test. Détail et risques :
-  [rapport de cadrage C-03](./docs/architecture/google-play-billing-cadrage.md) et
-  [décisions proposées C-03](./docs/architecture/google-play-billing-decisions.md).
-- **Effort estimé :** L (6–10 j.p.).
-- **Critère d'acceptation :** achat et query/restore Play donnent l'entitlement
-  attendu ; abandon et erreurs sont explicites ; expiration ne supprime aucune
-  donnée ; aucune photo/document n'apparaît dans les requêtes de facturation.
+- **Description :** si la recommandation est approuvée, ajouter un adaptateur
+  RevenueCat Android derrière l'interface C-02 ; gérer attente, succès,
+  annulation, erreur, renouvellement, restauration et lien vers la gestion
+  Google Play. Google Play Billing reste le canal d'achat Android. N'envoyer à
+  RevenueCat que les données de transaction nécessaires, jamais le contenu local.
+- **Fichiers impactés :** adaptateur RevenueCat Android (nouveau),
+  `package.json`, `package-lock.json`, configuration Android/Capacitor et tests
+  ciblés d'adaptateur ; pont natif et API serveur Famili-IA non prévus avec
+  l'architecture recommandée.
+- **Dépendances :** C-01, C-02, approbation explicite de la recommandation,
+  compatibilité Capacitor 8, décision C-01 #5/#10/#13/#15, projet et DPA
+  RevenueCat, configuration Play Console et comptes de test. Détail :
+  [comparaison d'architecture](./docs/architecture/monetisation-architecture-comparison.md).
+- **Spike :** Capacitor 8 / RevenueCat 15.2.0 compatibles au build ; module
+  natif compilé avec AGP 8.13.0 / Gradle 8.14.3 et APK debug produit. Le
+  wrapper est préservé. Le retour d'achat sur appareil réel reste à vérifier.
+- **Dépendances restantes :** projet RevenueCat, entitlement `premium`,
+  offering RevenueCat avec packages `MONTHLY`/`ANNUAL`, produits/base plans et
+  prix Play, `VITE_REVENUECAT_ANDROID_API_KEY` dans `.env.local` ignoré par Git,
+  license testers et validation des flux/données réels.
+- **Critère de clôture :** query, achat et restauration vérifiés sur Play réel ;
+  états actifs, absents, annulés, en attente, expirés et erreurs établis ;
+  réponse non vérifiée/incomplète sans droit ; données envoyées observées et
+  absence de contenu/attributs interdits confirmée ; documentation de validation
+  achevée. Ne pas commencer C-04.
 
 ### C-04 — Livrer la stratégie d'abonnement Web
 - [ ] À faire
 
 - **Objectif :** proposer l'achat et le renouvellement Premium dans la version Web.
-- **Description :** créer un `web-billing-adapter.js` et le raccordement à un
-  paiement hébergé ; prévoir une API de facturation isolée pour créer la session,
-  recevoir l'état de paiement et délivrer un entitlement vérifiable. Aucun contenu
-  Famili-IA ne rejoint ce service. Recommandation : fournisseur Web hébergé et
-  droit limité à ce canal au lancement ; pas de transfert Web/Android sans compte
-  de facturation explicitement approuvé.
-- **Fichiers impactés :** `web-billing-adapter.js` (nouveau),
-  `api/billing/checkout.js` (nouveau), `api/billing/webhook.js` (nouveau),
-  `entitlement-service.js`, `package.json`, `tests/web-billing-adapter.test.js`
-  (nouveau).
-- **Dépendances :** C-01, C-02 et arbitrage fournisseur/hébergement. Le reste des
-  lots continue sans ce choix.
-- **Effort estimé :** L (6–10 j.p.).
+- **Description :** créer un `web-billing-adapter.js` et le raccordement à la
+  cible future approuvée RevenueCat Billing + Stripe, dans le cadre séparé de
+  C-04. RevenueCat Web SDK et RevenueCat Billing remplaceront l'API
+  d'entitlements Famili-IA.
+  L'achat Web restera distinct de l'achat Android et aucun transfert ne sera
+  activé sans compte. Aucun contenu Famili-IA ne rejoint ces services.
+- **Fichiers impactés :** adaptateur RevenueCat Web (nouveau),
+  `package.json`, `package-lock.json`, `entitlement-service.js` et tests ciblés ;
+  les endpoints Famili-IA de checkout/webhook décrits dans la proposition
+  initiale ne sont pas prévus avec l'architecture recommandée.
+- **Dépendances :** C-01, C-02, approbation du fournisseur, du DPA et du modèle
+  d'identité ; projet RevenueCat, configuration Stripe/RevenueCat Billing,
+  prix et comptes de test.
+- **Effort estimé :** M/L (5–8 j.p., estimation à confirmer par spike).
 - **Critère d'acceptation :** paiement réussi, refusé, annulé, renouvelé et expiré
   sont représentés sans ambiguïté ; preuve de paiement/entitlement vérifiable ;
   les seules données transmises sont celles de la transaction.
@@ -1348,7 +1375,8 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
 - **Dépendances :** C-01, C-03 et C-04.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** prix et période affichés viennent du store actif ;
-  aucune offre ne semble achetée avant retour confirmé de la boutique.
+  avec RevenueCat, de l'offre RevenueCat du canal actif ; aucune offre ne semble
+  achetée avant retour confirmé de la boutique.
 
 ### C-06 — Créer l'écran Abonnement, restauration et expiration
 - [ ] À faire
@@ -1362,10 +1390,11 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   `entitlement-service.js`, adaptateurs Android/Web,
   `tests/e2e/premium-subscription.spec.js` (nouveau).
 - **Dépendances :** C-02 à C-05.
-- **Effort estimé :** M (3–5 j.p.).
+- **Effort estimé :** S/M (2–4 j.p., estimation à confirmer après choix du SDK).
 - **Critère d'acceptation :** cas achat, restauration, expiration, résiliation
   demandée et erreur sont visibles ; résilier n'efface rien ; le délai de fin de
-  droit suit la réponse de la boutique.
+  droit suit la réponse de la boutique ; la restauration et la gestion sont
+  proposées par le fournisseur du canal d'achat.
 
 **Clôture du Lot C :** offre et produits configurés ; achat, restauration et cycle
 de vie prouvés séparément sur Play et Web ; entitlements cohérents ; droits d'accès
@@ -1905,16 +1934,74 @@ ni « limites du matériel » ni « limites du build » n'est établie pour les 
 cibles ; le banc de référence (`scripts/bench-local-llm.mjs`, plan
 `scripts/plans/native-ab-redmi-8gb.json`) attend le Redmi Note 17 Pro, et le drapeau
 reste désactivé jusqu'à confirmation d'une variante i8mm sans plantage.
-*Priorité des prochains travaux avant clôture :* évaluer le compromis
-**performance/qualité** des modèles et quantifications Qwen candidats sur des
-appareils réels, en commençant par des comparaisons contrôlées sur le Pixel 10a :
-Q8_0 de référence contre Q4_K_M (banc uniquement jusqu'à validation de licence
-et de qualité), puis autres candidats explicitement épinglés. Utiliser des
-prompts et documents synthétiques identiques ; couvrir chargement à froid,
-réponses à froid/chaud simples et documentaires, première réponse visible,
-réponse complète, citations, abstention, stabilité, PSS, mémoire disponible et
-thermique. Corriger le calcul `firstTokenMs` du banc avant de retenir cette
-métrique ; mesurer la mémoire disponible également pendant le chargement.
+**Prochaine étape à réaliser — Comparaison exploratoire des modèles légers sur
+Pixel 10a.** Le Pixel 10a (Android 17/API 37, Tensor G4, cible Android 8 Go)
+est le principal appareil de mesure. Le run exploratoire existant de
+Qwen3-1.7B Q8_0 (chargement ≈ 80,8 s, premier jeton recalculé ≈ 20 s,
+décodage ≈ 3,31 jetons/s) montre qu'un démarrage est possible sous le seuil de
+préqualification, mais ne constitue ni une qualification ni une mesure
+directement comparable à la campagne. L'objectif de celle-ci est de comparer
+qualité des réponses, latence, mémoire et viabilité d'usage, pas de vérifier si
+un modèle démarre.
+
+**Candidats à mesurer :**
+
+1. Qwen3-0.6B Q4_K_M — même famille que la référence, modèle léger pour
+   l'exécution locale.
+2. Qwen3-0.6B Q8_0 — même architecture, pour mesurer le coût de la
+   quantification par rapport au candidat Q4_K_M.
+3. Qwen2.5-0.5B-Instruct Q4_K_M — candidat multilingue léger.
+
+Avant le test, épingler pour chaque artefact sa provenance, son nom/version,
+sa taille, son SHA-256 et les conditions de licence applicables ; vérifier
+l'intégrité avant mesure. Ces modèles restent réservés au banc tant que leur
+licence et leur qualité ne sont pas validées. Consigner la mémoire disponible,
+le statut thermique Android et la température de la batterie au début de la
+campagne. Corriger le calcul erroné de `firstTokenMs` du banc ; si la correction
+n'est pas intégrée, décrire la méthode de recalcul et l'appliquer à tous les
+candidats de manière identique.
+
+Pour tous les candidats, conserver le même appareil, la même build et le même
+runtime, les mêmes paramètres, le même prompt et le même contexte synthétique.
+Consigner les conditions et l'état de chaque mesure afin que les résultats
+soient reproductibles, sans modifier d'autre facteur entre candidats.
+
+**Mesures et protocole :**
+
+- Chargement : temps de chargement du modèle.
+- Réactivité : premier jeton corrigé et temps total de génération.
+- Débit : jetons/s en préfill et en décodage.
+- Mémoire : mémoire disponible avant chargement, PSS après chargement, PSS
+  maximal observé et minimum de mémoire disponible observé.
+- Thermique : statut thermique Android et température batterie au début et à la
+  fin.
+- Issue de chaque essai : succès, erreur, abandon ou arrêt forcé par Android.
+- Qualité : utiliser les mêmes 10 prompts Famili-IA synthétiques pour tous les
+  modèles, couvrant question familiale simple, recherche d'information
+  personnelle fictive, résumé, organisation, conversation, ambiguïté, demande
+  multilingue simple, reformulation, question de mémoire et synthèse. Attribuer
+  à chaque réponse uniquement « satisfaisant », « acceptable » ou
+  « insuffisant », avec une justification ; ne pas établir de classement
+  subjectif.
+
+**Livrable attendu :** un rapport comparatif avec un tableau des trois modèles
+(taille du fichier, chargement, premier jeton corrigé, débit, mémoire et
+température), les issues et évaluations justifiées, ainsi qu'une analyse qui
+répond explicitement :
+
+1. Quel modèle offre la meilleure réactivité ?
+2. Quel modèle offre le meilleur compromis qualité/latence ?
+3. Quel modèle paraît le plus réaliste pour un lancement Famili-IA sur
+   smartphone Android 8 Go ?
+4. Les résultats justifient-ils de poursuivre ou non l'évaluation de
+   Qwen3-1.7B ?
+
+Conclure par une recommandation exploratoire distinguant candidat recommandé,
+candidat secondaire et candidat à écarter. Cette recommandation n'est pas une
+décision d'adoption : aucun modèle ni profil n'est qualifié par cette campagne,
+et aucun seuil, palier ou critère de qualification n'est modifié. Consigner les
+résultats et limites dans la documentation de validation avant toute décision
+ultérieure de Phase 7bis.
 
 Le run Pixel est un premier indice, pas un profil : il ne modifie pas le seuil
 de préqualification de 3,2 Gio, ne permet pas de conclure à l'acceptabilité UX

@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig(({ mode }) => {
+  const androidBillingBuild = process.env.VITE_ANDROID_BILLING === "1";
   const plugins = [
     {
       name: "copy-classic-demo-assets",
@@ -275,6 +276,7 @@ export default defineConfig(({ mode }) => {
   return {
     build: {
       rollupOptions: {
+        external: androidBillingBuild ? [] : ["@revenuecat/purchases-capacitor"],
         input: mode === "siglip2-test" || mode === "siglip2-pilot" ? {
           main: resolve(projectRoot, "index.html")
         } : {

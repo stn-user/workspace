@@ -76,6 +76,7 @@ try {
     } else {
         Remove-Item Env:VITE_SIGLIP2_ANDROID_TEST -ErrorAction SilentlyContinue
     }
+    $env:VITE_ANDROID_BILLING = '1'
     & npm.cmd run $buildScript
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed; APK build stopped.' }
     # `cap sync` réécrit gradle-wrapper.properties (Gradle 9.7.1 avec l'empreinte de 8.14.3) ; `cap copy` ne copie que le web.

@@ -15,6 +15,8 @@
  *   platform: 'android' | 'web'
  *   queryEntitlement({ signal }) -> Promise<StoreEntitlement>
  *   restore?({ signal }) -> Promise<StoreEntitlement>
+ *   getProducts?() -> Promise<StoreProduct[]>
+ *   purchase?({ productId, signal }) -> Promise<StoreEntitlement>
  * StoreEntitlement : { status: 'none'|'active'|'grace'|'expired'|'pending',
  *                      productId: string|null, periodEnd?: ISO|null, autoRenew?: boolean }
  */
@@ -29,6 +31,7 @@ const STORE_STATUSES = Object.freeze(['none', 'active', 'grace', 'expired', 'pen
 const CACHEABLE_STATES = Object.freeze(['free', 'active', 'grace', 'expired', 'pending']);
 const CACHE_KEYS = 'autoRenew,expiresAt,lastVerifiedAt,platform,productId,schemaVersion,state';
 const PRODUCT_IDS = new Set(PRODUCTS.map(product => product.id));
+const PRODUCT_PERIODS = new Map(PRODUCTS.map(product => [product.id, product.period]));
 
 export class EntitlementError extends Error {
   constructor(code, message) {
@@ -75,6 +78,35 @@ function normalizeStoreResponse(raw, { platform, now }) {
     autoRenew: raw.autoRenew ?? null,
     lastVerifiedAt: new Date(now()).toISOString()
   };
+}
+
+function normalizeProductsResponse(raw) {
+  if (!Array.isArray(raw)) {
+    throw new EntitlementError('invalid-store-response', 'Catalogue de boutique invalide.');
+  }
+  const seen = new Set();
+  return raw.map(product => {
+    if (
+      !product ||
+      !PRODUCT_IDS.has(product.id) ||
+      product.period !== PRODUCT_PERIODS.get(product.id) ||
+      !Number.isFinite(product.price) ||
+      product.price < 0 ||
+      typeof product.priceString !== 'string' ||
+      typeof product.currencyCode !== 'string' ||
+      seen.has(product.id)
+    ) {
+      throw new EntitlementError('invalid-store-response', 'Produit de boutique invalide.');
+    }
+    seen.add(product.id);
+    return Object.freeze({
+      id: product.id,
+      period: product.period,
+      price: product.price,
+      priceString: product.priceString,
+      currencyCode: product.currencyCode
+    });
+  });
 }
 
 /** Relit un enregistrement de cache ; tout enregistrement altéré, ancien ou d'une autre plateforme est ignoré. */
@@ -175,11 +207,11 @@ export function createEntitlementService({
     return next;
   }
 
-  async function query(method, reason, { signal } = {}) {
+  async function query(method, reason, { signal, ...adapterOptions } = {}) {
     if (signal?.aborted) throw new DOMException('Vérification annulée.', 'AbortError');
     const previous = snapshot();
     try {
-      const response = await adapter[method]({ signal });
+      const response = await adapter[method]({ ...adapterOptions, signal });
       if (signal?.aborted) throw new DOMException('Vérification annulée.', 'AbortError');
       const record = normalizeStoreResponse(response, { platform, now });
       current = { record, source: 'store' };
@@ -226,6 +258,23 @@ export function createEntitlementService({
     refresh: options => single('queryEntitlement', 'refresh', options),
 
     restore: options => single(typeof adapter.restore === 'function' ? 'restore' : 'queryEntitlement', 'restore', options),
+
+    async getProducts() {
+      if (typeof adapter.getProducts !== 'function') {
+        throw new EntitlementError('store-unavailable', 'Le catalogue de la boutique est indisponible.');
+      }
+      return normalizeProductsResponse(await adapter.getProducts());
+    },
+
+    purchase(productId, options = {}) {
+      if (typeof adapter.purchase !== 'function') {
+        throw new EntitlementError('store-unavailable', 'L’achat n’est pas disponible sur cette plateforme.');
+      }
+      if (!PRODUCT_IDS.has(productId)) {
+        throw new EntitlementError('invalid-product', 'Produit Premium inconnu.');
+      }
+      return single('purchase', 'purchase', { ...options, productId });
+    },
 
     /** Efface le cache et revient à l'état gratuit non vérifié ; ne touche à aucune donnée utilisateur. */
     async clear() {

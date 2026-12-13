@@ -1,8 +1,18 @@
 # C-03 — Décisions proposées avant Google Play Billing
 
+> **Mise à jour :** les recommandations de backend et de pont contenues dans ce
+> document sont historiques. La comparaison ultérieure
+> [RevenueCat ou backend Famili-IA](./monetisation-architecture-comparison.md)
+> recommande RevenueCat pour Android et Web. RevenueCat pour Android a depuis
+> été approuvé sous conditions et l'intégration Android est en cours. Voir le
+> [registre de gouvernance](./c03-revenuecat-governance-decision.md) et le
+> [rapport d'implémentation](./c03-revenuecat-implementation.md). Le Web relève
+> d'un lot distinct.
+
 **Date :** 13 décembre 2026  
-**Statut :** recommandations de conception à faire approuver ; aucune intégration,
-configuration Play ou dépendance n'est réalisée.
+**Statut historique au 13 décembre 2026 :** recommandations de conception
+antérieures à l'approbation produit et à l'intégration partielle décrite dans le
+rapport C-03 courant.
 
 Ce document transforme le cadrage C-03 en une base de décisions directement
 exploitable. Une recommandation documentée ne vaut pas approbation commerciale,
