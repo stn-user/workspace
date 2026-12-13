@@ -87,20 +87,22 @@ présentés à part, comme un avantage complémentaire qui ne conditionne pas l'
 | 2 | ✅ **Décidé** — Groupes familiaux (gestion) gratuits | — | — |
 | 3 | ✅ **Décidé** — Assistant à réponses sourcées gratuit | — | — |
 | 4 | Nom du palier gratuit : « Essentielle » (proposé) ou « Gratuit » (intitulé du plan) | « Essentielle » dans l'interface | C-05 |
-| 5 | **Prix** mensuel et annuel, devise, remise annuelle, essai gratuit | Décision commerciale ; saisie dans les boutiques, jamais dans le code | C-03, C-04, C-05 |
+| 5 | **Prix** mensuel et annuel, devise, remise annuelle, essai gratuit | Proposition C-03 : mensuel + annuel, sans essai ni offre introductive au lancement ; montants, territoires et remise restent à approuver et saisir dans les boutiques, jamais dans le code | C-03, C-04, C-05 |
 | 6 | **Limites Premium** (quotas d'usage) | Aucun quota : pas de limite artificielle | C-05 |
 | 7 | Vente sur un **appareil sans enrichissement** : l'achat est-il permis ? | Oui, avec mention « selon l'appareil » ; le cœur du Premium n'en dépend pas | C-05 |
 | 8 | **Annonce des enrichissements** : formulation et moment de leur communication | « Lorsqu'ils sont disponibles » ; suggestions de personnes non annoncées | C-05, FACE-007 |
 | 9 | **Hors ligne / erreur boutique** : durée pendant laquelle un droit mis en cache reste honoré | À fixer avec C-02 (recommandé : suivre la réponse de la boutique, sans prolongation propre) | C-02 |
-| 10 | **Droits par plateforme** : Web et Android séparés, sans compte ni transfert | Confirmer ; aucun compte Famili-IA au lancement | C-03, C-04 |
+| 10 | **Droits par plateforme** : Web et Android séparés, sans compte ni transfert | Proposition C-03 : droit Android rattaché au compte Google Play ; aucun compte Famili-IA ni transfert Web/Android au lancement ; approbation requise | C-03, C-04 |
 | 11 | **Avantages famille** (cités en C-05) : un abonnement couvre-t-il plusieurs appareils du foyer ? | Non au lancement (pas de compte) ; partage de la boutique à étudier séparément | C-05 |
 | 12 | **Utilisateurs de la bêta** : les fonctions Premium accessibles aujourd'hui sont-elles maintenues ? | Décision explicite avant publication ; sinon l'activation du verrou les retire | D-02 |
-| 13 | **Fournisseur de paiement Web**, hébergement de l'API, pont Capacitor Play | Choix technique et contractuel à documenter | C-03, C-04 |
+| 13 | **Fournisseur de paiement Web**, hébergement de l'API, pont Capacitor Play | Proposition C-03 : pont natif Play maintenu par Famili-IA ; opérateur/hébergement du vérificateur à choisir ; fournisseur Web reste séparé et à décider | C-03, C-04 |
 | 14 | **Mentions légales et consommateur** : résiliation, rétractation, information avant achat | Validation par le conseil juridique | C-05, C-06 |
-| 15 | Produits boutique : identifiants et périodes à créer (`STORE_PRODUCT_IDS`, `null` aujourd'hui) | À créer après les décisions 5 et 10 | C-03, C-04 |
+| 15 | Produits boutique : identifiants et périodes à créer (`STORE_PRODUCT_IDS`, `null` aujourd'hui) | Proposition C-03 : `familiia_premium` avec base plans `monthly` et `annual` ; IDs définitifs à approuver avant création | C-03, C-04 |
 
-Les décisions 1 à 3 sont prises. Les décisions 5, 10, 13 et 15 bloquent l'achat réel ; le
-catalogue reste configurable en attendant.
+Les décisions 1 à 3 sont prises. Les lignes 5, 10, 13 et 15 ci-dessus restent
+des propositions C-03, non des arbitrages approuvés. Elles bloquent l'achat réel
+jusqu'à approbation ; voir le [document de décisions C-03](./google-play-billing-decisions.md).
+Le catalogue reste configurable en attendant.
 
 ## Raccordement aux fonctionnalités (D-02)
 

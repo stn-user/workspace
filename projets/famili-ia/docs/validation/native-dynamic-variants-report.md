@@ -1,14 +1,14 @@
 # Build dynamique llama.cpp et banc natif — lots A à C (Phase 7bis)
 
-**Date : 11 décembre 2026. La Phase 7bis reste ouverte ; aucun seuil, palier ni profil matériel n'est modifié ou figé.**
+**Mis à jour le 13 décembre 2026. La Phase 7bis reste ouverte ; aucun seuil, palier ni profil matériel n'est modifié ou figé.**
 
 ## Cadre
 
 - La **Galaxy Tab A8** est classée Non compatible. Elle sert ici aux **tests techniques du moteur** uniquement
   (sélection de variante, repli, chargement JNI, validation du build dynamique). Ses débits **ne sont pas** une
   référence de performance et ne servent ni à calibrer les profils ni à conclure sur les temps de réponse.
-- Les mesures de performance destinées à calibrer les profils Compatible et Compatible limité relèvent du
-  **Redmi Note 17 Pro** et d'autres appareils représentatifs. Le protocole est prêt, il n'a pas été exécuté.
+- Le protocole A/B de référence a été préparé pour un appareil 6–8 Go. Un run exploratoire Qwen3-1.7B Q8_0 a
+  maintenant été exécuté sur Google Pixel 10a ; il ne remplace pas le protocole complet et ne qualifie aucun profil.
 - Le drapeau `-PfamiliaCpuVariants=true` reste **désactivé par défaut** : le build standard est inchangé
   (un seul `libfamiliia_local_llm.so`, `c++_static`, aucun point d'entrée de mesure).
 
@@ -16,11 +16,11 @@
 
 | # | Attendu | Résultat |
 |---|---|---|
-| 1 | Gains observés ou absence | **Aucun nouveau gain de performance n'est établi** : la tablette est exclue comme référence. L'indication antérieure (dotprod + FP16 : prefill ≈ ×1,5, génération inchangée, sur Tab A8 seulement) reste **non exploitable pour calibrer**. Le gain sur 6–8 Go est **inconnu**. |
-| 2 | Temps avant / après | Non produits pour un appareil représentatif. Les durées de la tablette (banc de validation technique, un run par build) ne sont pas interprétées. |
-| 3 | Variante utilisée par appareil | **Tab A8** : `android_armv8.2_2` (`armv8.2-dotprod-fp16`, score 7), identique à la variante prédite d'après ses extensions (`asimddp`, `asimdhp`). Build statique : « statique (NEON de base) ». Émulateur x86_64 : build statique (le dynamique ne concerne que arm64). **Redmi : à mesurer.** |
+| 1 | Gains observés ou absence | **Pas de gain A/B établi** : Pixel n'a exécuté que la build dynamique, sans référence statique. Le gain dotprod + FP16 sur Tab A8 reste non exploitable pour calibrer. |
+| 2 | Temps observés | Pixel exploratoire : chargement Q8_0 80,8 s ; génération froide de 48 jetons 34,5 s ; premier jeton recalculé ≈ 20,0 s. Ce run isolé ne démontre pas une expérience acceptable. |
+| 3 | Variante utilisée par appareil | **Pixel 10a** : `android_armv9.0_1` (`armv9.0-sve2`, score 55) sélectionnée automatiquement ; i8mm est détecté mais non forcé. **Tab A8** : `android_armv8.2_2` (`armv8.2-dotprod-fp16`, score 7). Émulateur x86_64 : build statique. |
 | 4 | Taille réelle de l'APK | Voir ci-dessous : **+6,6 Mio** de natif (+9,4 % du contenu), estimation initiale de +20 à 25 Mio **surévaluée d'un facteur 3 à 4**. |
-| 5 | Coût mémoire réel | Voir ci-dessous (tablette, indicatif). |
+| 5 | Coût mémoire réel | Pixel : PSS 2,90 Gio après chargement, pic échantillonné de 2,53 Gio pendant génération et minimum disponible de 0,88 Gio pendant génération. Un seul run, non qualifiant. |
 | 6 | Conclusion A ou B | **Ni A ni B n'est établi pour les appareils cibles.** Voir la conclusion. |
 | 7 | Recommandation | Voir la fin de ce document. |
 
@@ -66,9 +66,10 @@ par le score de ggml, charge la meilleure et retombe sur la suivante en cas d'é
 Le chemin produit (WebView → plugin → JNI) a aussi été validé sur la build dynamique : `getNativeInfo` renvoie la
 variante et la génération réelle aboutit.
 
-**Limites.** Un seul CPU (armv8.2 avec dotprod + FP16) a été testé. Aucun appareil sans dotprod n'est disponible :
-le repli est vérifié par forçage, pas sur un CPU réellement dépourvu d'extension. Aucun appareil i8mm : la sélection
-de `armv8.6_1` sur du matériel qui la supporte reste à confirmer (Redmi).
+**Limites.** Le banc de sélection/repli a été exercé sur la Tab A8 (armv8.2 avec dotprod + FP16) ; le run Pixel
+ajoute une génération dynamique avec SVE2 et détection i8mm, mais ne force pas la variante `armv8.6_1`. Aucun
+appareil sans dotprod n'est disponible : le repli est vérifié par forçage, pas sur un CPU réellement dépourvu
+d'extension. La sélection i8mm sur matériel compatible reste à tester explicitement.
 
 ## Lot C — banc natif (voie A)
 
@@ -86,9 +87,22 @@ Livré : `scripts/bench-local-llm.mjs` (sous-commandes `backend-tests`, `prepare
 - **Validation du banc** (technique) : les deux builds s'exécutent, la variante est bien journalisée, le chargement
   dynamique n'ajoute pas de délai mesurable au chargement du modèle (19,9 s statique, 20,3 s dynamique ; sélection
   de variante : 8 ms).
-- **Non exécuté** : `prepare-models` (téléchargement du Q4_K_M, banc uniquement), comparaison Q4_K_M contre Q8_0,
-  plan à 5 passes à chaud et 2 blocs. Les chemins statistiques à plusieurs passes sont testés en unitaire, pas
-  encore sur appareil.
+- **Non exécuté** : comparaison Q4_K_M contre Q8_0, plan à 5 passes à chaud et 2 blocs. Le Pixel n'a fait qu'un
+  run Q8_0 à froid, sans comparaison statique/dynamique ni évaluation de qualité. Les chemins statistiques à
+  plusieurs passes sont testés en unitaire, pas encore sur appareil.
+
+**Run exploratoire Pixel 10a (13 décembre).** Mémoire disponible avant chargement : 1,29 Gio, sous le seuil
+inchangé de préqualification de 3,2 Gio ; le banc natif a néanmoins chargé Q8_0 et répondu sans crash. Minimum
+disponible mesuré pendant la génération : 0,88 Gio ; PSS après chargement 2,90 Gio ; maximum échantillonné pendant
+la génération 2,53 Gio. Statut thermique maximal 0, température batterie 26,3 → 27,5 °C. Ce résultat montre que le
+seuil n'est pas une frontière absolue d'exécution ; il ne prouve pas qu'une exécution sous ce seuil est sûre ou
+reproductible. La préqualification produit reste inchangée. Les détails et limites figurent dans la
+[matrice de mesures](./local-ai-device-matrix.md).
+
+**Limite de chronométrage identifiée.** `LocalLlmBenchDeviceTest` calcule `firstTokenMs` en additionnant le prefill
+à une métrique JNI qui mesure déjà le temps depuis le début de génération. Le résultat brut du run (39,952 s)
+double-compte donc le prefill ; le délai recalculé est ≈ 20,0 s. Corriger et retester cette métrique avant les
+comparaisons de performance suivantes.
 
 **Observations mémoire (tablette, un run par build, indicatives).** Les deux builds se comportent de façon voisine :
 PSS avant chargement 61 contre 66 Mio, après chargement 1 123 contre 1 181 Mio (+58 Mio pour les bibliothèques
@@ -99,8 +113,8 @@ disent rien des appareils de 6 à 8 Go.
 
 ## Conclusion
 
-**Les mesures disponibles ne permettent de conclure ni A (limites du matériel) ni B (limites du build) pour les
-appareils cibles.**
+**Les mesures disponibles ne permettent toujours pas de conclure ni A (limites du matériel) ni B (limites du build)
+pour les appareils cibles.**
 
 - Établi : le build dynamique fonctionne, sélectionne la variante attendue, se replie proprement, n'ajoute pas de
   délai de chargement mesurable et coûte environ +6,4 Mio sur arm64. Le moteur de production peut donc exploiter
@@ -108,17 +122,20 @@ appareils cibles.**
 - Indiqué, non exploitable : sur la Tab A8, la lenteur coïncide avec une saturation mémoire massive (swap actif,
   ~0,5 million de défauts de page par run) ; c'est cohérent avec une limite matérielle sur cet appareil, mais
   l'appareil est explicitement exclu comme référence.
-- Inconnu : le rapport build / matériel sur un appareil de 6 à 8 Go, seul capable de calibrer les paliers.
+- Pixel : Q8_0 s'est exécuté sous le seuil de préqualification, mais un run froid sans répétition ni comparaison
+  n'établit ni reproductibilité, ni qualité, ni acceptabilité utilisateur. Le rapport build/matériel sur 6–8 Go reste
+  inconnu.
 
 ## Recommandation
 
-1. **Poursuivre la Phase 7bis sans clôture** : lot D sur le Redmi Note 17 Pro dès sa disponibilité, avec
-   `node scripts/bench-local-llm.mjs backend-tests …` puis `ab --plan scripts/plans/native-ab-redmi-8gb.json`
-   (avant/après build dynamique, variantes forcées, Q4_K_M contre Q8_0 pour le banc seulement).
+1. **Poursuivre la Phase 7bis sans clôture** : priorité aux comparaisons contrôlées performance/qualité des modèles
+   et quantifications candidats sur le Pixel (plan A/B, runs froids et chauds, scénarios documentaire/citations).
+   Le run exploratoire n'est pas la validation du lot D.
 2. **Garder le drapeau désactivé** tant que le Redmi n'a pas confirmé, sans plantage, la sélection d'une variante
    i8mm. Le lot B est validé techniquement sur un CPU, pas encore sur la classe d'appareils visée.
-3. **Ne figer aucun seuil** avant cette mesure. Les débits requis dérivés des limites produit (≥ 124 jetons/s de
-   prefill et ≥ 24 jetons/s de génération pour Compatible, avec le prompt actuel de 622 jetons) restent la grille
-   de comparaison.
+3. **Conserver les critères et le seuil 3,2 Gio.** Le test Pixel montre une exécution possible sous ce seuil, sans
+   remettre en cause la préqualification ; ne pas conclure de cet essai à une nouvelle limite. Les débits requis
+   dérivés des limites produit (≥ 124 jetons/s de prefill et ≥ 24 jetons/s de génération pour Compatible, avec le
+   prompt actuel de 622 jetons) restent la grille de comparaison.
 4. Décisions à prévoir ensuite : promotion du drapeau, taille acceptable (+6,4 Mio observés), et licence du
    Q4_K_M avant toute utilisation autre que le banc.

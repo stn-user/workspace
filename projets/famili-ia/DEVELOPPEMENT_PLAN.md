@@ -1,6 +1,6 @@
 # Famili-IA — plan de développement jusqu'au lancement
 
-**Plan actif — révisé le 12 décembre 2026.**
+**Plan actif — révisé le 13 décembre 2026.**
 
 La version détaillée précédente, avec son historique et ses preuves, est conservée dans
 [DEVELOPPEMENT_PLAN_old_2026-12-08.md](./DEVELOPPEMENT_PLAN_old_2026-12-08.md).
@@ -596,6 +596,25 @@ y compris les mesures mémoire natives, restent à valider ; la compilation du
 plugin Android n'est pas une validation sur appareil. Les mesures historiques
 du pilote et les tests de l'ancienne recherche photo ne remplacent pas ces
 preuves. La campagne globale pré-lancement reste réservée à la fin du plan.
+
+**Séquencement confirmé le 13 décembre 2026 :** la Phase 4 est déjà atteinte et
+en cours ; aucun lot préalable ne bloque son entrée. D-03 et D-04A sont clôturés.
+D-04 reste ouvert uniquement pour C-03 à C-06 ; ces lots ne sont pas des
+dépendances de la Phase 4 et ne doivent pas retarder sa poursuite.
+Les prochains blocages de clôture de la Phase 4 sont :
+
+1. compléter les preuves ciblées des critères 1 à 3 : états/paliers et erreurs,
+   annulation/désactivation/suppression, indexation incrémentale des seules
+   vignettes locales, invalidation hash/version, suppression liée à la photo et
+   absence de dégradation des résultats existants ;
+2. vérifier le parcours produit complet sur Web et Android WebView réel après
+   téléchargement explicitement demandé, y compris les opérations après cache
+   et l'absence de requêtes externes pendant le traitement local ;
+3. consigner sur Android réel les mesures natives et la stabilité du parcours.
+
+Les 25 tests unitaires ciblés, les deux tests Playwright visuels et les builds
+standards sans poids sont déjà réussis, mais ne suffisent pas à eux seuls à
+clôturer ces critères. iOS demeure reporté à la Phase 6.
 
 ### Phase 5 — Achever les fonctions du foyer et des rappels
 
@@ -1255,7 +1274,22 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   la purge complète des données efface le cache et la restauration le reconstruit.
 
 ### C-03 — Intégrer Google Play Billing
-- [ ] À faire
+- [ ] Cadrage et décisions proposées livrés — intégration non démarrée
+
+- **Rapport de cadrage (13 décembre 2026) :**
+  [Google Play Billing — C-03](./docs/architecture/google-play-billing-cadrage.md).
+  Aucun code métier, produit Play ou dépendance n'a été ajouté.
+- **Décisions proposées (13 décembre 2026) :**
+  [Décisions C-03](./docs/architecture/google-play-billing-decisions.md).
+  Recommandations : abonnement mensuel + annuel sans promotion initiale, droits
+  C-01 inchangés et données toujours accessibles après expiration, vérificateur
+  Famili-IA minimal, pont Capacitor natif maintenu dans le dépôt et un produit
+  `familiia_premium` avec base plans `monthly`/`annual`. Ces propositions ne
+  valent pas approbation commerciale ou contractuelle. Conclusion : **NON prêt
+  pour l'intégration complète** tant que le responsable produit n'a pas approuvé
+  la stratégie et la portée Android/Web, que l'opérateur/hébergement et la
+  conservation du backend ne sont pas décidés, et que le pont n'est pas approuvé.
+  Les prix et la Console bloquent les essais réels, pas les tests isolés.
 
 - **Objectif :** permettre l'achat Android mensuel/annuel, la restauration et la
   lecture de l'état d'abonnement.
@@ -1269,8 +1303,11 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   `package.json`, `package-lock.json`, `capacitor.config.json`,
   `android/app/build.gradle`, `android/app/src/main/java/fr/familiia/app/MainActivity.java`,
   `tests/google-play-billing-adapter.test.js` (nouveau).
-- **Dépendances :** C-01, C-02, choix du pont Capacitor compatible avec la version
-  du projet ; tests d'achat dans l'environnement Play prévu.
+- **Dépendances :** C-01, C-02, choix du pont compatible avec Capacitor 8,
+  décisions C-01 #5/#10/#13/#15, vérificateur serveur sécurisé utilisant Google
+  Play Developer API, configuration Console et comptes de test. Détail et risques :
+  [rapport de cadrage C-03](./docs/architecture/google-play-billing-cadrage.md) et
+  [décisions proposées C-03](./docs/architecture/google-play-billing-decisions.md).
 - **Effort estimé :** L (6–10 j.p.).
 - **Critère d'acceptation :** achat et query/restore Play donnent l'entitlement
   attendu ; abandon et erreurs sont explicites ; expiration ne supprime aucune
@@ -1429,7 +1466,7 @@ aux données conservés indépendamment de l'abonnement.
   même simples, la Recherche gardant la recherche simple gratuite.
 
 ### D-03 — Traiter les appareils incompatibles et états dégradés
-- [x] Validée — 12 décembre 2026 (Web/Chromium et émulation mobile ; Android natif et coffre réel non essayés)
+- [x] Validée — 13 décembre 2026 (Web/Chromium, émulation mobile et panneau sur Pixel 10a réel ; coffre non essayé, build dédié requis)
 
 - **Objectif :** conserver une expérience utilisable sans modèle ou matériel
   compatible.
@@ -1470,10 +1507,30 @@ aux données conservés indépendamment de l'abonnement.
   Android ; le panneau relit le coffre à l'ouverture, sans surveillance continue ; l'état de la
   recherche visuelle est lu à l'ouverture du panneau ; le coffre facial n'est monté qu'avec
   `VITE_FACE_MEMORY=1`. Indexation interrompue par le manque de mémoire (B-05) : non traitée
-  séparément.
+  séparément. **Essai Redmi Note 17 Pro (13 décembre 2026) :** Android 16/API 36 ; APK standard
+  mis à jour avec `adb install -r`, sans effacer les données. L'écran des capacités n'a pas pu être
+  consulté : écran en veille et Xiaomi a refusé les entrées ADB (`INJECT_EVENTS`), y compris après
+  activation demandée du réglage de sécurité et un redémarrage autorisé. Aucun build `VITE_FACE_MEMORY=1`
+  n'a été installé ; le coffre n'a pas été lu et aucune donnée biométrique n'a été manipulée. Réserve
+  Android réelle non levée. **Reprise de contrôle ADB (13 décembre 2026) :** `adb devices -l`
+  détecte le Redmi `2607DRA18G` (Android 16/API 36) en état `device`, donc le transport ADB est
+  autorisé. En revanche, `adb shell input keyevent KEYCODE_WAKEUP` échoue avec
+  `SecurityException: Injecting input events ... INJECT_EVENTS` (code de sortie 255). HOME n'a pas
+  été envoyé ; la campagne a été arrêtée à cette étape, sans contournement ni développement Xiaomi.
+  **Vérification complémentaire sur Google Pixel 10a (13 décembre 2026) :** Android 17/API 37 ;
+  réveil, HOME et TAP ADB acceptés. En mode avion, Paramètres affiche une fonction limitée ou
+  indisponible sur l'appareil : les réponses par modèle local sont indisponibles, « en attente d'une
+  connexion Wi-Fi », avec maintien des règles locales et de leurs citations. Le panneau ne donne pas
+  de nom/version distincte du modèle. La recherche visuelle est désactivée avec ce motif ; recherche
+  par date, lieu, événement, personne et annotations annoncée disponible. Les associations faciales
+  sont désactivées car la fonction n'est pas activée dans cette version ; annotations manuelles,
+  recherche et timeline restent disponibles, et le panneau indique que le coffre n'est pas modifié.
+  Ces motifs sont explicites et cohérents avec le build standard hors ligne. Le coffre n'a pas été
+  testé : le build standard n'active pas `VITE_FACE_MEMORY=1` et un build dédié aurait été nécessaire.
+  Aucune donnée biométrique n'a été créée ou importée.
 
 ### D-04 — Vérifier les parcours intégrés de Phase 7
-- [ ] Vérification partielle effectuée — achats C-03 à C-06 et export Android à valider
+- [ ] Vérification partielle — parcours hors ligne démontré sur Pixel 10a ; reste ouvert uniquement pour C-03 à C-06
 
 - **Objectif :** confirmer les critères de clôture sur les fonctionnalités livrées,
   sans lancer une campagne globale.
@@ -1517,13 +1574,26 @@ aux données conservés indépendamment de l'abonnement.
   confirme que seule la vignette locale est affichée et que l'accès à l'original n'est pas vérifié.
   L'inventaire affiche les deux photos importées. Les actions d'export JSON et PDF affichent un
   message de réussite, mais aucun fichier correspondant n'a été trouvé dans le stockage partagé
-  ni dans les fichiers privés de l'application : l'export Android n'est donc pas validé et ce retour
-  de réussite doit être investigué. Coffre facial réel et achats non essayés. Les autres parcours
+  ni dans les fichiers privés de l'application ; ce défaut a été investigué et corrigé dans D-04A
+  ci-dessous. Coffre facial réel et achats non essayés. Les autres parcours
   « Android » restent de l'émulation mobile dans Chromium ; droits Premium non appliqués par défaut
-  (`VITE_PREMIUM_GATING`).
+  (`VITE_PREMIUM_GATING`). **Vérification complémentaire Pixel 10a (13 décembre 2026), hors ligne :**
+  build standard installé sur une installation Famili-IA absente, sans remplacement de données.
+  Une seule photo synthétique (`photo-test-synthetique-jardin.jpg`) a été importée. La recherche
+  `jardin` retourne une photo ; une annotation manuelle synthétique `Essai-Pixel-Synthetique` a été
+  ajoutée, puis la recherche de cet événement retourne la même photo. Le détail affiche la vignette
+  locale, la date d'import (2026-12-13), l'absence de date de prise de vue et d'association manuelle
+  de personne, ainsi que l'événement. Il précise que l'accès à l'original n'est pas vérifié et que
+  seule la copie locale est affichée. L'événement a été créé pour ce test : il n'existait pas avant
+  l'import. Mesures indicatives : `am start -W` à froid 718 ms ; recherche événement jusqu'à la
+  capture d'écran 1 470 ms ; ouverture du détail jusqu'à la capture 1 741 ms. Ces deux dernières
+  mesures incluent la commande ADB et   la capture d'écran, et ne sont pas des temps de rendu isolés. **Décision de pilotage
+  (13 décembre 2026) :** les parcours hors ligne demandés sont démontrés sur appareil réel avec
+  données synthétiques ; D-04 reste ouvert uniquement pour les dépendances C-03 à C-06 déjà
+  identifiées dans le plan.
 
 ### D-04A — Investigation et correction de l'export Android
-- [ ] Vérification partielle — ouverture PDF dans une application Android compatible et anciens Android à confirmer
+- [x] Validée — 13 décembre 2026 (création, présence et vérification des exports Android réel ; ouverture tierce du PDF non démontrée et non bloquante)
 
 - **Cause racine :** JSON et PDF utilisaient une URL `blob:` puis un clic sur un lien de téléchargement.
   Android WebView ne fournit pas le téléchargement navigateur attendu ; l'interface affichait pourtant
@@ -1545,6 +1615,31 @@ aux données conservés indépendamment de l'abonnement.
   lecteur PDF compatible n'y est installé. L'ouverture dans une application native reste donc à
   confirmer sur un Android disposant d'un lecteur ; aucun essai n'a été fait sur la tablette contenant
   des données préexistantes. Les Android 10 et antérieurs n'ont pas été testés.
+- **Essai Redmi Note 17 Pro (13 décembre 2026) :** Android 16/API 36 ; APK standard mis à jour avec
+  `adb install -r`, sans effacer les données. Le démarrage à froid par `am start -W` a indiqué
+  `TotalTime: 1022 ms` et les journaux app indiquent la fin de l'initialisation, mais l'écran est
+  resté en veille/noir ; le rendu visible n'est pas confirmé. Xiaomi a refusé les entrées ADB
+  (`INJECT_EVENTS`) malgré le réglage de sécurité activé selon l'utilisateur et un redémarrage
+  autorisé. Lors de la reprise, l'appareil était détecté comme `device`, mais l'action de réveil a
+  de nouveau échoué (`SecurityException`, code 255) ; HOME n'a pas été tenté. Aucun clic, export ou
+  lecture de document du Redmi n'a donc été effectué. La réserve d'ouverture PDF sur appareil réel
+  reste ouverte. **Vérification complémentaire Pixel 10a (13 décembre 2026), hors ligne :** export
+  JSON créé et vérifié par l'application dans `Documents/Famili-IA` :
+  `famili-ia-data-2026-12-13T17-28-19-594Z.json` (9 595 octets). `stat` et `adb pull` confirment
+  sa présence ; le JSON a été parsé avec succès. Export PDF créé et vérifié dans le même dossier :
+  `famili-ia-data-2026-12-13T17-29-04-320Z.pdf` (1 669 octets) ; `stat` et `adb pull` confirment
+  sa présence, avec signature `%PDF-1.7` et marqueur `%%EOF`. L'ouverture a été tentée via
+  l'intention Android `VIEW` ; elle a conduit à l'écran de conditions de Mi Browser, qui a été
+  refusé. Aucun contenu PDF n'a été rendu par un lecteur ; l'ouverture native reste donc à confirmer.
+  Les deux exports contiennent uniquement les données fictives de l'installation neuve et la photo
+  synthétique de ce test. Les copies synthétiques temporaires dans `Download` ont été retirées ;
+  les deux exports restent sur le Pixel pour vérification.
+  **Décision de clôture (13 décembre 2026) :** D-04A est clôturé. La création, l'écriture,
+  la présence, la taille et la relecture des exports sont démontrées sur Android réel ; le JSON
+  est parsé et le PDF présente sa signature et son marqueur de fin. L'ouverture dans une application
+  tierce n'a pas été démontrée, car elle a présenté des conditions de confidentialité refusées.
+  Conformément à la décision de pilotage, cette ouverture reste une limite documentée mais n'est
+  plus un critère bloquant de clôture ; aucun défaut de génération ou d'écriture n'a été observé.
 - **Vérifications ciblées :** 4 tests Node `verified-export.test.js`, le scénario E2E ciblé JSON/PDF
   de `application.spec.js`, `node --check app.js` et `node --check verified-export.js` passent ;
   `npm run android:debug` produit l'APK debug. Aucune suite complète Famili-IA n'a été relancée.
@@ -1560,6 +1655,13 @@ passants, sans élargissement au corpus de tests global.
 B-03 et B-04 après B-01 ; B-05 après B-04 ; B-06 après B-05 et l'arbitrage
 FACE-015 ; B-07 après B-01/B-02/B-06 ; B-08 puis B-09 ; C-01/C-02 en parallèle
 avec A/B, puis C-03/C-04 et C-05/C-06 ; enfin D-01 à D-04.
+
+**Clarification de la Phase 4 (13 décembre 2026) :** elle est déjà atteinte ;
+aucun lot C ou D ne bloque son entrée. C-03 à C-06 restent des prérequis de
+clôture de D-04 uniquement. Pour terminer la Phase 4, suivre ses critères de
+clôture : valider le parcours produit complet sur Web et Android WebView réel,
+confirmer le traitement local après cache et recueillir les mesures natives
+requises. La validation iOS n'est pas exigée avant la Phase 6.
 
 **Chemin critique :** B-01 → B-02 → B-04 → B-05 → B-06 → B-07 → B-08 → B-09
 → D-01 → D-02/D-03 → D-04. En parallèle : A-01 → A-02/A-03/A-04 → A-05 ;
@@ -1742,20 +1844,32 @@ Outils : `npm run android:local-ai-validation` (APK debug avec point d'entrée d
 mesure, jamais distribué), `scripts/validate-local-ai.mjs` et
 `scripts/run-local-ai-emulators.ps1` (profils d'émulateur 4/6/8/12 Go).
 
-*Résultats.* Galaxy Tab A8 (3,40 Gio, seul appareil réel disponible) :
-**Incompatible**, confirmé par la préqualification (1,48 – 1,58 Gio disponibles)
-et par la mesure brute (218 – 384 s par réponse, mémoire faible signalée par
-Android). Émulateurs : 4 Go refusé par la mémoire ; 6, 8 et 12 Go préqualifiés
-mais refusés par les temps. Téléchargement vérifié (1 834 426 016 octets, 270 s,
-SHA-256 conforme). Activation, désactivation, refus mémoire et thermique avant
-génération, arrêt en cours de génération et reprise vérifiés sur le moteur natif
-(avec limites de temps ×39 et pressions injectées : validation de logique, pas de
-verdict produit).
+*Résultats.* Galaxy Tab A8 (3,40 Gio) : **Incompatible**, confirmé par la
+préqualification (1,48 – 1,58 Gio disponibles) et par la mesure brute
+(218 – 384 s par réponse, mémoire faible signalée par Android). Google Pixel
+10a (7,39 Gio, Android 17/API 37) : un run exploratoire non qualifiant sur
+Qwen3-1.7B Q8_0 et la build dynamique a chargé le modèle en 80,8 s puis généré
+48 jetons en 34,5 s ; premier jeton recalculé ≈ 20,0 s, PSS après chargement
+2,90 Gio, pic pendant génération 2,53 Gio, minimum disponible échantillonné
+0,88 Gio, statut thermique maximal 0, sans crash ni échec mémoire. Le run a
+commencé à 1,29 Gio disponibles (< 3,2 Gio) : cela réfute une frontière absolue
+d'exécution, mais pas la prudence du seuil et ne qualifie pas le Pixel. Les temps
+ne suffisent pas à établir une expérience acceptable ; scénario documentaire,
+mesures à chaud, répétitions et validation qualité/citations manquent. Détail :
+[matrice et run exploratoire](./docs/validation/local-ai-device-matrix.md).
+Émulateurs : 4 Go refusé par la mémoire ; 6, 8 et 12 Go préqualifiés mais refusés
+par les temps. Téléchargement vérifié (1 834 426 016 octets, 270 s, SHA-256
+conforme). Activation, désactivation, refus mémoire et thermique avant génération,
+arrêt en cours de génération et reprise restent des validations de logique
+(limites ×39 et pressions injectées), pas des verdicts produit.
 
-*Calibration.* Seuil de préqualification mémoire relevé de 2,5 à 3,2 Gio (PSS
-mesuré ≈ 2,4 Gio + marge de 0,75 Gio). Les seuils de temps, de marge mémoire et
-thermique ne sont **pas calibrés** : aucune mesure réelle ne tombe dans la plage
-visée, et aucun appareil Compatible ou limité n'a été observé.
+*Calibration.* Seuil de préqualification mémoire **maintenu à 3,2 Gio** (PSS
+historique mesuré ≈ 2,4 Gio + marge de 0,75 Gio). Le run Pixel montre que ce
+seuil n'est pas une condition nécessaire à toute exécution : le modèle a répondu
+une fois sous le seuil, avec un minimum mémoire mesuré de 0,88 Gio pendant la
+génération. Cela n'établit pas une marge sûre et ne change aucun critère. Les
+seuils de temps, de marge mémoire et thermique restent **non calibrés** ; aucun
+appareil n'a été qualifié Compatible ou limité.
 
 *Évaluation de la chaîne native* ([détail](./docs/validation/native-build-evaluation.md)).
 Le moteur est compilé sans extension CPU (`GGML_NATIVE=OFF`, aucun `-march`).
@@ -1765,11 +1879,15 @@ bruit. Le goulot de la tablette est donc surtout la mémoire et le SoC : elle re
 Incompatible même avec une build optimisée. L'hypothèse « le moteur n'est pas
 représentatif » est confirmée en partie (build sous-optimale) mais n'explique pas
 l'écart. L'émulateur, limité par la machine virtuelle, ne permet pas d'arbitrer.
-Le gain sur appareils récents (i8mm, plus de mémoire) n'est pas mesuré : **les
-profils matériels et seuils de temps ne doivent pas être fixés avant une mesure
-avec une build à variantes CPU dynamiques sur au moins un appareil réel de 6 à
-8 Go.** Voie de production : variantes Android de ggml (`GGML_BACKEND_DL` +
-`GGML_CPU_ALL_VARIANTS`), non implémentée ; une compilation statique dotprod
+Le gain sur appareils récents (i8mm, plus de mémoire) n'est pas mesuré en A/B :
+**les profils matériels et seuils de temps ne doivent pas être fixés avant des
+mesures répétées et comparatives, associées à une validation qualité, sur un
+appareil réel de 6 à 8 Go.** Voie de production : variantes Android de ggml (`GGML_BACKEND_DL` +
+`GGML_CPU_ALL_VARIANTS`). Sur Pixel 10a, la build dynamique a sélectionné
+`android_armv9.0_1` (SVE2) et généré une réponse ; i8mm est présent mais la
+variante i8mm n'a pas été forcée dans ce run. Il n'y a pas de comparaison statique
+/ dynamique sur cet appareil. Le drapeau reste désactivé jusqu'à la validation
+ciblée des variantes et des profils candidats. Une compilation statique dotprod
 planterait sur les appareils sans cette extension.
 
 *Build dynamique et banc natif — lots A à C* ([rapport](./docs/validation/native-dynamic-variants-report.md)).
@@ -1787,16 +1905,26 @@ ni « limites du matériel » ni « limites du build » n'est établie pour les 
 cibles ; le banc de référence (`scripts/bench-local-llm.mjs`, plan
 `scripts/plans/native-ab-redmi-8gb.json`) attend le Redmi Note 17 Pro, et le drapeau
 reste désactivé jusqu'à confirmation d'une variante i8mm sans plantage.
-*Reste à faire avant clôture :* mesurer au moins un appareil réel de 6 à 8 Go et
-un de 12 Go (la matrice ne couvre aujourd'hui que 4 Go) avec une build à
-variantes CPU dynamiques, avant de fixer des profils matériels définitifs ;
-valider le profil limité ; évaluer le streaming
-vérifié et le maintien du modèle en mémoire au premier plan ; préqualifier la
-mémoire et le stockage **avant** le téléchargement du modèle (il a été téléchargé
-sur l'émulateur 4 Go puis refusé) ; vérifier sur appareil des pressions mémoire et
-thermique réelles ; consigner les résultats. Les durées de la Tab A8 varient
-fortement (103/151 s le 9 décembre, 218 – 384 s ensuite) : une qualification
-unique n'est pas une garantie permanente.
+*Priorité des prochains travaux avant clôture :* évaluer le compromis
+**performance/qualité** des modèles et quantifications Qwen candidats sur des
+appareils réels, en commençant par des comparaisons contrôlées sur le Pixel 10a :
+Q8_0 de référence contre Q4_K_M (banc uniquement jusqu'à validation de licence
+et de qualité), puis autres candidats explicitement épinglés. Utiliser des
+prompts et documents synthétiques identiques ; couvrir chargement à froid,
+réponses à froid/chaud simples et documentaires, première réponse visible,
+réponse complète, citations, abstention, stabilité, PSS, mémoire disponible et
+thermique. Corriger le calcul `firstTokenMs` du banc avant de retenir cette
+métrique ; mesurer la mémoire disponible également pendant le chargement.
+
+Le run Pixel est un premier indice, pas un profil : il ne modifie pas le seuil
+de préqualification de 3,2 Gio, ne permet pas de conclure à l'acceptabilité UX
+et ne qualifie aucune quantification. Garder séparément les essais exploratoires
+sous le seuil et les critères de qualification produit. Ensuite, mesurer un
+appareil réel de 12 Go+, valider le profil limité et tester streaming/rétention
+du modèle au premier plan. La préqualification avant téléchargement reste à
+traiter ; vérifier aussi les pressions mémoire et thermiques réelles. Les durées
+de la Tab A8 varient fortement (103/151 s le 9 décembre, 218 – 384 s ensuite) :
+une qualification unique n'est pas une garantie permanente.
 ### Phase 8 — Geler les fonctionnalités et réaliser la campagne globale
 
 - [ ] Phase atteinte
