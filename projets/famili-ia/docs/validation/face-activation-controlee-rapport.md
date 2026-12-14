@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | W1 — Profil de build dédié | **Terminé** | APK `fr.familiia.app.facetest` construit, signature et paquet vérifiés ; poids YuNet/SFace contrôlés dans l'archive ; `npm run check:face-isolation` : standard sans poids ni worker |
 | W2 — Coffre Android | **Terminé** sur Samsung Tab A8 (SM-X200, Android 14) ; non rejoué sur Pixel 10a | `FaceVaultCryptoTest` réussi sur appareil ; 14/14 vérifications natives ([preuve](./face-activation-controlee-w2.json)) |
-| W3 — Parcours complet sur appareil | **Non terminé** | Voir « Ce qui reste » : tablette utilisée par une autre personne, l'application a été fermée à chaque tentative |
+| W3 — Parcours complet sur appareil | **Terminé sur Tab A8** (2 exécutions identiques, 26 photos réelles) ; non rejoué sur Pixel 10a | [preuve agrégée](./face-activation-controlee-w3.json), voir ci-dessous |
 | W4 — Intégration produit | **Terminé** (code et tests) ; non vu sur appareil au-delà du panneau | Libellés, portrait ≠ référence, position dans Famille, refus d'une proposition |
 
-**Critère de sortie non atteint** : aucune référence, suggestion, confirmation ni révocation n'a encore été exécutée sur appareil avec des photos réelles. Le lot n'est donc pas clos.
+**Critère de sortie atteint sur la Tab A8** : une référence a été créée, des suggestions obtenues, une proposition confirmée et une refusée, puis une autorisation révoquée, sur appareil réel avec 26 photos réelles du corpus personnel. Réserves : appareil de test (pas le Pixel 10a), parcours piloté par script (débogage WebView) et non à la main, fiabilité non qualifiée.
 
 ## W1 — Profil de build
 
@@ -31,13 +31,27 @@
 
 Le script de campagne (`scripts/face-device-w3.mjs`, avec `scripts/face-device-lib.mjs`) pilote l'application par le débogage WebView : création des membres, import des photos du corpus dans la session, autorisation, références, analyse avec accord, suggestions, confirmation, refus, coffre, révocation, échantillons de mémoire (PSS, mémoire disponible), température et durées. Noms, photos et résultats nominatifs ne sont jamais écrits : seuls des compteurs et des durées le sont ; la comparaison avec l'annotation locale n'émet que des totaux.
 
-Premières exécutions sur appareil :
+Résultats sur Samsung Tab A8 (SM-X200, Android 14, 3,5 Go de RAM, batterie 100 %), application `.facetest`, deux exécutions complètes identiques, 26 photos JPG réelles du corpus personnel, trois références (la quatrième personne n'a pas de photo où elle est seule : FACE-021). Application remise à zéro avant chaque exécution ; données de l'application effacées à la fin.
 
-- Le panneau d'identification s'affiche dans Famille avec les nouveaux libellés.
+| Étape | Résultat |
+| --- | --- |
+| Création de 4 membres, import de 26 photos dans la session | Réussi ; import 121–148 s (surtout la préparation des photos par l'application) |
+| Autorisation + référence (accord par tâche) | 3/3 créées ; autorisation ≈ 0,6 s, référence 10,3–11,1 s chacune (chargement du moteur inclus) |
+| Analyse de 26 photos | Réussie en 54–55 s, soit ≈ 2,1 s/photo ; ≈ 8–11 s de chargement du moteur avant la première photo |
+| Suggestions | 33 visages détectés sur 19 photos, 7 photos sans visage ; chaque visage reçoit des propositions (jusqu'à 3), aucun visage sans proposition |
+| Confirmation | 1 association confirmée, enregistrée dans le coffre |
+| Refus | 1 proposition refusée : aucune association écrite, enregistrement « rejeté » conservé |
+| Révocation d'une personne | 1,6 s ; ses associations affichées 1 → 0 ; coffre : références 3 → 2, associations 2 → 1 ; l'envoi d'une nouvelle référence est de nouveau bloqué tant que l'autorisation n'est pas redonnée |
+| Mémoire (PSS de l'application) | pic 911 Mo à l'import, 673 Mo pendant la création d'une référence, 524 Mo pendant l'analyse ; mémoire disponible minimale 329 Mo (import), 349 Mo (référence), 468 Mo (analyse) |
+| Thermique | température batterie 22,1 → 23,0 °C ; statut thermique Android non relevé |
+| Aucun arrêt de l'application pendant le parcours | Constaté |
+
+Comparaison avec l'annotation locale (totaux agrégés, aucun nom) : sur les 26 photos, les trois personnes enrôlées apparaissent dans 26 couples photo-personne de l'annotation ; le premier candidat est correct pour les 26 (rappel 26/26, 0 manquant) et le premier candidat d'une photo est une personne absente de l'annotation dans 4 cas (visages de personnes non enrôlées ou erreurs). **Cette comparaison n'est pas une qualification** : le corpus contient les trois photos de référence elles-mêmes (qui se retrouvent trivialement), les seuils sont provisoires, la comparaison est au niveau photo-personne, aucun taux de fausses acceptations n'est établi, et « Moi » n'est pas enrôlé.
+
+Déroulement et défaut corrigé :
+
 - **Défaut trouvé et corrigé** : la liste des personnes du panneau ne se mettait pas à jour quand une fiche était ajoutée dans Famille (aucun profil proposé tant que l'application n'était pas rechargée). Elle suit maintenant la liste des membres ; la liste des photos se rafraîchit à l'ouverture de Famille.
-- **Blocage** : les tentatives suivantes ont été interrompues parce que la tablette est utilisée par quelqu'un (Netflix au premier plan) et que l'application d'essai est fermée depuis les applications récentes (`REMOVE TASK`). Aucune mesure fiable de durée ou de mémoire n'a été obtenue. Je n'ai pas relancé l'application après avoir constaté ce comportement.
-
-Pour terminer W3 : laisser la tablette libre et branchée (batterie à 1 % pendant l'essai, charge lente) ou utiliser le Pixel 10a ; la Tab A8 ne sert pas de référence de performance. Le corpus (26 JPG) et les références (une par personne ayant une photo où elle est seule ; l'une des quatre personnes n'en a pas) sont prêts.
+- La première série de tentatives (le 14 décembre en après-midi) a été interrompue parce que la tablette était utilisée par quelqu'un d'autre ; la reprise s'est déroulée sans interruption.
 
 Commande de reprise (valeurs personnelles passées par variables d'environnement, jamais écrites dans le dépôt) :
 
@@ -68,12 +82,13 @@ node scripts/face-device-w3.mjs
 | `npm run check:face-isolation` | Réussi |
 | `FaceVaultCryptoTest` sur Tab A8 | Réussi |
 | Contrôles natifs du coffre (W2) | 14/14 |
+| Parcours W3 sur Tab A8 (2 exécutions, 26 photos réelles) | Réussi deux fois, résultats identiques |
 | Suite Playwright complète, build Web standard rejoué après les derniers changements | Non rejoués |
 
-## Réponses aux questions du lot (état actuel)
+## Réponses aux questions du lot
 
-1. **Le parcours fonctionne-t-il de bout en bout ?** Pas démontré : le coffre natif est validé, le panneau est affiché sur appareil, mais la chaîne référence → suggestion → confirmation → révocation n'a pas été exécutée sur appareil.
-2. **Performances sur Pixel 10a ?** Non mesurées (aucun essai sur le Pixel 10a ; essais Tab A8 interrompus).
-3. **Expérience compréhensible ?** Libellés clarifiés ; aucun retour d'utilisateur de test.
-4. **Freins restants :** exécuter W3 ; photos importées seulement pendant la session ; un enregistrement de refus par visage ; une personne sans photo où elle est seule ne peut pas être enrôlée (un seul visage exigé) ; qualification de la fiabilité inexistante.
-5. **Place dans la démonstration :** à décider après W3. En attendant, la démo et la visite guidée gardent le libellé « Pas encore disponible » du build standard.
+1. **Le parcours fonctionne-t-il de bout en bout ?** Oui sur la Tab A8 : membre, autorisation, référence, analyse, suggestions, confirmation, refus et révocation (avec purge vérifiée dans le coffre et dans l'interface), sans arrêt de l'application. Pas de test manuel par une personne tierce ; piloté par script.
+2. **Performances acceptables sur Pixel 10a ?** Non mesurées sur le Pixel 10a. Sur la Tab A8 (appareil de test de 3,5 Go, pas une référence de performance) : ≈ 11 s par référence, ≈ 2,1 s par photo après ≈ 8–11 s de chargement du moteur, pic de 524 Mo d'application pendant l'analyse, mémoire disponible minimale de 329 Mo (à l'import de photos lourdes, pas pendant l'analyse). Une mesure sur le Pixel 10a reste à faire avant toute conclusion de performance.
+3. **Expérience compréhensible ?** Libellés clarifiés et parcours en deux étapes ; non évalué par un utilisateur de test. Points d'attention : le panneau reste long (cases de déclaration, listes), les scores sont affichés comme indicatifs, le refus ne mémorise que le meilleur candidat.
+4. **Freins restants :** mesure sur Pixel 10a ; évaluation par un utilisateur de test ; photos analysables seulement si importées pendant la session ; une personne sans photo où elle est seule ne peut pas être enrôlée ; un enregistrement de refus par visage ; fiabilité non qualifiée (seuils provisoires, pas de taux de fausses acceptations, corpus d'essai petit et incluant les photos de référence) ; coffre non qualifié « matériel » ; l'import de photos lourdes consomme jusqu'à 911 Mo.
+5. **Place centrale dans la démonstration ?** Elle mérite une place visible dans une démonstration sur le build d'essai, présentée comme « suggère, vous confirmez, tout reste sur l'appareil » et en version d'essai. Elle n'est pas prête pour une présentation comme capacité du produit standard : les gates de qualification et de diffusion restent ouverts. La démo et la visite guidée du build standard gardent « Pas encore disponible ».

@@ -1,0 +1,109 @@
+{
+  "device": "SM-X200",
+  "android": "14",
+  "ramTotalKb": 3567112,
+  "photos": 26,
+  "indexable": 26,
+  "referencesCreated": 3,
+  "referenceMs": [
+    10701,
+    10281,
+    11126
+  ],
+  "analysisMs": 55280,
+  "perPhotoMs": 2126,
+  "suggestionStats": {
+    "photos": 26,
+    "facesTotal": 33,
+    "facesWithProposals": 33,
+    "facesWithoutProposal": 0,
+    "photosNoFace": 7,
+    "confirmButtons": 99,
+    "refuseButtons": 33
+  },
+  "groundTruthAggregated": {
+    "personsMapped": 3,
+    "photosScored": 26,
+    "truthPersonPhotos": 26,
+    "truePositive": 26,
+    "falsePositive": 4,
+    "falseNegative": 0,
+    "top3Hit": 26
+  },
+  "refusal": {
+    "refused": true,
+    "associations": 1
+  },
+  "vaultBeforeRevocation": {
+    "keys": [
+      "schemaVersion",
+      "entries",
+      "associations"
+    ],
+    "bytes": 12683,
+    "references": 3,
+    "associations": 2
+  },
+  "revocation": {
+    "done": true,
+    "ms": 1573,
+    "personAssociationsBefore": 1,
+    "personAssociationsAfter": 0,
+    "enrollEnabledAfter": false,
+    "profileStillListed": true,
+    "vaultBefore": {
+      "keys": [
+        "schemaVersion",
+        "entries",
+        "associations"
+      ],
+      "bytes": 12683,
+      "references": 3,
+      "associations": 2
+    },
+    "vaultAfter": {
+      "references": 2,
+      "associations": 1,
+      "bytes": 8305
+    }
+  },
+  "memory": {
+    "peakPssImportKb": 911382,
+    "peakPssEnrollKb": 673279,
+    "peakPssAnalysisKb": 523573,
+    "minAvailableImportKb": 329208,
+    "minAvailableEnrollKb": 348968,
+    "minAvailableAnalysisKb": 467600
+  },
+  "thermal": {
+    "maxBatteryTempTenthC": 240
+  },
+  "timeline": [
+    "2744:0",
+    "4760:0",
+    "6783:0",
+    "8788:0",
+    "11439:2",
+    "13512:3",
+    "16234:4",
+    "17562:5",
+    "19515:6",
+    "21469:8",
+    "23484:10",
+    "25498:11",
+    "27512:12",
+    "29929:14",
+    "33036:15",
+    "33953:15",
+    "35969:16",
+    "37971:17",
+    "40370:18",
+    "42378:19",
+    "44920:20",
+    "46479:21",
+    "48460:22",
+    "50436:23",
+    "52983:25",
+    "54419:26"
+  ]
+}

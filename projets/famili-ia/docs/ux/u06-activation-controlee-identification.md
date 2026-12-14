@@ -4,7 +4,7 @@
 
 ## Recommandation
 
-> **Mise à jour du 14 décembre 2026 (FACE-034).** W1, W2 (sur Tab A8) et W4 sont réalisés ; W3 reste à exécuter sur appareil. Voir le [rapport d'avancement](../validation/face-activation-controlee-rapport.md).
+> **Mise à jour du 14 décembre 2026 (FACE-034).** W1 à W4 sont réalisés (W2 et W3 sur Tab A8). Voir le [rapport d'avancement](../validation/face-activation-controlee-rapport.md).
 
 **Option B — activation après quelques travaux identifiés.** Aucun obstacle technique ne rend la fonction impossible à mettre à disposition ; l'option C n'est pas justifiée. L'option A n'est pas atteignable aujourd'hui : il manque un profil de build empaqueté, une première exécution réelle du parcours sur appareil et un habillage produit. Effort total estimé : **4 à 7 jours-personne**, plus une décision de gouvernance courte (voir W5).
 

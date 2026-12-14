@@ -221,10 +221,13 @@ if (process.env.FACE_ANNOTATION) {
 const confirmation = await ev(`(async () => {
   const button = [...document.querySelectorAll(".face-experimental__results button:not([data-face-refuse])")].find(item => /^Confirmer /.test(item.textContent));
   if (!button) return { confirmed: false };
+  const person = button.textContent.replace(/^Confirmer /, "");
   button.click();
   await new Promise(resolve => setTimeout(resolve, 2500));
-  return { confirmed: /Association enregistrée/.test(${q(".face-experimental__status")}.textContent), associations: document.querySelectorAll("[data-face-associations] > li").length };
+  return { confirmed: /Association enregistrée/.test(${q(".face-experimental__status")}.textContent), associations: document.querySelectorAll("[data-face-associations] > li").length, person };
 })()`);
+const confirmedPerson = confirmation.person;
+delete confirmation.person;
 note("confirmation", confirmation);
 const refusal = await ev(`(async () => {
   const button = document.querySelector("[data-face-refuse]:not(:disabled)");
@@ -242,29 +245,33 @@ let vaultShape = {};
 try {
   const snapshot = JSON.parse(snapshotText);
   const count = value => (value && typeof value === "object" ? Object.keys(value).length : 0);
-  vaultShape = { keys: Object.keys(snapshot), bytes: snapshotText.length, references: count(snapshot.references ?? snapshot.templates), associations: count(snapshot.associations) };
+  vaultShape = { keys: Object.keys(snapshot), bytes: snapshotText.length, references: count(snapshot.entries), associations: count(snapshot.associations) };
 } catch { vaultShape = { unreadable: true, bytes: snapshotText.length }; }
 note("coffre", vaultShape);
 
 // 8. Révocation d'une personne enrôlée
-const toRevoke = people.find(person => enrolled.includes(person.name));
+const toRevoke = people.find(person => person.name === confirmedPerson && enrolled.includes(person.name)) ?? people.find(person => enrolled.includes(person.name));
 let revocation = { done: false };
 if (toRevoke) {
   const profile = optionLabels.find(option => option.text.includes(toRevoke.name));
   await ev(`(() => { const select = ${q("[data-face-profile]")}; select.value = ${JSON.stringify(profile.value)}; select.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
   await sleep(500);
+  const associationsBefore = await ev(`[...document.querySelectorAll("[data-face-associations] > li")].filter(item => item.innerText.includes(${JSON.stringify(toRevoke.name)})).length`);
   const tRevoke = Date.now();
   await ev(`${q("[data-face-withdraw]")}.click()`);
-  const done = await waitFor("révocation", `/Autorisation retirée|purge de ses dérivés a échoué/.test(${q(".face-experimental__status")}?.textContent ?? "")`, { timeoutMs: 60000, everyMs: 500 });
-  const afterText = snapshotAfter();
-  revocation = { done: true, ms: Date.now() - tRevoke, status: (await statusText()).replace(/[A-Za-zÀ-ÿ']+\s*/g, w => (/^\d+/.test(w) ? w : "")).slice(0, 30), vaultAfter: afterText };
+  await waitFor("révocation", `/Autorisation retirée|purge de ses dérivés a échoué/.test(${q(".face-experimental__status")}?.textContent ?? "")`, { timeoutMs: 60000, everyMs: 500 });
+  await sleep(1000);
+  const associationsAfter = await ev(`[...document.querySelectorAll("[data-face-associations] > li")].filter(item => item.innerText.includes(${JSON.stringify(toRevoke.name)})).length`);
+  const profileStillListed = await ev(`[...${q("[data-face-profile]")}.options].some(option => option.value === ${JSON.stringify(profile.value)})`);
+  const canReference = await ev(`!${q("[data-face-enroll]")}.disabled`);
+  revocation = { done: true, ms: Date.now() - tRevoke, personAssociationsBefore: associationsBefore, personAssociationsAfter: associationsAfter, enrollEnabledAfter: canReference, profileStillListed, vaultBefore: vaultShape, vaultAfter: snapshotAfter() };
 }
 function snapshotAfter() {
   try {
     const text = runAs("cat no_backup/face-vault.snapshot");
     const snapshot = JSON.parse(text);
     const count = value => (value && typeof value === "object" ? Object.keys(value).length : 0);
-    return { references: count(snapshot.references ?? snapshot.templates), associations: count(snapshot.associations), bytes: text.length };
+    return { references: count(snapshot.entries), associations: count(snapshot.associations), bytes: text.length };
   } catch { return { unreadable: true }; }
 }
 note("révocation", revocation);

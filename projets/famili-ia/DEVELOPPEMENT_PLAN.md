@@ -2153,10 +2153,11 @@ appareil (W2), première exécution du parcours de bout en bout (W3), habillage 
 **Activation contrôlée (FACE-034) — avancement du 14 décembre 2026**
 ([rapport](./docs/validation/face-activation-controlee-rapport.md)). W1 livré (APK `fr.familiia.app.facetest`,
 `npm run android:face-test`, `npm run check:face-isolation`) ; W2 validé sur Tab A8 (test instrumenté et
-14/14 contrôles natifs du coffre) ; W4 livré (libellés, refus d'une proposition, portrait ≠ référence,
-rafraîchissement des personnes). **W3 non terminé** : parcours complet non exécuté sur appareil (tablette
-utilisée et application fermée pendant les essais) ; critère de sortie non atteint ; aucune mesure de
-performance. Le lot reste ouvert.
+14/14 contrôles natifs du coffre) ; W3 exécuté deux fois sur Tab A8 avec 26 photos réelles (3 références,
+analyse ≈ 2,1 s/photo, confirmation, refus, révocation avec purge vérifiée) ; W4 livré (libellés, refus
+d'une proposition, portrait ≠ référence, rafraîchissement des personnes). Critère de sortie atteint sur Tab A8 ;
+restent la mesure sur Pixel 10a, un essai par un utilisateur de test et la qualification de la fiabilité.
+Le lot reste ouvert côté diffusion (aucune diffusion générale).
 
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
