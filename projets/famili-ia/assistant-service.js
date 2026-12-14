@@ -1,7 +1,7 @@
 import {
   addSemanticAssistantCandidates, isAssistantMatchCurrent, prepareAssistantContext, prepareLocalQwenEvidence
 } from "./assistant-context.js";
-import { LOCAL_QWEN_LIMITS, LocalQwenError } from "./assistant-local-qwen.js";
+import { LOCAL_QWEN_LIMITS, LocalQwenError, describeLocalQwenFailure } from "./assistant-local-qwen.js";
 import { normalizeAssistantAnswer } from "./assistant-evidence.js";
 import { buildSearchResponse } from "./search-utils.js";
 
@@ -11,12 +11,12 @@ export const ASSISTANT_PHASES = Object.freeze(["semantic-search", "generating", 
 
 const DEFAULT_STATUS = "Réponse affichée dans la conversation.";
 const STALE_STATUS = "Une source a changé pendant la génération. La réponse périmée n’a pas été affichée ; votre question est conservée. Relancez-la pour actualiser les preuves.";
-const CANCELLED_STATUS = "Génération Qwen annulée. Votre question est conservée ; vous pouvez la modifier ou réessayer.";
+const CANCELLED_STATUS = "Rédaction annulée. Votre question est conservée ; vous pouvez la modifier ou réessayer.";
 const QWEN_STATUS_LABELS = {
-  answered: "RÉPONSE QWEN3 LOCALE · CITATIONS CONTRÔLÉES",
-  abstained: "QWEN LOCAL · ABSTENTION À VÉRIFIER",
-  clarification: "QWEN LOCAL · PRÉCISION DEMANDÉE",
-  conflict: "QWEN LOCAL · CONFLIT À VÉRIFIER"
+  answered: "RÉPONSE RÉDIGÉE SUR VOTRE APPAREIL · CITATIONS CONTRÔLÉES",
+  abstained: "RÉPONSE RÉDIGÉE · ABSTENTION À VÉRIFIER",
+  clarification: "RÉPONSE RÉDIGÉE · PRÉCISION DEMANDÉE",
+  conflict: "RÉPONSE RÉDIGÉE · CONFLIT À VÉRIFIER"
 };
 
 function withLocalQwenAnswer(response, evidence, generated) {
@@ -50,7 +50,7 @@ function withLocalQwenAnswer(response, evidence, generated) {
           ? "Plusieurs sujets peuvent correspondre. Précisez le document ou le sujet recherché."
           : displayClaims.length
             ? displayClaims.map(claim => claim.text).join("\n")
-            : "Qwen n’a pas fourni de réponse vérifiable."
+            : "Le modèle n’a pas fourni de réponse vérifiable."
     }
   };
 }
@@ -156,14 +156,14 @@ export function createAssistantService({
 
   function describeModelSkip(question, response) {
     if (Array.from(question).length > LOCAL_QWEN_LIMITS.questionCharacters) {
-      return `Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Réponse issue des règles locales.`;
+      return `La réponse rédigée n’a pas été demandée : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Réponse issue des règles locales.`;
     }
     const ambiguous = response.status === "ambiguous" || response.context?.status === "clarification" ||
       response.context?.matches?.some(match => match.ambiguous);
-    if (ambiguous) return "Qwen3 local n’a pas été sollicité : la recherche locale a détecté plusieurs réponses ou sujets possibles.";
+    if (ambiguous) return "La réponse rédigée n’a pas été demandée : la recherche locale a détecté plusieurs réponses ou sujets possibles.";
     return response.context?.matches?.some(match => typeof match.exactFact === "string" && match.exactFact.trim())
-      ? "Qwen3 local n’a pas été sollicité : aucun passage vérifié admissible ne peut être traité sans transmettre le document complet ni dépasser les limites."
-      : "Qwen3 local n’a pas été sollicité : aucun extrait textuel vérifié et pertinent n’a été trouvé.";
+      ? "La réponse rédigée n’a pas été demandée : aucun passage vérifié admissible ne peut être traité sans transmettre le document complet ni dépasser les limites."
+      : "La réponse rédigée n’a pas été demandée : aucun extrait textuel vérifié et pertinent n’a été trouvé.";
   }
 
   async function run(question, request, notify) {
@@ -218,20 +218,20 @@ export function createAssistantService({
           }
           const checked = normalizeAssistantAnswer(response, { modelEvidence: evidence, generated: output });
           if (checked.status === "error") {
-            throw new LocalQwenError("Les preuves ou citations de la réponse Qwen sont incomplètes ; elle a été refusée.", "invalid-output");
+            throw new LocalQwenError("Les preuves ou citations de la réponse rédigée sont incomplètes ; elle a été refusée.", "invalid-output");
           }
           modelEvidence = evidence;
           generated = output;
           fallback = null;
           response = withLocalQwenAnswer(response, evidence, output);
-          statusMessage = "Réponse Qwen3 locale affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.";
+          statusMessage = "Réponse rédigée sur votre appareil affichée. Les citations sont contrôlées mot à mot ; relisez les passages source avant toute décision.";
         } catch (error) {
           // Annulation et sources modifiées ont leur issue dédiée ; une panne du modèle garde la réponse locale.
           if (!(error instanceof LocalQwenError) || request.controller.signal.aborted ||
               !isContextCurrent(response.context)) throw error;
-          logger.error("Qwen3 local indisponible pour l'Assistant :", error);
+          logger.error("Réponses rédigées indisponibles pour l'Assistant :", error);
           model.onFailure(error);
-          statusMessage = `Qwen3 local n’a pas répondu : ${error.message} Réponse issue des règles locales.`;
+          statusMessage = `La réponse rédigée n’a pas pu être préparée : ${describeLocalQwenFailure(error)} Réponse issue des règles locales.`;
           fallback = { reason: error.code === "timeout" ? "timeout" : error.code === "invalid-output" ? "invalid-output" : "model-error",
             message: statusMessage };
         }
@@ -281,7 +281,7 @@ export function createAssistantService({
             outcome: "error",
             error,
             statusMessage: error instanceof LocalQwenError
-              ? `Qwen3 local n’a pas répondu : ${error.message} Votre question est conservée ; vous pouvez réessayer.`
+              ? `La réponse rédigée n’a pas pu être préparée : ${describeLocalQwenFailure(error)} Votre question est conservée ; vous pouvez réessayer.`
               : "La réponse n’a pas pu être préparée. Votre question est conservée ; vous pouvez réessayer."
           };
         }

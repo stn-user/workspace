@@ -43,9 +43,9 @@ async function setEntitlement(page, value) {
 }
 
 async function openSubscription(page) {
-  await page.goto("/#/plus");
-  await page.locator("#settings-subscription > summary").click();
+  await page.goto("/#/plus?section=subscription");
   await expect(page.locator("#subscription-state")).toBeVisible();
+  await page.locator("#subscription-features > summary").click();
 }
 
 const capability = (page, id) => page.locator(`#subscription-groups [data-capability="${id}"]`);
@@ -165,8 +165,7 @@ test("la recherche avancée suit le droit ; la recherche simple, les annotations
   await expect(cards(page).filter({ hasText: "jardin-alex.jpg" })).toContainText("date corrigée manuellement retenue");
 
   // Export : toujours disponible.
-  await page.goto("/#/plus");
-  await page.locator("#settings-data summary").click();
+  await page.goto("/#/plus?section=data");
   const download = page.waitForEvent("download");
   await page.locator("#export-all-data").click();
   expect((await download).suggestedFilename()).toBe("famili-ia-data.json");

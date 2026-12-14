@@ -15,7 +15,7 @@ export const ALWAYS_AVAILABLE = Object.freeze([
   'Recherche par personne, groupe, événement, lieu et période',
   'Annotations manuelles et dates corrigées',
   'Timeline et accès aux copies locales',
-  'Questions sur vos souvenirs dans l\'Assistant (sans modèle)',
+  'Questions sur la Mémoire familiale dans l\'Assistant (sans modèle)',
   'Réponses sourcées par règles locales',
   'Export et suppression de vos données'
 ]);
@@ -34,7 +34,7 @@ function item(id, label, state, cause, message, remains, extra = {}) {
 }
 
 function describeWriting(input) {
-  const label = 'Réponses rédigées par un modèle local';
+  const label = 'Réponses rédigées sur l\'appareil';
   if (!input) return item('writing', label, 'unavailable', 'not-initialized', 'Cette fonction n\'est pas initialisée.', WRITING_REMAINS);
   const { state, localAi = null } = input;
   const reason = localAi?.reason ?? null;
@@ -89,7 +89,7 @@ function describeVisual(input) {
 }
 
 function describeFaces(input) {
-  const label = 'Enrichissement par associations faciales';
+  const label = 'Identification des membres de la famille';
   if (!input?.mounted) {
     return item('faces', label, 'off', 'feature-disabled', "Cette fonction n'est pas activée dans cette version.", FACES_REMAINS);
   }

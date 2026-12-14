@@ -153,11 +153,11 @@ export function initVisualSearch({
       prequalifying: "Vérification locale des ressources de cet appareil…",
       incompatible: "La recherche visuelle n’est pas disponible sur cet appareil car ses ressources ne permettent pas de garantir un traitement suffisamment rapide et stable. Vous pouvez continuer à utiliser la recherche par date, lieu, événement, personne et annotations.",
       "awaiting-download": savedState.modelPresent
-        ? `Préqualification réussie (${tier === "compatible" ? "Compatible" : "Compatible limité"}). Un modèle SigLIP 2 est déjà en cache local ; aucun téléchargement n'est nécessaire.`
-        : `Préqualification réussie (${tier === "compatible" ? "Compatible" : "Compatible limité"}). Le modèle SigLIP 2 occupe environ 532 Mo. Un téléchargement ne démarre qu'après votre action explicite.`,
+        ? `Préqualification réussie (${tier === "compatible" ? "Compatible" : "Compatible limité"}). Le modèle de recherche visuelle est déjà en cache local ; aucun téléchargement n'est nécessaire.`
+        : `Préqualification réussie (${tier === "compatible" ? "Compatible" : "Compatible limité"}). Le modèle de recherche visuelle occupe environ 532 Mo. Un téléchargement ne démarre qu'après votre action explicite.`,
       downloading: "Chargement local du modèle, ou téléchargement explicite s'il manque. Aucune photo ne quitte cet appareil.",
-      qualifying: "Qualification locale de SigLIP 2 en cours. Les photos ne sont pas utilisées pendant ce test.",
-      loading: "Chargement local de SigLIP 2. Aucun accès réseau n'est autorisé.",
+      qualifying: "Vérification locale du modèle de recherche visuelle en cours. Les photos ne sont pas utilisées pendant ce test.",
+      loading: "Chargement local du modèle de recherche visuelle. Aucun accès réseau n'est autorisé.",
       indexing: "Préparation des embeddings à partir des vignettes déjà présentes dans le cache local de Famili-IA…",
       available: "Recherche visuelle disponible. Les résultats restent des indices de classement, jamais des preuves.",
       limited: "Recherche visuelle disponible en mode limité. Les résultats restent des indices de classement, jamais des preuves.",
@@ -277,7 +277,7 @@ export function initVisualSearch({
       await delay(1000);
       if (snapshots) snapshots.push(await getSnapshot());
       if (performance.now() - startedAt > timeoutMs) {
-        throw new Error("L’opération SigLIP a dépassé le délai maximal.");
+        throw new Error("L’opération de recherche visuelle a dépassé le délai maximal.");
       }
     }
     if (failure) throw failure;
@@ -316,7 +316,7 @@ export function initVisualSearch({
       });
       if (!modelCached) {
         modelDownloadInProgress = true;
-        setProgress("Téléchargement local du checkpoint SigLIP 2…");
+        setProgress("Téléchargement local du modèle de recherche visuelle…");
         workerClient = createWorkerClient(message => {
           const progress = Number.isFinite(message.progress) ? `${Math.round(message.progress)} %` : "";
           setProgress(`${message.label}${progress ? ` · ${progress}` : ""}`, message.progress);
@@ -328,7 +328,7 @@ export function initVisualSearch({
         await stopWorker();
         modelDownloadInProgress = false;
         modelCached = await cacheExists();
-        if (!modelCached) throw new Error("Les poids locaux SigLIP sont incomplets après le téléchargement.");
+        if (!modelCached) throw new Error("Le modèle de recherche visuelle est incomplet après le téléchargement.");
       }
 
       const initialSnapshot = await collectSnapshot();
@@ -353,7 +353,7 @@ export function initVisualSearch({
         return;
       }
       await persistState({ status: "qualifying", modelPresent: true });
-      setProgress("Qualification locale de SigLIP 2…");
+      setProgress("Vérification locale du modèle de recherche visuelle…");
       workerClient = createWorkerClient(message => setProgress(message.label));
       const snapshots = [initialSnapshot];
       const request = workerClient.request("qualify");
@@ -493,7 +493,7 @@ export function initVisualSearch({
   async function loadCachedWorker() {
     if (!await cacheExists()) {
       await persistState({ status: "awaiting-download", enabled: false, modelPresent: false });
-      throw new Error("Les poids SigLIP ne sont plus présents. Requalifiez l'appareil pour proposer leur téléchargement.");
+      throw new Error("Le modèle de recherche visuelle n'est plus présent. Requalifiez l'appareil pour proposer son téléchargement.");
     }
     let snapshot;
     try {
@@ -673,7 +673,7 @@ export function initVisualSearch({
     void runPrequalification().catch(error => reportActionError("La préqualification a échoué", error));
   });
   downloadButton.addEventListener("click", () => {
-    void downloadAndQualify().catch(error => reportActionError("Le chargement de SigLIP a échoué", error));
+    void downloadAndQualify().catch(error => reportActionError("Le chargement du modèle de recherche visuelle a échoué", error));
   });
   cancelButton.addEventListener("click", () => {
     void cancel().catch(error => reportActionError("L’annulation a échoué", error));
@@ -683,7 +683,7 @@ export function initVisualSearch({
   });
   deleteButton.addEventListener("click", () => {
     void deleteModel().catch(error => {
-      statusElement.textContent = `Impossible de supprimer les poids locaux : ${error instanceof Error ? error.message : "erreur non détaillée"}`;
+      statusElement.textContent = `Impossible de supprimer le modèle téléchargé : ${error instanceof Error ? error.message : "erreur non détaillée"}`;
     });
   });
 

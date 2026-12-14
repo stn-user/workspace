@@ -60,7 +60,7 @@ test("sans application des droits, tout est accordé et l'écran le dit", async 
   const access = await accessFor("free", { enforced: false });
   assert.equal(access.check("assistant-enriched").status, "granted");
   const view = access.overview();
-  assert.equal(view.stateLabel, "Droits non appliqués");
+  assert.equal(view.stateLabel, "Toutes les fonctions incluses");
   assert.equal(view.groups.flatMap(group => group.items).every(item => item.status === "granted"), true);
 });
 

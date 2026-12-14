@@ -64,6 +64,15 @@ export class LocalQwenError extends Error {
   }
 }
 
+/** Texte destiné à l'utilisateur : les noms de modèle ou de moteur restent dans le diagnostic avancé. */
+export function describeLocalQwenFailure(error) {
+  const message = String(error?.message ?? "").trim();
+  if (error?.code === "timeout") return "Le délai a été dépassé.";
+  if (error?.code === "invalid-output") return "La réponse obtenue n’était pas vérifiable : elle a été refusée.";
+  if (!message || /qwen|ollama|llama|gguf|jni/i.test(message)) return "Le moteur de réponses rédigées est indisponible.";
+  return message.endsWith(".") ? message : `${message}.`;
+}
+
 export const LOCAL_QWEN_STATUSES = statuses;
 
 function isObject(value) {

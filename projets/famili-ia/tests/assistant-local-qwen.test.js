@@ -6,9 +6,21 @@ import {
   LOCAL_QWEN_MODEL,
   LOCAL_QWEN_OPTIONS,
   LocalQwenError,
+  describeLocalQwenFailure,
   requestLocalQwenRawOutput,
   validateLocalQwenOutput
 } from "../assistant-local-qwen.js";
+
+test("le message d'échec montré à l'utilisateur ne cite ni moteur ni modèle", () => {
+  assert.equal(describeLocalQwenFailure(new LocalQwenError("Ollama local est inaccessible ou refuse cette origine. Vérifiez OLLAMA_ORIGINS.")),
+    "Le moteur de réponses rédigées est indisponible.");
+  assert.equal(describeLocalQwenFailure(new LocalQwenError("Qwen3 mobile termine une génération précédente.")),
+    "Le moteur de réponses rédigées est indisponible.");
+  assert.equal(describeLocalQwenFailure(new LocalQwenError("lent", "timeout")), "Le délai a été dépassé.");
+  assert.match(describeLocalQwenFailure(new LocalQwenError("Qwen a renvoyé un JSON invalide.", "invalid-output")), /refusée/);
+  assert.equal(describeLocalQwenFailure(new LocalQwenError("Une source a changé pendant la génération")), "Une source a changé pendant la génération.");
+  assert.equal(describeLocalQwenFailure(null), "Le moteur de réponses rédigées est indisponible.");
+});
 
 const evidence = [{
   id: "evidence-1",

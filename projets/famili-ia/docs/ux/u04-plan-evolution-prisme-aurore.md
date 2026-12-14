@@ -143,9 +143,9 @@ Les lots L1 à L5 ne dépendent pas de C-03B. La phase doit être **close avant 
 
 | Réf. | Décision | Recommandation |
 |---|---|---|
-| D-UX-1 | Composition du dock (option A ou B). | A |
-| D-UX-2 | Portrait de membre : oui ou non, limites de taille, mineurs, export. | Oui, facultatif, copie réduite, export explicite |
-| D-UX-3 | Portrait et référence faciale séparés. | Oui (option C d'U-01) |
-| D-UX-4 | Vocabulaire canonique : « Souvenirs », « Moments de vie » ou « Mémoire familiale ». | « Souvenirs » dans l'interface, « Mémoire familiale » pour l'offre |
-| D-UX-5 | Visite complète au premier lancement ou depuis Aide. | Depuis Aide |
-| D-UX-6 | « Échéances proposées » : sortir de l'état expérimental ou le garder libellé tel. | Garder libellé tant que l'extraction n'est pas qualifiée |
+| D-UX-1 | Composition du dock (option A ou B). | **Validée : option A** (UX-L1). |
+| D-UX-2 | Portrait de membre : oui ou non, limites de taille, mineurs, export. | **Validée : facultatif** (UX-L1). |
+| D-UX-3 | Portrait et référence faciale séparés. | **Validée** (UX-L1). |
+| D-UX-4 | Vocabulaire canonique. | **Validée le 14 décembre : « Mémoire familiale »** (remplace la recommandation « Souvenirs »). |
+| D-UX-5 | Visite complète au premier lancement ou depuis Aide. | **Validée : proposée au premier lancement et accessible depuis Aide.** |
+| D-UX-6 | « Échéances proposées » : sortir de l'état expérimental ou le garder libellé tel. | **Validée : les fonctions expérimentales restent explicitement identifiées.** |

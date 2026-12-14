@@ -2073,8 +2073,13 @@ validation sur appareil physique, aucun test d'utilisateurs.
 
 **Décisions du responsable produit :** D-UX-1 (Famille dans le dock mobile, Vos données dans
 l'Accueil), D-UX-2 (portrait facultatif de membre) et D-UX-3 (portrait distinct de toute
-référence faciale) **validées le 14 décembre 2026**. Restent à trancher : D-UX-4 (vocabulaire
-canonique), D-UX-5 (visite complète) et D-UX-6 (« Échéances proposées »). Voir le tableau de
+référence faciale) **validées le 14 décembre 2026**, ainsi que D-UX-4 (vocabulaire principal :
+**« Mémoire familiale »**), D-UX-5 (visite guidée proposée au premier lancement et accessible depuis
+Aide) et D-UX-6 (fonctionnalités expérimentales explicitement identifiées). Décisions D-UX-7 à
+D-UX-11 **validées et appliquées en UX-L3** : pastille Expérimental pour les réponses rédigées
+(D-UX-7), réglages d'alertes dans Rappels (D-UX-8), D-UX-9 **révisée** (l'identification des membres
+est conservée et présentée par son bénéfice, sans jargon), Diagnostic avancé visible, replié et
+local (D-UX-10), entrée unique « Visite guidée » (D-UX-11). Voir aussi le tableau de
 [U-04](./docs/ux/u04-plan-evolution-prisme-aurore.md).
 
 **UX-L1 — Portraits des membres et accès Famille : livré le 14 décembre 2026**
@@ -2087,6 +2092,32 @@ réussi ; Playwright Premium, face-e5, SigLIP, PDF/OCR et appareil réel non ex�
 lots suivants : doublons de cercle (Foyer, Paramètres), groupes et jetons de personne sans portrait,
 Paramètres, Vos données, Recherche, démo et prototype Prisme Aurore (dock obsolète). **La phase 7ter
 reste ouverte.**
+
+**UX-L2 — Proposition de refonte de Paramètres : livrée le 14 décembre 2026, sans modification de
+code** ([rapport](./docs/ux/ux-l2-parametres-proposition.md)). Mesure : 656 mots et ≈ 4 593 px à
+390 px une fois tout déplié (729 px replié). Proposition : menu de rubriques (Profil et famille,
+Mémoire familiale, Apparence, Assistant et IA locale, Rappels et notifications, Abonnement,
+Données et confidentialité, Aide et visite guidée, Expérimental, Diagnostic avancé), inventaire des
+actions, jargon à reformuler ou déplacer (Ollama, Qwen, SigLIP, `drive.file`, « Droits non
+appliqués »), intégration Premium par une carte « Votre offre » sans liste de 13 capacités, budgets
+de contenu et numérotation proposée des lots UX-L3 à UX-L8. Les décisions D-UX-7 à D-UX-11 ont été
+prises et sont appliquées par UX-L3.
+
+**UX-L3 — Nouvelle architecture de Paramètres : livrée le 14 décembre 2026**
+([rapport](./docs/ux/ux-l3-parametres-rapport.md)). Menu de rubriques en quatre groupes (Mon
+espace, Fonctions, Confiance, Aide) ; chaque rubrique est un écran dédié de `plus`
+(`?section=…`, alias `profil`, `device`, `offers` conservés) ; rubriques nouvelles Mémoire
+familiale, Identification des membres de la famille, Expérimental ; Diagnostic avancé replié et
+local ; Visite guidée en entrée unique ; abonnement en carte d'offre avec liste repliée. Jargon
+(Ollama, Qwen, SigLIP, `drive.file`, « Droits non appliqués ») remplacé par un vocabulaire produit ;
+pastilles Expérimental (réponses rédigées, échéances proposées) et Bêta (recherche visuelle,
+identification). Mesure à 390 px : de 656 mots et ≈ 4 593 px (tout déplié) à 80 mots et 1 040 px
+pour la racine, 52 à 166 mots et ≤ 1 090 px par rubrique. Aucune fonction supprimée ; modèles,
+Premium, facturation et reconnaissance faciale inchangés. Tests : 785 unitaires, 36 + 10 + 16
+Playwright ciblés et 4 Premium réussis, build Web réussi ; suites des builds dédiés, appareil réel,
+320/820 px et mode sombre non exécutés. Écarts : racine ≈ 1,2 écran et Données et confidentialité à
+166 mots (budgets UX-L2 : 1 écran, 150 mots) ; gestion du modèle de recherche visuelle toujours
+dans Recherche ; cercle dupliqué conservé jusqu'à UX-L5. **La phase 7ter reste ouverte.**
 
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.

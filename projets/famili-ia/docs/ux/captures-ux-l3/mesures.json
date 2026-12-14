@@ -1,0 +1,100 @@
+{
+  "mobile390": {
+    "root": {
+      "words": 80,
+      "height": 1040,
+      "overflowX": false
+    },
+    "sections": {
+      "profile": {
+        "words": 52,
+        "height": 827,
+        "overflowX": false
+      },
+      "memory": {
+        "words": 103,
+        "height": 859,
+        "overflowX": false
+      },
+      "assistant": {
+        "words": 127,
+        "height": 831,
+        "overflowX": false
+      },
+      "identification": {
+        "words": 130,
+        "height": 828,
+        "overflowX": false
+      },
+      "subscription": {
+        "words": 93,
+        "height": 750,
+        "overflowX": false
+      },
+      "data": {
+        "words": 166,
+        "height": 1090,
+        "overflowX": false
+      },
+      "experimental": {
+        "words": 81,
+        "height": 837,
+        "overflowX": false
+      }
+    },
+    "diagnosticOpen": {
+      "words": 174,
+      "height": 1683,
+      "overflowX": false
+    }
+  },
+  "web1366": {
+    "root": {
+      "words": 80,
+      "height": 1035,
+      "overflowX": false
+    },
+    "sections": {
+      "profile": {
+        "words": 52,
+        "height": 818,
+        "overflowX": false
+      },
+      "memory": {
+        "words": 103,
+        "height": 705,
+        "overflowX": false
+      },
+      "assistant": {
+        "words": 127,
+        "height": 655,
+        "overflowX": false
+      },
+      "identification": {
+        "words": 130,
+        "height": 698,
+        "overflowX": false
+      },
+      "subscription": {
+        "words": 93,
+        "height": 628,
+        "overflowX": false
+      },
+      "data": {
+        "words": 166,
+        "height": 834,
+        "overflowX": false
+      },
+      "experimental": {
+        "words": 81,
+        "height": 709,
+        "overflowX": false
+      }
+    },
+    "diagnosticOpen": {
+      "words": 174,
+      "height": 1564,
+      "overflowX": false
+    }
+  }
+}

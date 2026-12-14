@@ -47,7 +47,7 @@ const STATE_COPY = Object.freeze({
 });
 
 const TIER_LABELS = Object.freeze({ essential: 'Essentielle', premium: 'Premium' });
-const NOT_ENFORCED_SUMMARY = "Les droits Premium ne sont pas encore appliqués dans cette version : toutes les fonctions restent disponibles. Aucun achat n'est proposé.";
+const NOT_ENFORCED_SUMMARY = "Dans cette version, toutes les fonctions sont disponibles. L'offre Premium n'est pas encore ouverte : aucun achat n'est proposé.";
 
 export function createPremiumAccess({ entitlement, enforced = false, getLocal = () => ({}) } = {}) {
   if (typeof entitlement?.getSnapshot !== 'function' || typeof entitlement?.getAccess !== 'function') {
@@ -94,7 +94,7 @@ export function createPremiumAccess({ entitlement, enforced = false, getLocal = 
     return {
       enforced,
       state: snapshot.state,
-      stateLabel: enforced ? copy.label : 'Droits non appliqués',
+      stateLabel: enforced ? copy.label : 'Toutes les fonctions incluses',
       summary: enforced ? copy.summary : NOT_ENFORCED_SUMMARY,
       details,
       groups: CAPABILITY_GROUPS

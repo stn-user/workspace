@@ -231,10 +231,10 @@
         <section class="search-results-panel" aria-label="Résultats de la recherche">
           <p id="experimental-index-status" role="status" aria-live="polite"></p>
           <section class="ui-card search-qwen-panel" id="search-qwen-panel" aria-labelledby="search-qwen-title" hidden>
-            <h2 id="search-qwen-title">Réponse Qwen locale</h2>
+            <h2 id="search-qwen-title">Réponse rédigée sur votre appareil <span class="status-pill status-pill--experimental">Expérimental</span></h2>
             <p id="search-qwen-status" role="status" aria-live="polite"></p>
             <div id="search-qwen-answer"></div>
-            <button class="ui-button ui-button--secondary" type="button" id="search-cancel-qwen" hidden>Annuler la génération Qwen</button>
+            <button class="ui-button ui-button--secondary" type="button" id="search-cancel-qwen" hidden>Annuler la rédaction</button>
           </section>
           <button class="ui-button ui-button--secondary" type="button" id="reset-empty-search" hidden>Effacer la recherche et les filtres</button>
           <ul class="aurore-kit" id="experimental-index-results" aria-label="Résultats multi-sources"></ul>
@@ -286,7 +286,7 @@
             </nav>
           </section>
           <section class="ui-card visual-search-panel" id="visual-search-panel" aria-labelledby="visual-search-title" hidden>
-            <h2 id="visual-search-title">Recherche visuelle locale (SigLIP 2)</h2>
+            <h2 id="visual-search-title">Recherche visuelle <span class="status-pill status-pill--beta">Bêta</span></h2>
             <p class="visual-search-explanation">Les correspondances visuelles sont des indices de classement seulement. Elles ne constituent ni une preuve ni une annotation ; les résultats par métadonnées et annotations restent distincts et prioritaires. Seules les vignettes déjà présentes dans le cache local sont utilisées.</p>
             <p id="visual-search-status" role="status" aria-live="polite" aria-atomic="true">La recherche visuelle est désactivée. La recherche par métadonnées et annotations reste disponible.</p>
             <div class="visual-search-progress-wrap">
@@ -295,10 +295,10 @@
             </div>
             <div class="visual-search-actions" role="group" aria-label="Contrôles de recherche visuelle">
               <button class="ui-button ui-button--secondary" type="button" id="visual-search-qualify">Vérifier la compatibilité</button>
-              <button class="ui-button ui-button--primary" type="button" id="visual-search-download" hidden>Charger / télécharger SigLIP 2 (environ 532 Mo)</button>
+              <button class="ui-button ui-button--primary" type="button" id="visual-search-download" hidden>Télécharger le modèle (environ 532 Mo)</button>
               <button class="ui-button ui-button--secondary" type="button" id="visual-search-cancel" hidden>Annuler</button>
               <button class="ui-button ui-button--secondary" type="button" id="visual-search-disable" hidden>Désactiver</button>
-              <button class="ui-button ui-button--danger" type="button" id="visual-search-delete-model" hidden>Supprimer les poids SigLIP 2</button>
+              <button class="ui-button ui-button--danger" type="button" id="visual-search-delete-model" hidden>Supprimer le modèle téléchargé</button>
             </div>
             <ol id="visual-search-ranked-results" class="visual-search-ranked-results" aria-label="Suggestions classées par correspondance visuelle" hidden></ol>
           </section>
@@ -482,7 +482,7 @@
           <p class="eyebrow mono">Questions sur vos fichiers</p>
           <div class="titlebar"><h1 class="title" id="assistant-title">Assistant</h1><button class="round gear" id="assistant-reset" type="button" aria-label="Nouvelle conversation"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-reset"/></svg></button></div>
         </header>
-        <div class="ctx"><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Traitement local</span><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg><b id="assistant-qwen-badge"></b></span></div>
+        <div class="ctx"><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Traitement local</span><span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg><b id="assistant-qwen-badge"></b></span><span class="status-pill status-pill--experimental">Expérimental</span></div>
         <section class="local-ai-panel" id="local-ai-panel" aria-label="Vérification de l'IA locale" hidden>
           <p id="local-ai-status" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="local-ai-actions">
@@ -502,11 +502,11 @@
           <details class="prov assistant-limits">
             <summary>Options de réponse et limites</summary>
             <p>L’Assistant consulte le même index local que Recherche, sans reprendre ses filtres. Il ne parcourt ni tout l’appareil ni vos comptes cloud. Seuls les passages vérifiés des documents servent de preuve.</p>
-            <p>L’Assistant répond avec Qwen3 sur ce PC dès qu’Ollama est démarré : seuls la question (500 caractères au plus) et jusqu’à huit extraits vérifiés sont traités localement, jamais le document complet ni l’historique. Chaque citation est contrôlée mot à mot. Si Qwen3 est indisponible, l’Assistant revient aux règles locales. Le modèle ne déclenche aucune action ; une échéance admissible demande toujours votre confirmation. Les échanges ne sont pas conservés après rechargement.</p>
+            <p>Les réponses rédigées se préparent sur votre appareil lorsqu’il le permet ; elles sont <strong>expérimentales</strong>. Seuls la question (500 caractères au plus) et jusqu’à huit extraits vérifiés sont traités localement, jamais le document complet ni l’historique. Chaque citation est contrôlée mot à mot. Si les réponses rédigées sont indisponibles, l’Assistant revient aux règles locales. Le modèle ne déclenche aucune action ; une échéance admissible demande toujours votre confirmation. Les échanges ne sont pas conservés après rechargement.</p>
           <p id="assistant-question-hint" class="household-note">Chaque question est indépendante : précisez son sujet, même après une première réponse.</p>
           </details>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Sans extrait vérifié, l’Assistant s’abstient. Aucun rappel n’est créé sans votre confirmation.</p>
-          <button class="ui-button ui-button--secondary" id="assistant-cancel-qwen" type="button" hidden>Annuler la génération Qwen</button>
+          <button class="ui-button ui-button--secondary" id="assistant-cancel-qwen" type="button" hidden>Annuler la rédaction</button>
           <div class="typing" id="assistant-typing" aria-hidden="true" hidden><i></i><i></i><i></i></div>
           <p id="assistant-status" class="household-note" role="status" aria-live="polite"></p>
         <form class="composer on" id="assistant-form" aria-label="Poser une question" aria-describedby="assistant-question-hint">
@@ -602,12 +602,54 @@
       </section>
 
       <section class="view aurore-kit" id="view-plus" data-view="plus" aria-labelledby="plus-title" hidden>
-        <header><p class="eyebrow mono">Application</p><h1 class="title" id="plus-title">Paramètres</h1></header>
+        <header>
+          <button class="back" type="button" id="settings-back" hidden><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg>Paramètres</button>
+          <p class="eyebrow mono" id="plus-eyebrow">Application</p>
+          <h1 class="title" id="plus-title" tabindex="-1">Paramètres</h1>
+        </header>
         <div class="menu settings-menu">
-          <details class="prop settings-profile" id="settings-profile">
-            <summary id="profile-title"><span>Profil et famille<small id="settings-profile-description">Identité, cercle familial et photos</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-            <div class="profile-view" id="view-profil" aria-labelledby="profile-title">
-          <form id="profile-form" aria-labelledby="profile-title">
+          <div id="settings-root">
+            <section class="settings-group" aria-labelledby="settings-group-space">
+              <h2 class="section" id="settings-group-space">Mon espace</h2>
+              <button class="row" type="button" data-settings-open="profile"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Profil et famille</b><small id="settings-profile-description">Identité et cercle familial</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <button class="row" type="button" data-settings-open="memory"><span class="ic peach"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shutter"/></svg></span><span class="menu-label"><b>Mémoire familiale</b><small>Personnes, groupes et localisation des photos</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <div class="settings-appearance" role="group" aria-labelledby="plus-appearance-title">
+                <h3 class="lbl" id="plus-appearance-title">Apparence</h3>
+                <div class="seg3" role="group" aria-labelledby="plus-appearance-title"><span class="thumb" aria-hidden="true"></span>
+                  <button type="button" data-appearance="light" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-sun"/></svg>Clair</button>
+                  <button type="button" data-appearance="dark" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-moon"/></svg>Sombre</button>
+                  <button type="button" data-appearance="system" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-dots"/></svg>Système</button>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group" aria-labelledby="settings-group-functions">
+              <h2 class="section" id="settings-group-functions">Fonctions</h2>
+              <button class="row" type="button" data-settings-open="assistant"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="menu-label"><b>Assistant et IA locale</b><small id="settings-assistant-summary">Réponses sourcées et rédigées</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <button class="row" type="button" data-settings-open="identification"><span class="ic butter"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Identification des membres de la famille</b><small>Retrouver et rapprocher les personnes</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <button class="row" type="button" id="settings-open-notifications"><span class="ic peach"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-bell"/></svg></span><span class="menu-label"><b>Rappels et notifications</b><small>Réglages dans Rappels</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <button class="row" type="button" data-settings-open="subscription"><span class="ic butter"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-rings"/></svg></span><span class="menu-label"><b>Abonnement</b><small id="settings-subscription-summary">Votre offre</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            </section>
+            <section class="settings-group" aria-labelledby="settings-group-trust">
+              <h2 class="section" id="settings-group-trust">Confiance</h2>
+              <button class="row" type="button" data-settings-open="data"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg></span><span class="menu-label"><b>Données et confidentialité</b><small>Exporter, sessions et accès, effacer</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            </section>
+            <section class="settings-group" aria-labelledby="settings-help-title">
+              <h2 class="section" id="settings-help-title">Aide</h2>
+              <button class="row" type="button" data-replay-demo><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Visite guidée</b><small>Une histoire fictive, sans vos fichiers</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <button class="row" type="button" data-settings-open="experimental"><span class="ic butter"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-sliders"/></svg></span><span class="menu-label"><b>Expérimental</b><small>Fonctions en cours de validation</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+              <details class="prop" id="settings-diagnostic">
+                <summary>Diagnostic avancé <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+                <div class="panel2" id="diagnostic-panel">
+                  <p class="household-note">Informations techniques, calculées et affichées uniquement sur cet appareil. Rien n'est envoyé ni exporté.</p>
+                  <dl id="diagnostic-list" class="diagnostic-list"></dl>
+                </div>
+              </details>
+            </section>
+          </div>
+
+          <section class="settings-screen" id="settings-profile" data-settings-screen="profile" aria-label="Profil et famille" hidden>
+            <div class="profile-view" id="view-profil">
+          <form id="profile-form" aria-label="Profil et famille">
             <div class="pf-hero">
               <span class="av big" id="profile-avatar" aria-hidden="true">?</span>
               <div><b id="profile-name">Mon espace</b>
@@ -637,34 +679,83 @@
             </details>
             <h2 class="section">Mon cercle <small id="profile-circle-count"></small></h2>
             <p class="lilac-note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Ces profils sont locaux sur cet appareil. Ils ne créent aucun compte et ne protègent pas les données entre utilisateurs de cet appareil.</p>
-            <ul id="profile-circle" aria-label="Membres du cercle"></ul>
-            <button type="button" class="invite" id="profile-add-member" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg>Ajouter un membre</button>
-            <h2 class="lbl">Photos</h2>
-            <div class="privcard">
-              <label class="switchrow quiet-switch" for="consent-photo-gps">
-                <span><b>Localisation des photos</b><small>Autoriser les coordonnées GPS disponibles dans les métadonnées des prochains imports. Désactiver efface les coordonnées déjà enregistrées dans Famili-IA, sans modifier vos originaux. Les copies existantes ne sont pas relues automatiquement.</small></span>
-                <input type="checkbox" id="consent-photo-gps" aria-label="Autoriser les coordonnées GPS des photos">
-                <span class="sw2" aria-hidden="true"></span>
-              </label>
-              <p>Ce choix prend effet à l’enregistrement. Il ne connecte aucun service et ne crée aucun partage.</p>
-            </div>
+            <button type="button" class="invite" data-open-view="famille"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg>Ouvrir Famille</button>
+            <details class="addr" id="profile-circle-details">
+              <summary>Voir les membres <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+              <ul id="profile-circle" aria-label="Membres du cercle"></ul>
+              <button type="button" class="invite" id="profile-add-member" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg>Ajouter un membre</button>
+            </details>
             <button class="pick" type="submit" id="save-profile">Enregistrer le profil</button>
             <p class="saved" id="profile-save-status" role="status" aria-live="polite"></p>
           </form>
             </div>
-          </details>
-          <section class="settings-group" aria-labelledby="plus-appearance-title">
-            <h2 class="section" id="plus-appearance-title">Apparence</h2>
-            <div class="seg3" role="group" aria-labelledby="plus-appearance-title"><span class="thumb" aria-hidden="true"></span>
-              <button type="button" data-appearance="light" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-sun"/></svg>Clair</button>
-              <button type="button" data-appearance="dark" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-moon"/></svg>Sombre</button>
-              <button type="button" data-appearance="system" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-dots"/></svg>Système</button>
-            </div>
           </section>
-          <details class="prop" id="settings-data">
-            <summary>Gestion des données et des accès <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+
+          <section class="settings-screen" id="settings-memory" data-settings-screen="memory" aria-label="Mémoire familiale" hidden>
+            <p class="lead">Vos personnes, vos groupes et vos photos annotées, retrouvés ensemble.</p>
+            <button class="row" type="button" data-open-view="famille"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Personnes et groupes</b><small>Membres, portraits, groupes et fusion</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <button class="row" type="button" data-open-view="recherche"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Rechercher dans la Mémoire familiale</b><small>Par personne, groupe, événement, lieu ou période</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <h2 class="lbl">Photos</h2>
+            <div class="privcard">
+              <label class="switchrow quiet-switch" for="consent-photo-gps">
+                <span><b>Localisation des photos</b><small>Autoriser les coordonnées GPS disponibles dans les métadonnées des prochains imports. Désactiver efface les coordonnées déjà enregistrées dans Famili-IA, sans modifier vos originaux. Les copies existantes ne sont pas relues automatiquement.</small></span>
+                <input type="checkbox" id="consent-photo-gps" form="profile-form" aria-label="Autoriser les coordonnées GPS des photos">
+                <span class="sw2" aria-hidden="true"></span>
+              </label>
+              <p>Ce choix prend effet à l’enregistrement. Il ne connecte aucun service et ne crée aucun partage.</p>
+            </div>
+            <button class="pick" type="submit" form="profile-form" id="save-memory-settings">Enregistrer</button>
+            <p class="saved" id="memory-save-status" role="status" aria-live="polite"></p>
+            <p class="household-note">Un portrait sert à reconnaître vos proches dans l'application. Il n'est pas utilisé pour identifier des visages.</p>
+          </section>
+
+          <section class="settings-screen" id="settings-assistant" data-settings-screen="assistant" aria-label="Assistant et IA locale" hidden>
+            <p class="lead">Les réponses sourcées fonctionnent toujours. Les enrichissements dépendent de votre appareil.</p>
+            <div id="settings-device">
+              <div class="subscription-panel" id="device-panel">
+                <p id="device-summary" class="lead" role="status"></p>
+                <ul id="device-items" class="device-items"></ul>
+                <details class="addr"><summary>Toujours accessible, quel que soit l'état de l'appareil <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+                  <ul id="device-kept"></ul>
+                </details>
+                <p class="household-note">Aucune fonction indisponible n'est remplacée par un service distant : vos photos et vos questions restent sur cet appareil.</p>
+              </div>
+            </div>
+            <button class="row" type="button" data-open-view="assistant"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="menu-label"><b>Ouvrir l'Assistant</b><small>Poser une question, vérifier l'IA locale, lire les limites</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <button class="row" type="button" data-open-view="recherche"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Recherche visuelle</b><small>Gérer le modèle depuis la Recherche</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          </section>
+
+          <section class="settings-screen" id="settings-identification" data-settings-screen="identification" aria-label="Identification des membres de la famille" hidden>
+            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs et rapprochez les photos qui leur sont liées. <span class="status-pill status-pill--beta">Bêta</span></p>
+            <ul class="benefit-list">
+              <li>Rechercher une personne dans la Mémoire familiale.</li>
+              <li>Rapprocher les photos liées à un proche.</li>
+              <li>Organiser vos souvenirs par personne.</li>
+            </ul>
+            <p class="identification-status" id="identification-status" role="status" aria-live="polite"></p>
+            <p class="lilac-note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Le traitement se fait uniquement sur votre appareil. Aucune photo n'est envoyée à un service extérieur.</p>
+            <ul class="benefit-list">
+              <li>Le portrait d'un proche sert à le reconnaître dans l'application. Il est distinct de la référence utilisée pour l'identification, que vous autorisez séparément.</li>
+              <li>Vous donnez votre accord avant chaque analyse, et chaque personne doit être autorisée.</li>
+              <li>Vous pouvez consulter, corriger ou supprimer un rapprochement.</li>
+            </ul>
+            <button class="row" type="button" data-open-view="famille"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Gérer les personnes</b><small>Membres, portraits et autorisations</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <button class="row" type="button" data-open-view="recherche"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Retrouver des personnes</b><small>Dans la Mémoire familiale</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          </section>
+
+          <section class="settings-screen" id="settings-experimental" data-settings-screen="experimental" aria-label="Expérimental" hidden>
+            <p class="lead">Ces fonctions sont en cours de validation. Vérifiez leurs résultats avant de vous y fier.</p>
+            <ul class="experimental-list" id="experimental-items">
+              <li data-capability="writing"><div class="experimental-head"><strong>Réponses rédigées sur l'appareil</strong><span class="status-pill status-pill--experimental">Expérimental</span></div><small data-experimental-status></small><button class="row" type="button" data-open-view="assistant"><span class="menu-label"><b>Ouvrir l'Assistant</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
+              <li data-capability="deadlines"><div class="experimental-head"><strong>Échéances proposées</strong><span class="status-pill status-pill--experimental">Expérimental</span></div><small>Des échéances repérées dans vos documents, que vous confirmez vous-même.</small><button class="row" type="button" data-open-view="alertes"><span class="menu-label"><b>Ouvrir Rappels</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
+              <li data-capability="visual"><div class="experimental-head"><strong>Recherche visuelle</strong><span class="status-pill status-pill--beta">Bêta</span></div><small data-experimental-status></small><button class="row" type="button" data-open-view="recherche"><span class="menu-label"><b>Ouvrir la Recherche</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
+              <li data-capability="identification"><div class="experimental-head"><strong>Identification des membres de la famille</strong><span class="status-pill status-pill--beta">Bêta</span></div><small data-experimental-status></small><button class="row" type="button" data-settings-open="identification"><span class="menu-label"><b>Voir le détail</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
+            </ul>
+          </section>
+          <section class="settings-screen" id="settings-data" data-settings-screen="data" aria-label="Données et confidentialité" hidden>
+            <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Votre profil et vos préférences restent sur cet appareil.</p>
             <div class="panel2">
-              <h3>Emporter mes données</h3>
+              <h3>Exporter mes données</h3>
               <p>Le JSON contient les données applicatives détaillées, dont les photos personnelles de Maison et des équipements si vous en choisissez et les portraits facultatifs de vos proches ; le PDF en donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l'un ni l'autre n'exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
               <div class="data-management-actions">
                 <button class="ui-button ui-button--secondary" type="button" id="export-all-data">Exporter mes données (JSON)</button>
@@ -673,54 +764,38 @@
               <p id="data-export-status" role="status" aria-live="polite"></p>
             </div>
             <div class="panel2">
-              <h3>Mes sessions et autorisations</h3>
+              <h3>Sessions et accès</h3>
               <p id="drive-connection-status" class="purge-status" role="status" aria-live="polite">Google Drive : état de session inconnu.</p>
               <button class="ui-button ui-button--secondary" type="button" id="disconnect-google-drive" hidden>Révoquer l'accès Google Drive</button>
               <p>OneDrive : la déconnexion locale ne révoque pas l'autorisation Microsoft et ne supprime pas les copies enregistrées.</p>
               <button class="ui-button ui-button--secondary" type="button" id="disconnect-onedrive" hidden>Déconnecter la session OneDrive</button>
               <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">Gérer les autorisations Microsoft</a>
             </div>
+            <button class="row" type="button" data-open-view="vos-donnees"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-folder"/></svg></span><span class="menu-label"><b>Vos données</b><small>Consulter l'inventaire de ce qui est enregistré</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
             <div class="danger">
               <h3>Effacer sur cet appareil</h3>
               <p>La suppression efface les données enregistrées par Famili-IA sur cet appareil. Les fichiers d’origine locaux, Google Drive, OneDrive et Dropbox ne sont pas supprimés.</p>
               <button class="ui-button ui-button--danger" type="button" id="purge-all-data">Supprimer toutes mes données</button>
             </div>
-          </details>
-          <section class="settings-group" aria-labelledby="settings-help-title">
-            <h2 class="section" id="settings-help-title">Aide</h2>
-            <button class="row" type="button" data-replay-demo><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Revoir la démo</b><small>Une histoire fictive, sans vos fichiers</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-            <button class="row" type="button" data-replay-onboarding><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-play"/></svg></span><span class="menu-label"><b>Revoir l'onboarding</b><small>Reprendre les étapes de découverte</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           </section>
-          <section class="settings-group" aria-labelledby="settings-device-title">
-            <h2 class="section" id="settings-device-title">Cet appareil</h2>
-            <details class="prop" id="settings-device">
-              <summary>Fonctions disponibles sur cet appareil <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-              <div class="subscription-panel" id="device-panel">
-                <p id="device-summary" class="lead" role="status"></p>
-                <ul id="device-items" class="device-items"></ul>
-                <h4>Toujours accessible, quel que soit l'état de l'appareil</h4>
-                <ul id="device-kept"></ul>
-                <p class="household-note">Aucune fonction indisponible n'est remplacée par un service distant : vos photos et vos questions restent sur cet appareil.</p>
-              </div>
-            </details>
-          </section>
-          <section class="settings-group" aria-labelledby="settings-offers-title">
-            <h2 class="section" id="settings-offers-title">Offres et abonnement</h2>
-            <details class="prop" id="settings-subscription">
-              <summary>Abonnement et fonctionnalités <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-              <div id="subscription-panel" class="subscription-panel">
+
+          <section class="settings-screen" id="settings-subscription" data-settings-screen="subscription" aria-label="Abonnement" hidden>
+            <div id="subscription-panel" class="subscription-panel">
+              <div class="offer-card">
                 <p class="lead"><strong id="subscription-state" tabindex="-1" role="status"></strong></p>
                 <p id="subscription-summary" class="lead"></p>
                 <ul id="subscription-details" class="household-note"></ul>
-                <div id="subscription-groups"></div>
-                <h4>Toujours accessible, quel que soit votre abonnement</h4>
-                <ul id="subscription-kept"></ul>
-                <p id="subscription-suspended" class="household-note"></p>
-                <p id="subscription-offers" class="household-note"></p>
               </div>
-            </details>
+              <details class="addr" id="subscription-features">
+                <summary>Voir toutes les fonctions <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+                <div id="subscription-groups"></div>
+              </details>
+              <h4>Toujours accessible, quel que soit votre abonnement</h4>
+              <ul id="subscription-kept"></ul>
+              <p id="subscription-suspended" class="household-note"></p>
+              <p id="subscription-offers" class="household-note"></p>
+            </div>
           </section>
-          <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Votre profil et vos préférences restent sur cet appareil.</p>
         </div>
       </section>
 
@@ -1076,7 +1151,7 @@
 
   <dialog class="ui-dialog photo-annotations-dialog" id="photo-annotations-dialog" aria-labelledby="photo-annotations-title">
     <div class="ui-dialog__header">
-      <div><p class="eyebrow">MOMENTS DE VIE</p><h2 id="photo-annotations-title">Associer cette photo</h2></div>
+      <div><p class="eyebrow">MÉMOIRE FAMILIALE</p><h2 id="photo-annotations-title">Associer cette photo</h2></div>
       <button class="ui-dialog__close" id="close-photo-annotations-dialog" type="button" aria-label="Fermer les associations">×</button>
     </div>
     <p id="photo-annotations-file-name"></p>
@@ -1111,7 +1186,7 @@
 
   <dialog class="ui-dialog photo-detail-dialog" id="photo-detail-dialog" aria-labelledby="photo-detail-title" aria-describedby="photo-detail-description">
     <div class="ui-dialog__header">
-      <div><p class="eyebrow">MOMENTS DE VIE</p><h2 id="photo-detail-title">Détail de la photo</h2></div>
+      <div><p class="eyebrow">MÉMOIRE FAMILIALE</p><h2 id="photo-detail-title">Détail de la photo</h2></div>
       <button class="ui-dialog__close" id="close-photo-detail" type="button" aria-label="Fermer le détail de la photo">×</button>
     </div>
     <img id="photo-detail-image" class="photo-detail-image" alt="" hidden>

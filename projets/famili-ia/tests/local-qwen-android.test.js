@@ -217,8 +217,8 @@ test("l'état natif est normalisé pour l'interface", () => {
   assert.equal(normalizeAndroidQwenStatus({ state: "inconnu" }).state, "error");
   const status = normalizeAndroidQwenStatus({ state: "downloading", downloadedBytes: 250, totalBytes: 1000 });
   assert.equal(status.percent, 25);
-  assert.equal(describeAndroidQwenState(status), "Qwen3 mobile · téléchargement 25 %");
-  assert.equal(describeAndroidQwenState({ state: "ready" }), "Qwen3 mobile · prêt");
+  assert.equal(describeAndroidQwenState(status), "Réponses rédigées · téléchargement du modèle 25 %");
+  assert.equal(describeAndroidQwenState({ state: "ready" }), "Réponses rédigées · prêtes");
   assert.equal(normalizeAndroidQwenStatus({ state: "ready", downloadedBytes: 5, totalBytes: 0 }).percent, 0);
 });
 

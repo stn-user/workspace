@@ -50,9 +50,9 @@ import {
 } from "./assistant-context.js";
 import { createAssistantService } from "./assistant-service.js";
 import {
-  generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS
+  generateLocalQwenAnswer, checkLocalQwenAvailability, LocalQwenError, LOCAL_QWEN_LIMITS, describeLocalQwenFailure
 } from "./assistant-local-qwen.js";
-import { createAndroidQwenEngine, describeAndroidQwenState } from "./local-qwen-android.js";
+import { createAndroidQwenEngine, describeAndroidQwenState, ANDROID_QWEN_MODEL } from "./local-qwen-android.js";
 import { createLocalAiController } from "./local-ai.js";
 import { assertDocumentAlertSource, matchesDocumentAlertIdentity, prepareDocumentAlertAction } from "./document-alert-action.js";
 import { createSourceRunStatus, describeSources, sourceRunStatusId } from "./source-status.js";
@@ -235,7 +235,7 @@ setTimeout(dismissAppSplash, 10000);
     if (activeView === 'maison') initHouseView(parseHash().params);
     if (activeView === 'famille') initFamilyView();
     if (activeView === 'detail') initEquipmentDetailView(parseHash().params.id);
-    if (activeView === 'plus') renderPlusView();
+    if (activeView === 'plus') renderPlusView(parseHash().params);
     if (activeView === 'accueil') renderAccueilDashboard();
     if (activeView === 'assistant') refreshAssistantContext();
 
@@ -251,9 +251,9 @@ setTimeout(dismissAppSplash, 10000);
       renderResults: renderVisualSearchSuggestions,
       confirmDelete: () => askConfirmation({
         eyebrow: "SUPPRESSION LOCALE",
-        title: "Supprimer le modèle SigLIP 2 ?",
-        paragraphs: ["Les poids du modèle (environ 532 Mo) seront supprimés du cache local. Les photos originales et leurs vignettes ne seront pas supprimées."],
-        confirmLabel: "Supprimer les poids",
+        title: "Supprimer le modèle de recherche visuelle ?",
+        paragraphs: ["Le modèle téléchargé (environ 532 Mo) sera supprimé du cache local. Les photos originales et leurs vignettes ne seront pas supprimées."],
+        confirmLabel: "Supprimer le modèle",
         destructive: true
       })
     });
@@ -620,11 +620,11 @@ function canUseLocalQwen() {
 let localQwenState = canUseLocalQwen() ? "checking" : "unsupported";
 let localQwenCheck = null;
 const localQwenBadgeLabels = {
-  checking: "Qwen3 local · vérification…",
-  ready: "Qwen3 local · prêt",
-  "model-missing": "Qwen3 introuvable · règles locales",
-  unreachable: "Ollama non démarré · règles locales",
-  unsupported: "Qwen3 : non disponible sur mobile"
+  checking: "Réponses rédigées · vérification…",
+  ready: "Réponses rédigées · prêtes",
+  "model-missing": "Réponses rédigées non disponibles · règles locales",
+  unreachable: "Réponses rédigées non disponibles · règles locales",
+  unsupported: "Réponses rédigées : non disponibles sur mobile"
 };
 
 function generateQwenAnswer(input) {
@@ -634,12 +634,12 @@ function generateQwenAnswer(input) {
 function describeAndroidQwenBadge() {
   if (androidQwenStatus?.state !== "ready") return describeAndroidQwenState(androidQwenStatus);
   switch (localAi.getView().state) {
-    case "active": return "Qwen3 mobile · prêt";
-    case "limited": return "Qwen3 mobile · prêt (limité)";
+    case "active": return "Réponses rédigées · prêtes";
+    case "limited": return "Réponses rédigées · prêtes (mode limité)";
     case "prequalifying":
-    case "qualifying": return "Qwen3 mobile · vérification en cours";
-    case "unavailable": return "Qwen3 mobile · indisponible sur cet appareil";
-    default: return "Qwen3 mobile · vérification requise";
+    case "qualifying": return "Réponses rédigées · vérification en cours";
+    case "unavailable": return "Réponses rédigées · indisponibles sur cet appareil";
+    default: return "Réponses rédigées · vérification requise";
   }
 }
 
@@ -710,7 +710,7 @@ function refreshLocalQwenAvailability() {
       return status.state;
     }).catch((error) => {
       console.error("Le moteur Qwen3 mobile est indisponible :", error);
-      applyAndroidQwenStatus({ state: "error", percent: 0, message: "Le moteur Qwen3 mobile est indisponible." });
+      applyAndroidQwenStatus({ state: "error", percent: 0, message: "Les réponses rédigées sont indisponibles sur cet appareil." });
       return "error";
     }).finally(() => { localQwenCheck = null; });
     return localQwenCheck;
@@ -2379,7 +2379,7 @@ if (googleDriveClient) {
     updateModeBanner();
     setDriveConnectionStatus(isNativePlatform
       ? "Prêt. Choisissez Google Drive pour autoriser la lecture et parcourir vos fichiers."
-      : "Prêt. Choisissez Google Drive pour demander l'accès drive.file et sélectionner vos fichiers dans le sélecteur officiel.", "success", false);
+      : "Prêt. Choisissez Google Drive pour donner un accès limité aux fichiers que vous sélectionnez dans le sélecteur officiel.", "success", false);
   }).catch((error) => {
     driveObservation = "error";
     renderExperimentalSources();
@@ -3550,6 +3550,23 @@ let toastTimeout;
 // Initialiser activeView dès le départ en parsant le hash
 let importReturnContext = null;
 let settingsReturnContext = null;
+let settingsSection = null;
+const SETTINGS_SECTIONS = Object.freeze({
+  profile: 'Profil et famille',
+  memory: 'Mémoire familiale',
+  assistant: 'Assistant et IA locale',
+  identification: 'Identification des membres de la famille',
+  subscription: 'Abonnement',
+  data: 'Données et confidentialité',
+  experimental: 'Expérimental'
+});
+// Anciennes entrées de Paramètres (Cet appareil, Offres) : conservées comme alias de route.
+const SETTINGS_SECTION_ALIASES = Object.freeze({ device: 'assistant', offers: 'subscription' });
+
+function resolveSettingsSection(value) {
+  const key = SETTINGS_SECTION_ALIASES[value] ?? value;
+  return typeof key === 'string' && Object.hasOwn(SETTINGS_SECTIONS, key) ? key : null;
+}
 let activeView = (() => {
   const hash = window.location.hash.substring(1);
   if (!hash || hash === '' || hash === '#') return 'accueil';
@@ -3665,6 +3682,23 @@ function initializeViewWithParams(viewName, params) {
   }
 }
 
+/** Affiche la page racine de Paramètres ou l'écran d'une rubrique ; les identifiants des contrôles ne changent pas. */
+function renderSettingsSection(section) {
+  settingsSection = section;
+  const title = section ? SETTINGS_SECTIONS[section] : 'Paramètres';
+  document.querySelector('#settings-root').hidden = section !== null;
+  document.querySelectorAll('[data-settings-screen]').forEach(screen => {
+    screen.hidden = screen.dataset.settingsScreen !== section;
+  });
+  document.querySelector('#settings-back').hidden = section === null;
+  document.querySelector('#plus-title').textContent = title;
+  document.querySelector('#plus-eyebrow').textContent = section ? 'Paramètres' : 'Application';
+  document.title = `${title} | Famili-IA`;
+  if (['assistant', 'identification', 'experimental'].includes(section)) renderDeviceCapabilities();
+  if (section === 'identification') void probeFaceVault();
+  if (section === 'subscription') renderSubscriptionPanel();
+}
+
 /** Met à jour le nombre de rappels à traiter dans les accès de navigation. */
 function renderPlusView(params = {}) {
   initDataManagement();
@@ -3672,10 +3706,10 @@ function renderPlusView(params = {}) {
   const profileDescription = document.querySelector('#settings-profile-description');
   if (profileDescription) {
     profileDescription.textContent = user.name && user.name !== 'Mon espace'
-      ? `${user.name} · identité et cercle local` : 'Identité, cercle familial et photos';
+      ? `${user.name} · identité et cercle local` : 'Identité et cercle familial';
   }
-  if (params.section === 'profile') document.querySelector('#settings-profile').open = true;
   initProfileView();
+  renderSettingsSection(resolveSettingsSection(params.section));
   const alertCount = getAlerts()
     .filter(a => !a.status || a.status === "active")
     .map(a => ({ ...a, type: calculateAlertType(a.dueDate, a.type, a.documentType) }))
@@ -3786,8 +3820,8 @@ function showView(name, { addHistory = true, params = {} } = {}) {
   }
 
   initializeViewWithParams(name, params);
-  if (name === 'plus' && params.section === 'profile') {
-    document.querySelector('#settings-profile > summary')?.focus({ preventScroll: true });
+  if (name === 'plus' && resolveSettingsSection(params.section)) {
+    document.querySelector('#plus-title')?.focus({ preventScroll: true });
   }
 
   // Mettre à jour la visibilité des boutons de gestion de fichiers
@@ -3997,7 +4031,8 @@ function initProfileHandlers() {
   profileForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const newName = document.querySelector("#edit-name").value.trim();
-    const status = document.querySelector("#profile-save-status");
+    const statusTargets = [document.querySelector("#profile-save-status"), document.querySelector("#memory-save-status")];
+    const status = { set textContent(value) { statusTargets.forEach(target => { if (target) target.textContent = value; }); } };
     status.textContent = '';
     if (!newName) {
       status.textContent = "Saisissez un nom d'affichage.";
@@ -4014,7 +4049,8 @@ function initProfileHandlers() {
       city: document.querySelector("#edit-profile-city").value.trim(),
       photoLocationConsent: document.querySelector("#consent-photo-gps").checked
     };
-    const saveButton = document.querySelector('#save-profile');
+    const saveButtons = [document.querySelector('#save-profile'), document.querySelector('#save-memory-settings')];
+    const saveButton = { set disabled(value) { saveButtons.forEach(button => { if (button) button.disabled = value; }); } };
     saveButton.disabled = true;
     try {
       await updateUserProfile(changes);
@@ -4040,6 +4076,7 @@ function initProfileHandlers() {
 function initProfileView() {
   const user = getCurrentUser();
   document.querySelector('#profile-save-status').textContent = '';
+  document.querySelector('#memory-save-status').textContent = '';
   document.querySelector('#profile-avatar').textContent = user.avatar || getNameInitial(user.name || '');
   document.querySelector('#profile-name').textContent = user.name || '';
   document.querySelector('#edit-name').value = user.name || '';
@@ -4049,6 +4086,20 @@ function initProfileView() {
   document.querySelector('#consent-photo-gps').checked = user.privacy?.photoLocationConsent === true;
   renderProfileCircle();
 }
+
+document.querySelectorAll('[data-settings-open]').forEach(button => {
+  button.addEventListener('click', () => showView('plus', { params: { section: button.dataset.settingsOpen } }));
+});
+document.querySelector('#settings-back')?.addEventListener('click', () => {
+  const section = settingsSection;
+  showView('plus');
+  if (section) document.querySelector(`#settings-root [data-settings-open="${section}"]`)?.focus();
+});
+// D-UX-8 : les réglages détaillés des alertes restent dans Rappels ; Paramètres n'en est que l'accès.
+document.querySelector('#settings-open-notifications')?.addEventListener('click', () => {
+  showView('alertes');
+  document.querySelector('#open-alert-preferences')?.click();
+});
 
 function renderProfileCircle() {
   const members = getFamilyMembers();
@@ -5355,7 +5406,7 @@ function initCoverPhotoDialog() {
 
 
 function isProfileSettingsOpen() {
-  return activeView === 'plus' && document.querySelector('#settings-profile')?.open === true;
+  return activeView === 'plus' && settingsSection === 'profile';
 }
 
 /** Portrait local facultatif, sinon initiale. Le portrait ne sert qu'à reconnaître la personne dans l'interface. */
@@ -7544,7 +7595,7 @@ function abortSearchQwenRequest() {
 
 function renderLocalQwenSearchAnswer(evidence, generated) {
   const statusLabels = {
-    answered: "Réponse Qwen3 locale · citations contrôlées mot à mot ; relisez les extraits avant toute décision.",
+    answered: "Réponse rédigée sur votre appareil · citations contrôlées mot à mot ; relisez les extraits avant toute décision.",
     abstained: "Les extraits vérifiés sélectionnés ne suffisent pas à répondre.",
     clarification: "Précisez le document ou le sujet recherché, puis relancez la recherche.",
     conflict: "Des extraits vérifiés se contredisent ; vérifiez les sources avant toute décision."
@@ -7576,7 +7627,7 @@ async function runLocalQwenSearchAnswer(question) {
   };
   if (!canUseLocalQwen() || !query) return;
   if (Array.from(query).length > LOCAL_QWEN_LIMITS.questionCharacters) {
-    showStatus(`Qwen3 local n’a pas été sollicité : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Les résultats locaux restent affichés.`);
+    showStatus(`La réponse rédigée n’a pas été demandée : la question dépasse la limite de ${LOCAL_QWEN_LIMITS.questionCharacters} caractères. Les résultats locaux restent affichés.`);
     return;
   }
   const request = getUnifiedIndexSearchRequest(query);
@@ -7603,7 +7654,7 @@ async function runLocalQwenSearchAnswer(question) {
   const evidence = prepareLocalQwenEvidence(response, { allowVerifiedExcerpts: true });
   if (!evidence.length) {
     if (context.status === "clarification" || context.matches.some(match => match.ambiguous)) {
-      showStatus("Qwen3 local n’a pas été sollicité : plusieurs sources ou sujets exigent une précision.");
+      showStatus("La réponse rédigée n’a pas été demandée : plusieurs sources ou sujets exigent une précision.");
     }
     return;
   }
@@ -7614,7 +7665,7 @@ async function runLocalQwenSearchAnswer(question) {
   const controller = new AbortController();
   const currentRequest = { controller, context, query };
   searchQwenRequest = currentRequest;
-  showStatus(`Qwen3 local prépare une réponse à partir de ${evidence.length} extrait(s) vérifié(s) ; seuls la question et ces extraits sont traités sur ${localQwenPlace}.`);
+  showStatus(`La réponse rédigée se prépare à partir de ${evidence.length} extrait(s) vérifié(s) ; seuls la question et ces extraits sont traités sur ${localQwenPlace}.`);
   searchQwenCancelButton.hidden = false;
   try {
     const generated = await generateQwenAnswer({ question: query, evidence, signal: controller.signal });
@@ -7622,7 +7673,7 @@ async function runLocalQwenSearchAnswer(question) {
         searchQwenRequest !== currentRequest || experimentalIndexQuery.value.trim() !== query ||
         !isAssistantContextCurrent(context)) {
       if (activeView === "recherche") {
-        showStatus("La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.");
+        showStatus("La recherche ou ses sources ont changé ; la réponse rédigée périmée n’a pas été affichée.");
       }
       return;
     }
@@ -7630,14 +7681,14 @@ async function runLocalQwenSearchAnswer(question) {
   } catch (error) {
     if (controller.signal.aborted) {
       showStatus(isAssistantContextCurrent(currentRequest.context)
-        ? "Recherche Qwen annulée. Les résultats locaux restent affichés."
-        : "La recherche ou ses sources ont changé ; la réponse Qwen périmée n’a pas été affichée.");
+        ? "Rédaction annulée. Les résultats locaux restent affichés."
+        : "La recherche ou ses sources ont changé ; la réponse rédigée périmée n’a pas été affichée.");
     } else {
-      console.error("Impossible de préparer la réponse Qwen depuis Recherche :", error);
+      console.error("Impossible de préparer la réponse rédigée depuis Recherche :", error);
       void refreshLocalQwenAvailability();
       showStatus(error instanceof LocalQwenError
-        ? `Qwen3 local n’a pas répondu : ${error.message} Les résultats locaux restent affichés.`
-        : "La réponse Qwen n’a pas pu être préparée ; les résultats locaux restent affichés.");
+        ? `La réponse rédigée n’a pas pu être préparée : ${describeLocalQwenFailure(error)} Les résultats locaux restent affichés.`
+        : "La réponse rédigée n’a pas pu être préparée ; les résultats locaux restent affichés.");
     }
   } finally {
     if (searchQwenRequest === currentRequest) searchQwenRequest = null;
@@ -7710,7 +7761,7 @@ function initAssistantView() {
             lockForm();
             if (qwenCancelButton) qwenCancelButton.hidden = false;
             typing.hidden = false;
-            status.textContent = `Qwen3 local prépare la réponse : seuls la question et jusqu’à ${LOCAL_QWEN_LIMITS.evidencePassages} extraits vérifiés sont traités sur ${localQwenPlace}.`;
+            status.textContent = `La réponse rédigée se prépare : seuls la question et jusqu’à ${LOCAL_QWEN_LIMITS.evidencePassages} extraits vérifiés sont traités sur ${localQwenPlace}.`;
           } else {
             typing.hidden = true;
           }
@@ -7799,7 +7850,7 @@ function addAIMessage(response, container) {
   const assistantStatus = response.assistant?.status;
   if (assistantStatus) {
     const origin = response.source === "memory" ? "Mémoire familiale locale"
-      : response.modelAnswer ? "Qwen3 local, citations contrôlées" : "Règles locales";
+      : response.modelAnswer ? "Réponse rédigée, citations contrôlées" : "Règles locales";
     const badge = addTextElement(bubble, "p", "assistant-status-badge",
       `${ASSISTANT_STATUS_LABELS[assistantStatus]} · Origine : ${origin}`);
     badge.dataset.status = assistantStatus;
@@ -7846,8 +7897,8 @@ function addAIMessage(response, container) {
     }
     if (response.modelAnswer) {
       addTextElement(source, "p", "assistant-proof-label", match.modelQuotes?.length
-        ? "Citation de Qwen · passage littéral à vérifier"
-        : "Passage fourni à Qwen · non cité dans sa réponse");
+        ? "Citation du modèle · passage littéral à vérifier"
+        : "Passage transmis au modèle local · non cité dans sa réponse");
       const excerpts = match.modelQuotes?.length ? match.modelQuotes
         : match.evidenceTexts?.length ? match.evidenceTexts : [match.evidence].filter(Boolean);
       for (const quote of excerpts) {
@@ -7974,22 +8025,92 @@ function collectDeviceCapabilities() {
   });
 }
 
+// Libellés des états : fonction (et non constante de module) car le premier rendu a lieu pendant l'initialisation.
+function getDeviceStateLabels() {
+  return {
+    labels: {
+      available: "Disponible",
+      limited: "Disponible avec limites",
+      unavailable: "Indisponible",
+      checking: "Vérification en cours",
+      off: "Désactivée"
+    },
+    summaries: {
+      available: "disponibles",
+      limited: "disponibles avec limites",
+      unavailable: "indisponibles",
+      checking: "vérification en cours",
+      off: "désactivées"
+    }
+  };
+}
+
+function statusPill(kind, label) {
+  const pill = document.createElement("span");
+  pill.className = `status-pill status-pill--${kind}`;
+  pill.textContent = label;
+  return pill;
+}
+
+// L'identification est présentée par son bénéfice ; les causes techniques restent dans le diagnostic avancé.
+function describeIdentificationStatus(entry) {
+  if (!entry) return "";
+  if (entry.state === "available") return "Disponible : l'identification est activée dans cette version.";
+  if (entry.state === "unavailable") return "Temporairement indisponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
+  return entry.cause === "feature-disabled"
+    ? "Pas encore disponible dans cette version : aucune photo n'est analysée."
+    : "Non disponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
+}
+
+function renderDiagnosticList(view) {
+  const list = document.querySelector("#diagnostic-list");
+  if (!list) return;
+  const localAiView = localAi?.getView() ?? null;
+  const rows = [
+    ["Build", import.meta.env.MODE],
+    ["Moteur de réponses rédigées", androidQwen ? `Android · ${ANDROID_QWEN_MODEL}` : "PC · Ollama"],
+    ["État du moteur", `${localQwenState}${androidQwenStatus ? ` · modèle ${androidQwenStatus.state}` : ""}`],
+    ["Badge de l'Assistant", document.querySelector("#assistant-qwen-badge")?.textContent || "—"],
+    ["Qualification locale", localAiView ? `${localAiView.state}${localAiView.reason ? ` · ${localAiView.reason}` : ""}` : "non applicable"],
+    ...view.items.map(entry => [entry.label, `${entry.state} · ${entry.cause ?? "aucune cause"} — ${entry.message}`]),
+    ["Droits Premium", `${premiumEnforced ? "appliqués" : "non appliqués"} · état ${premiumAccess.overview().state}`]
+  ];
+  list.replaceChildren(...rows.flatMap(([term, value]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    return [dt, dd];
+  }));
+}
+
 function renderDeviceCapabilities() {
+  const { labels: stateLabels, summaries: stateSummaries } = getDeviceStateLabels();
+  const view = collectDeviceCapabilities();
+  const byId = Object.fromEntries(view.items.map(entry => [entry.id, entry]));
+  const identification = describeIdentificationStatus(byId.faces);
+  const identificationStatus = document.querySelector("#identification-status");
+  if (identificationStatus) {
+    identificationStatus.dataset.state = byId.faces?.state ?? "";
+    identificationStatus.textContent = identification;
+  }
+  document.querySelectorAll("#experimental-items [data-capability]").forEach(item => {
+    const status = item.querySelector("[data-experimental-status]");
+    if (!status) return;
+    status.textContent = item.dataset.capability === "identification" ? identification : byId[item.dataset.capability]?.message ?? "";
+  });
+  const summary = document.querySelector("#settings-assistant-summary");
+  if (summary && byId.writing) summary.textContent = `Réponses rédigées : ${stateSummaries[byId.writing.state]}`;
+  renderDiagnosticList(view);
+
   const list = document.querySelector("#device-items");
   if (!list) return;
-  const stateLabels = {
-    available: "Disponible",
-    limited: "Disponible avec limites",
-    unavailable: "Indisponible",
-    checking: "Vérification en cours",
-    off: "Désactivée"
-  };
-  const view = collectDeviceCapabilities();
-  const count = view.degraded.length;
+  const shown = view.items.filter(entry => entry.id !== "faces");
+  const count = view.degraded.filter(id => id !== "faces").length;
   document.querySelector("#device-summary").textContent = count
     ? `${count} fonction${count > 1 ? "s sont limitées ou indisponibles" : " est limitée ou indisponible"} sur cet appareil. Le reste de l'application n'est pas affecté.`
     : "Les fonctions qui dépendent de l'appareil sont disponibles ou désactivées par choix.";
-  list.replaceChildren(...view.items.map(entry => {
+  list.replaceChildren(...shown.map(entry => {
     const row = document.createElement("li");
     row.dataset.capability = entry.id;
     row.dataset.state = entry.state;
@@ -7997,8 +8118,10 @@ function renderDeviceCapabilities() {
     const label = document.createElement("strong");
     label.textContent = entry.label;
     const state = document.createElement("span");
-    state.textContent = ` — ${stateLabels[entry.state]}`;
+    state.textContent = ` — ${stateLabels[entry.state]} `;
     row.append(label, state);
+    if (entry.id === "writing") row.append(statusPill("experimental", "Expérimental"));
+    if (entry.id === "visual") row.append(statusPill("beta", "Bêta"));
     for (const text of [entry.message, entry.remains].filter(Boolean)) {
       const line = document.createElement("small");
       line.textContent = text;
@@ -8024,7 +8147,7 @@ async function probeFaceVault() {
   }
   renderDeviceCapabilities();
 }
-document.querySelector("#settings-device")?.addEventListener("toggle", event => {
+document.querySelector("#settings-diagnostic")?.addEventListener("toggle", event => {
   if (!event.target.open) return;
   renderDeviceCapabilities();
   void probeFaceVault();
@@ -8032,9 +8155,7 @@ document.querySelector("#settings-device")?.addEventListener("toggle", event => 
 
 // Écran Abonnement : droit actuel, fonctions disponibles et motifs, conservation après expiration.
 function openSubscriptionPanel() {
-  showView("plus");
-  const details = document.querySelector("#settings-subscription");
-  if (details) details.open = true;
+  showView("plus", { params: { section: "subscription" } });
   document.querySelector("#subscription-state")?.focus();
 }
 
@@ -8045,6 +8166,8 @@ function renderSubscriptionPanel() {
   const state = document.querySelector("#subscription-state");
   state.dataset.state = overview.state;
   state.textContent = overview.stateLabel;
+  const rowSummary = document.querySelector("#settings-subscription-summary");
+  if (rowSummary) rowSummary.textContent = overview.stateLabel;
   document.querySelector("#subscription-summary").textContent = overview.summary;
   const details = document.querySelector("#subscription-details");
   details.replaceChildren(...overview.details.map(text => {

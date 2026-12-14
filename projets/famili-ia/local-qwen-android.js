@@ -52,12 +52,12 @@ export function normalizeAndroidQwenStatus(raw) {
 /** Libellé court de l'état du modèle mobile, affiché dans le badge de l'Assistant. */
 export function describeAndroidQwenState(status) {
   switch (status?.state) {
-    case "ready": return "Qwen3 mobile · prêt";
-    case "downloading": return `Qwen3 mobile · téléchargement ${status.percent} %`;
-    case "verifying": return "Qwen3 mobile · vérification du modèle";
-    case "waiting-wifi": return "Qwen3 mobile · en attente du Wi-Fi";
-    case "absent": return "Qwen3 mobile · modèle à télécharger";
-    default: return "Qwen3 mobile · modèle indisponible";
+    case "ready": return "Réponses rédigées · prêtes";
+    case "downloading": return `Réponses rédigées · téléchargement du modèle ${status.percent} %`;
+    case "verifying": return "Réponses rédigées · vérification du modèle";
+    case "waiting-wifi": return "Réponses rédigées · en attente du Wi-Fi";
+    case "absent": return "Réponses rédigées · modèle à télécharger";
+    default: return "Réponses rédigées · modèle indisponible";
   }
 }
 

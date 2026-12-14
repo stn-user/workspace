@@ -5651,6 +5651,29 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .member-portrait-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .home-aurore .tile.lilac { background: linear-gradient(145deg, var(--lilac), var(--peach)); }
 .home-aurore .tile.butter { background: linear-gradient(145deg, var(--butter), var(--mint)); }
+
+/* Paramètres : menu de rubriques (UX-L3) */
+#settings-root[hidden], .settings-screen[hidden] { display: none !important; }
+#plus-title:focus { outline: none; }
+.settings-screen { display: grid; gap: 0.75rem; align-content: start; }
+.settings-screen > .lead, #view-plus .lead { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.settings-appearance { margin-top: 0.5rem; }
+.status-pill { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle; border: 1px solid transparent; white-space: nowrap; }
+.status-pill--experimental { background: var(--peach, #ffdccb); color: var(--on-pastel, #3d1c25); border-color: color-mix(in srgb, currentColor 25%, transparent); }
+.status-pill--beta { background: var(--butter, #fff1c4); color: var(--on-pastel, #3d3410); border-color: color-mix(in srgb, currentColor 25%, transparent); }
+.benefit-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; font-size: 0.9rem; line-height: 1.5; }
+.identification-status { margin: 0; padding: 0.75rem 1rem; border-radius: 16px; background: var(--glass); border: 1px solid var(--stroke); font-weight: 600; }
+.experimental-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.experimental-list > li { display: grid; gap: 0.35rem; padding: 0.75rem 1rem; border-radius: 20px; background: var(--glass); border: 1px solid var(--stroke); }
+.experimental-list .row { margin: 0.25rem 0 0; min-height: 48px; }
+.experimental-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.experimental-list small { color: var(--muted); }
+.diagnostic-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem 0; margin: 0; font-size: 0.8rem; }
+.diagnostic-list dt { font-weight: 700; margin-top: 0.5rem; }
+.diagnostic-list dd { margin: 0; overflow-wrap: anywhere; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.offer-card { padding: 1rem; border-radius: 22px; background: var(--glass); border: 1px solid var(--stroke); display: grid; gap: 0.5rem; }
+.offer-card .lead { margin: 0; }
+#device-items small { color: var(--muted); }
 @media (max-width: 700px) {
   .family-view .family-panels { grid-template-columns: minmax(0, 1fr); }
 }

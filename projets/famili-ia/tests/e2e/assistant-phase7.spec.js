@@ -102,7 +102,8 @@ function defineScenarios({ withModel }) {
     const chat = await ask(page);
     await expect(chat).toContainText("Réponse issue des règles locales, sans synthèse générée");
     await expect(chat).toContainText("Montant total : 321 euros TTC");
-    await expect(page.locator("#assistant-status")).toContainText("Qwen3 local n’a pas répondu");
+    await expect(page.locator("#assistant-status")).toContainText("La réponse rédigée n’a pas pu être préparée");
+    await expect(page.locator("#assistant-status")).not.toContainText(/Ollama|Qwen/);
   });
 
   test("annulation : la question est conservée et aucune réponse n'est ajoutée", async ({ page }) => {
@@ -115,8 +116,8 @@ function defineScenarios({ withModel }) {
     const before = await page.locator("#view-assistant .msg.ai").count();
     await input.fill(question);
     await input.press("Enter");
-    await page.getByRole("button", { name: "Annuler la génération Qwen" }).click();
-    await expect(page.locator("#assistant-status")).toContainText("Génération Qwen annulée");
+    await page.getByRole("button", { name: "Annuler la rédaction" }).click();
+    await expect(page.locator("#assistant-status")).toContainText("Rédaction annulée");
     await expect(input).toHaveValue(question);
     await expect(page.locator("#view-assistant .msg.ai")).toHaveCount(before);
     release();

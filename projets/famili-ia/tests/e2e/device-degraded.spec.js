@@ -32,8 +32,7 @@ async function seed(page, { ollama }) {
 }
 
 async function openDevicePanel(page) {
-  await page.goto("/#/plus");
-  await page.locator("#settings-device > summary").click();
+  await page.goto("/#/plus?section=assistant");
   await expect(page.locator("#device-items")).toBeVisible();
 }
 
@@ -58,8 +57,7 @@ async function expectNonModelFeaturesUsable(page) {
   expect(requests).toEqual([]);
 
   // Export toujours disponible.
-  await page.goto("/#/plus");
-  await page.locator("#settings-data summary").click();
+  await page.goto("/#/plus?section=data");
   const download = page.waitForEvent("download");
   await page.locator("#export-all-data").click();
   expect((await download).suggestedFilename()).toBe("famili-ia-data.json");
@@ -72,9 +70,15 @@ test("moteur local éteint : motif explicite, aucune requête de génération, f
   await expect(row(page, "writing")).toContainText("Indisponible");
   await expect(row(page, "writing")).toContainText("pas démarré");
   await expect(row(page, "writing")).toContainText("règles locales");
-  await expect(row(page, "faces")).toHaveAttribute("data-state", "off");
+  await expect(row(page, "writing")).toContainText("Expérimental");
   await expect(page.locator("#device-summary")).toContainText("Le reste de l'application n'est pas affecté");
   await expect(page.locator("#device-kept")).toContainText("Export et suppression de vos données");
+  // L'identification n'est pas une ligne technique : elle a sa propre rubrique, sans jargon.
+  await expect(row(page, "faces")).toHaveCount(0);
+  await page.goto("/#/plus?section=identification");
+  await expect(page.locator("#identification-status")).toHaveAttribute("data-state", "off");
+  await expect(page.locator("#identification-status")).toContainText("Pas encore disponible");
+  await expect(page.locator("#settings-identification")).not.toContainText(/coffre|gabarit|biométr|YuNet|SFace/i);
   await expectNonModelFeaturesUsable(page);
 });
 

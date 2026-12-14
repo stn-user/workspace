@@ -69,7 +69,7 @@ test("the model only receives verified evidence and its cited answer replaces th
   assert.equal(result.outcome, "answered");
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].evidence.map(item => item.text), [FACT]);
-  assert.equal(result.response.label, "RÉPONSE QWEN3 LOCALE · CITATIONS CONTRÔLÉES");
+  assert.equal(result.response.label, "RÉPONSE RÉDIGÉE SUR VOTRE APPAREIL · CITATIONS CONTRÔLÉES");
   assert.equal(result.response.modelAnswer.displayText, "Le montant est de 321 euros TTC.");
   assert.deepEqual(result.response.matches[0].modelQuotes, [FACT]);
   assert.deepEqual(phases, ["generating", "idle"]);
@@ -87,7 +87,7 @@ test("a model failure keeps the deterministic answer and reports it explicitly",
   const result = await service.ask(QUESTION);
   assert.equal(result.outcome, "answered");
   assert.equal(result.response.modelAnswer, undefined);
-  assert.equal(result.statusMessage, "Qwen3 local n’a pas répondu : Sortie invalide. Réponse issue des règles locales.");
+  assert.equal(result.statusMessage, "La réponse rédigée n’a pas pu être préparée : Sortie invalide. Réponse issue des règles locales.");
   assert.equal(failures, 1);
   assert.equal(errors.length, 1);
 });

@@ -271,11 +271,9 @@ test("l’onboarding personnalise le profil, garde sa démo fictive et permet de
   await expect(onboarding.getByRole("status")).toContainText("aucun rappel ajouté");
   await onboarding.getByRole("button", { name: "Terminer la démo" }).click();
   await expect(page).toHaveURL(/#\/plus$/);
-  await page.locator("#view-plus [data-replay-onboarding]").click();
-  await expect(onboarding.getByRole("heading", { name: "Bienvenue dans Famili-IA" })).toBeVisible();
-  await onboarding.getByRole("button", { name: "Commencer" }).click();
-  await expect(onboarding.getByRole("heading", { name: "Comment voulez-vous commencer ?" })).toBeVisible();
-  await onboarding.getByRole("button", { name: "Découvrir avec un exemple" }).click();
+  await expect(page.locator("#view-plus [data-replay-onboarding]")).toHaveCount(0);
+  await expect(page.locator("#view-plus [data-replay-demo]")).toContainText("Visite guidée");
+  await page.locator("#view-plus [data-replay-demo]").click();
   await expect(onboarding.getByRole("heading", { name: "Posez-la comme à un proche" })).toBeVisible();
   await expect(onboarding.getByRole("textbox", { name: "Votre prénom ou surnom" })).toHaveCount(0);
   await onboarding.getByRole("button", { name: "Quitter" }).click();
@@ -323,17 +321,27 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await profileLink.click();
   await expect(page).toHaveURL(/#\/plus\?section=profile$/);
   await expect(page.locator("#view-plus")).toBeVisible();
-  await expect(page.locator("#settings-profile")).toHaveAttribute("open", "");
-  await expect(page.locator("#settings-profile > summary")).toBeFocused();
+  await expect(page.locator("#settings-root")).toBeHidden();
+  await expect(page.locator("#settings-profile")).toBeVisible();
+  await expect(page.locator("#plus-title")).toHaveText("Profil et famille");
+  await expect(page.locator("#plus-title")).toBeFocused();
   await expect(page.locator("#open-app-settings")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".sidebar [data-nav='profil']")).toHaveCount(0);
   await page.locator("#edit-name").fill("Alex Famili-IA");
   await page.locator("#save-profile").click();
   await expect(page.locator("#profile-save-status")).toContainText("Préférences enregistrées.");
+
+  await page.locator("#settings-back").click();
+  await expect(page).toHaveURL(/#\/plus$/);
+  await expect(page.locator("#settings-root")).toBeVisible();
+  await expect(page.locator("#plus-title")).toHaveText("Paramètres");
+  await expect(page.locator('#settings-root [data-settings-open="profile"]')).toBeFocused();
+  await expect(page.locator("#settings-root .settings-group > h2")).toHaveText(["Mon espace", "Fonctions", "Confiance", "Aide"]);
   await page.locator("#view-plus [data-appearance='dark']").click();
   await expect(page.locator("#aurore-theme")).toHaveValue("dark");
   await page.locator("#view-plus [data-appearance='light']").click();
-  await page.locator("#view-plus").getByText("Abonnement et fonctionnalités", { exact: true }).click();
+  await page.locator('#settings-root [data-settings-open="subscription"]').click();
+  await expect(page).toHaveURL(/#\/plus\?section=subscription$/);
   await expect(page.locator("#view-plus")).toContainText(/Aucun achat n['’]est proposé/);
 
   await page.locator("#open-app-settings").click();
@@ -362,7 +370,7 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await page.locator("#open-app-settings").click();
   await expect(page.getByRole("heading", { name: "Paramètres" })).toBeVisible();
   await expect(page.locator(".sidebar [data-nav='profil']")).toHaveCount(0);
-  await expect(page.locator("#settings-profile")).toBeVisible();
+  await expect(page.locator("#settings-root")).toBeVisible();
   await page.goto("/#/profil");
   await expect(page).toHaveURL(/#\/plus\?section=profile$/);
   await expect(page.locator("#profile-name")).toBeVisible();
@@ -813,7 +821,8 @@ test("la gestion reste accessible directement dans Paramètres, hors de l’inve
   await useIsolatedProfile(page);
   await openView(page, "/#/plus");
   await expect(page.locator("#purge-all-data")).toBeHidden();
-  await page.locator("#settings-data summary").click();
+  await page.locator('#settings-root [data-settings-open="data"]').click();
+  await expect(page.locator("#purge-all-data")).toBeVisible();
   const jsonDownload = page.waitForEvent("download");
   await page.locator("#export-all-data").click();
   expect((await jsonDownload).suggestedFilename()).toBe("famili-ia-data.json");
@@ -1069,18 +1078,18 @@ test("Qwen3 répond par défaut dans Recherche et l’Assistant, sans case ni au
   await search.fill(invoiceQuestion);
   await search.press("Enter");
   const panel = page.locator("#search-qwen-panel");
-  await expect(panel).toContainText("Réponse Qwen3 locale");
+  await expect(panel).toContainText("Réponse rédigée sur votre appareil");
   await expect(panel).toContainText("Montant total : 321 euros TTC");
   await expect(page.locator("#experimental-index-results")).toContainText(fictionalInvoice.name);
 
   await page.locator("#view-recherche .assistant").click();
   await expect(page.locator("#assistant-use-qwen")).toHaveCount(0);
-  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Qwen3 local · prêt");
+  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Réponses rédigées · prêtes");
   const question = page.getByRole("textbox", { name: "Votre question" });
   await question.fill(invoiceQuestion);
   await question.press("Enter");
   const chat = page.getByRole("log", { name: "Conversation avec l'assistant" });
-  await expect(chat).toContainText(/Réponse Qwen3 locale/i);
+  await expect(chat).toContainText(/Réponse rédigée sur votre appareil/i);
   await expect(chat).toContainText("Le document indique « Montant total : 321 euros TTC »");
   await expect(page.locator("#assistant-status")).toContainText("citations sont contrôlées mot à mot");
 
@@ -1103,11 +1112,12 @@ test("sans Ollama, l’Assistant et Recherche reviennent explicitement aux règl
   await search.fill(invoiceQuestion);
   await search.press("Enter");
   await expect(page.locator("#experimental-index-results")).toContainText(fictionalInvoice.name);
-  await expect(page.locator("#search-qwen-panel")).toContainText("Qwen3 local n’a pas répondu");
+  await expect(page.locator("#search-qwen-panel")).toContainText("La réponse rédigée n’a pas pu être préparée");
   await expect(page.locator("#search-qwen-panel")).toContainText("Les résultats locaux restent affichés");
 
   await page.locator("#view-recherche .assistant").click();
-  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Ollama non démarré · règles locales");
+  await expect(page.locator("#assistant-qwen-badge")).toHaveText("Réponses rédigées non disponibles · règles locales");
+  await expect(page.locator("#assistant-qwen-badge")).not.toContainText(/Ollama|Qwen/);
   const question = page.getByRole("textbox", { name: "Votre question" });
   await question.fill(invoiceQuestion);
   await question.press("Enter");
@@ -1131,7 +1141,7 @@ test.describe("appareil mobile", () => {
       if (request.url().startsWith(ollamaOrigin)) ollamaRequests.push(request.url());
     });
     await openView(page, "/#/assistant");
-    await expect(page.locator("#assistant-qwen-badge")).toHaveText("Qwen3 : non disponible sur mobile");
+    await expect(page.locator("#assistant-qwen-badge")).toHaveText("Réponses rédigées : non disponibles sur mobile");
     const question = page.getByRole("textbox", { name: "Votre question" });
     await question.fill("Quand se termine mon contrat habitation ?");
     await question.press("Enter");
