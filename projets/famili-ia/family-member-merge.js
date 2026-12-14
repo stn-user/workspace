@@ -3,11 +3,13 @@
  *
  * Seuls le nom et la date de naissance peuvent entrer en conflit ; le profil cible
  * conserve son avatar, son rôle, son accès et ses références faciales. L'autorisation
- * faciale de la source n'est jamais reprise (voir `mergedFaceAuthorization`).
+ * faciale de la source n'est jamais reprise (voir `mergedFaceAuthorization`). Le portrait de la
+ * cible est conservé ; celui de la source n'est repris que si la cible n'en a pas.
  */
 
 import { normalizePhotoAnnotations } from './photo-annotations.js';
 import { createWithdrawnFaceAuthorization, isFaceAuthorizationActive } from './face-profile-references.js';
+import { getMemberPortraitDataUrl } from './member-portrait.js';
 
 export const MERGE_CONFLICT_FIELDS = ['name', 'birthDate'];
 
@@ -45,6 +47,11 @@ export function resolveMemberMerge(source, target, resolutions = {}, options = {
   const merged = { ...target };
   for (const field of MERGE_CONFLICT_FIELDS) {
     if (isBlank(target[field]) && !isBlank(source[field])) merged[field] = source[field];
+  }
+  // Le portrait n'entre jamais en conflit : celui de la cible est conservé, celui de la source ne comble qu'une absence.
+  if (!getMemberPortraitDataUrl(target)) {
+    if (getMemberPortraitDataUrl(source)) merged.portrait = source.portrait;
+    else delete merged.portrait;
   }
   for (const { field } of conflicts) {
     const choice = resolutions[field];

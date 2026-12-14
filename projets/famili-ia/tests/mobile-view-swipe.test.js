@@ -66,10 +66,12 @@ function swipe(root, target, fromX, fromY, toX, toY, identifier = 1) {
 }
 
 test("les cinq destinations suivent l’ordre du menu et les extrémités ne bouclent pas", () => {
-  assert.deepEqual(PRIMARY_NAV_VIEWS, ["accueil", "recherche", "maison", "alertes", "vos-donnees"]);
+  assert.deepEqual(PRIMARY_NAV_VIEWS, ["accueil", "recherche", "famille", "maison", "alertes"]);
   assert.equal(resolveSwipeDestination("accueil", -100, 0), "recherche");
+  assert.equal(resolveSwipeDestination("recherche", -100, 0), "famille");
   assert.equal(resolveSwipeDestination("recherche", 100, 0), "accueil");
   assert.equal(resolveSwipeDestination("accueil", 100, 0), null);
+  assert.equal(resolveSwipeDestination("alertes", -100, 0), null);
   assert.equal(resolveSwipeDestination("vos-donnees", -100, 0), null);
   assert.equal(resolveSwipeDestination("detail", -100, 0), null);
 });

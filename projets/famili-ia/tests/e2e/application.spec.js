@@ -343,10 +343,14 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await openView(page, "/#/alertes");
   await page.locator("#view-alertes .alerts-data-link").click();
   await expect(page.locator("#view-vos-donnees")).toBeVisible();
-  const mobileData = page.locator(".bottom-nav [data-nav='vos-donnees']");
-  await expect(mobileData).toHaveAccessibleName("Vos données");
-  await expect(mobileData).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".bottom-nav .nav-item")).toHaveCount(5);
+  const mobileDock = page.locator(".bottom-nav .nav-item");
+  await expect(mobileDock).toHaveCount(5);
+  await expect(page.locator(".bottom-nav [data-nav='famille']")).toHaveAccessibleName("Famille");
+  await expect(page.locator(".bottom-nav [data-nav='vos-donnees']")).toHaveCount(0);
+  await expect(page.locator(".bottom-nav [aria-current='page']")).toHaveCount(0);
+  await openView(page, "/#/accueil");
+  await page.locator("#view-accueil [data-open-view='vos-donnees']").first().click();
+  await expect(page.locator("#view-vos-donnees")).toBeVisible();
 
   await page.locator("#open-app-settings").click();
   await expect(page.locator("#view-plus")).toBeVisible();

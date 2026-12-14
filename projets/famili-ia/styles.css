@@ -5638,6 +5638,19 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .family-memories h2 { color: var(--ui-ink); font-size: 1.1rem; line-height: 1.5; margin-block: 1rem 0.5rem; }
 .family-memories p { color: var(--ui-muted); line-height: 1.7; font-size: 0.9rem; }
 .family-memories .ui-button { max-width: 100%; margin-top: 0.5rem; white-space: normal; }
+
+.member-avatar { overflow: hidden; }
+.member-avatar img, .avs i img, .member-portrait-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.avs i { overflow: hidden; }
+.family-view .member-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin-top: auto; }
+.family-view .member-card-actions .ui-button { padding: 0.4rem 0.9rem; font-size: 0.85rem; min-height: 44px; }
+.household-form .member-portrait-field, .member-portrait-field { display: flex; flex-direction: row; align-items: center; gap: 1rem; }
+.member-portrait-preview { width: 72px; height: 72px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ui-accent-tint); color: var(--ui-accent); font-size: 1.75rem; font-weight: 700; }
+.member-portrait-copy { display: grid; gap: 0.5rem; min-width: 0; }
+.member-portrait-copy small, .member-portrait-state { margin: 0; color: var(--ui-muted); font-size: 0.85rem; }
+.member-portrait-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.home-aurore .tile.lilac { background: linear-gradient(145deg, var(--lilac), var(--peach)); }
+.home-aurore .tile.butter { background: linear-gradient(145deg, var(--butter), var(--mint)); }
 @media (max-width: 700px) {
   .family-view .family-panels { grid-template-columns: minmax(0, 1fr); }
 }

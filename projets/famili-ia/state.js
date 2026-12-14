@@ -7,6 +7,7 @@ import { generateAlertForDoc, getAlertLevelForDate, normalizeAlertDate, normaliz
 import { createPhotoMetadata, mergePhotoMetadata, normalizePhotoDocument } from './photo-metadata.js';
 import { reconcilePhotoFactSet, removePhotoFactsAndDependents } from './photo-facts.js';
 import { normalizeOptionalBirthDate } from './family-members.js';
+import { normalizeOptionalMemberPortrait } from './member-portrait.js';
 import { normalizeFaceAuthorization } from './face-profile-references.js';
 import { validateCoverPhoto } from './cover-photo.js';
 import { isPhotoDocument, normalizePhotoAnnotations, removePhotoMemberAssociation } from './photo-annotations.js';
@@ -445,11 +446,17 @@ export function getDocuments() {
   return state.documents;
 }
 
+/** Le portrait est un repère visuel facultatif : il n'a aucun lien avec l'autorisation ni les références faciales. */
+function normalizeFamilyMemberRecord(member) {
+  const normalized = { ...member, birthDate: normalizeOptionalBirthDate(member.birthDate) };
+  const portrait = normalizeOptionalMemberPortrait(member.portrait);
+  if (portrait) normalized.portrait = portrait;
+  else delete normalized.portrait;
+  return normalized;
+}
+
 export async function addFamilyMember(member) {
-  const normalizedMember = {
-    ...member,
-    birthDate: normalizeOptionalBirthDate(member.birthDate)
-  };
+  const normalizedMember = normalizeFamilyMemberRecord(member);
   await put('family', normalizedMember);
   state.family.push(normalizedMember);
   return state.family;
@@ -458,10 +465,7 @@ export async function addFamilyMember(member) {
 export async function updateFamilyMember(member) {
   const index = state.family.findIndex(m => m.id === member.id);
   if (index !== -1) {
-    const normalizedMember = {
-      ...member,
-      birthDate: normalizeOptionalBirthDate(member.birthDate)
-    };
+    const normalizedMember = normalizeFamilyMemberRecord(member);
     await put('family', normalizedMember);
     state.family[index] = normalizedMember;
   }

@@ -37,6 +37,7 @@ import { MAX_PHOTO_FILE_SIZE } from "./photo-exif.js";
 import { getLocalImportSizeLimit, isSupportedLocalImport } from "./local-import-policy.js";
 import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
 import { prepareCoverPhoto, validateCoverPhoto } from "./cover-photo.js";
+import { getMemberPortraitDataUrl, prepareMemberPortrait } from "./member-portrait.js";
 import { initSearchDictation } from "./search-dictation.js";
 import { getPhotoTimelineDateInfo, getTimelineDateLabel, groupPhotosForTimeline } from "./photo-timeline.js";
 import { getAlertsToNotify, getDaysUntilDate, normalizeAlertDate, normalizeAlertNotificationPreferences } from "./alert-engine.js";
@@ -3562,8 +3563,7 @@ let activeView = (() => {
  * Section mobile de rattachement pour les vues qui ne sont pas des destinations principales.
  */
 const NAV_SECTION_OF = {
-  detail: "maison",
-  famille: "maison"
+  detail: "maison"
 };
 
 /**
@@ -4062,7 +4062,9 @@ function renderProfileCircle() {
     row.className = 'row mrow';
     const avatar = addTextElement(row, 'span', 'avs', '');
     avatar.setAttribute('aria-hidden', 'true');
-    addTextElement(avatar, 'i', '', member.avatar || getNameInitial(member.name || ''));
+    const initial = document.createElement('i');
+    renderMemberAvatarContent(initial, member);
+    avatar.append(initial);
     addTextElement(row, 'b', '', member.name);
     if (own) {
       addTextElement(row, 'small', '', 'Vous');
@@ -5181,7 +5183,7 @@ function initHouseView(params = {}) {
   avatars.replaceChildren(...(familyCount
     ? familyMembers.slice(0, 3).map(member => {
       const initial = document.createElement('i');
-      initial.textContent = member.avatar || getNameInitial(member.name || '');
+      renderMemberAvatarContent(initial, member);
       return initial;
     })
     : [avatars.fallbackIcon]));
@@ -5356,6 +5358,20 @@ function isProfileSettingsOpen() {
   return activeView === 'plus' && document.querySelector('#settings-profile')?.open === true;
 }
 
+/** Portrait local facultatif, sinon initiale. Le portrait ne sert qu'à reconnaître la personne dans l'interface. */
+function renderMemberAvatarContent(element, member) {
+  const dataUrl = getMemberPortraitDataUrl(member);
+  if (!dataUrl) {
+    element.textContent = member?.avatar || getNameInitial(member?.name || '');
+    return;
+  }
+  const image = document.createElement('img');
+  image.alt = '';
+  image.decoding = 'async';
+  image.src = dataUrl;
+  element.replaceChildren(image);
+}
+
 function renderFamilyMembers() {
   if (isProfileSettingsOpen()) renderProfileCircle();
   const memberList = document.querySelector('#member-list');
@@ -5377,16 +5393,26 @@ function renderFamilyMembers() {
   } else {
     memberList.innerHTML = members.map(member => {
       const isCurrentUser = member.id === currentUser.id;
-      const avatarText = member.avatar || getNameInitial(member.name || '');
+      const canMerge = !isCurrentUser && members.length > 1;
 
       return `
         <li class="ui-card member-card" data-family-member="${escapeHtml(member.id)}">
-          <div class="member-avatar" aria-hidden="true">${escapeHtml(avatarText)}</div>
+          <div class="member-avatar" aria-hidden="true"></div>
           <h3>${escapeHtml(member.name)}</h3>
           ${isCurrentUser ? '<span class="member-you">Vous</span>' : ''}
+          <div class="member-card-actions">
+            <button type="button" class="ui-button ui-button--secondary" data-edit-family-member="${escapeHtml(member.id)}" aria-label="Modifier le profil de ${escapeHtml(member.name)}">Modifier</button>
+            ${canMerge ? `<button type="button" class="ui-button ui-button--text" data-merge-family-member="${escapeHtml(member.id)}" aria-label="Fusionner le profil de ${escapeHtml(member.name)}">Fusionner</button>` : ''}
+          </div>
         </li>
       `;
     }).join('');
+    memberList.querySelectorAll('[data-family-member]').forEach(card => {
+      const member = members.find(entry => entry.id === card.dataset.familyMember);
+      renderMemberAvatarContent(card.querySelector('.member-avatar'), member);
+      card.querySelector('[data-edit-family-member]').addEventListener('click', () => openMemberForm(member));
+      card.querySelector('[data-merge-family-member]')?.addEventListener('click', () => openMergeMemberDialog(member.id));
+    });
   }
   renderMemoryGroups();
 }
@@ -5582,7 +5608,7 @@ function openMergeMemberDialog(sourceId) {
   const conflictsBox = create('div');
   const impact = create('p', 'household-note');
   const faceNote = create('p', 'household-note',
-    "Les autorisations et références faciales ne sont pas fusionnées : le profil conservé devra être autorisé à nouveau. Vos photos et fichiers originaux restent inchangés.");
+    "Les autorisations et références faciales ne sont pas fusionnées : le profil conservé devra être autorisé à nouveau. Vos photos et fichiers originaux restent inchangés. Le portrait du profil conservé est gardé ; celui du profil fusionné n'est repris que si le profil conservé n'en a pas.");
   const status = create('p', '');
   status.setAttribute('role', 'status');
   const cancelButton = create('button', 'ui-button ui-button--secondary', 'Annuler');
@@ -5672,6 +5698,14 @@ function initAddMemberDialog() {
 
   cancelBtn.addEventListener('click', () => dialog.close());
   closeBtn.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => memberPortraitState.cancel());
+  document.querySelector('#member-portrait-choose').addEventListener('click', () => document.querySelector('#member-portrait-input').click());
+  document.querySelector('#member-portrait-input').addEventListener('change', event => {
+    const file = event.target.files?.[0];
+    if (file) void memberPortraitState.choose(file);
+  });
+  document.querySelector('#member-portrait-remove').addEventListener('click', () => memberPortraitState.remove());
+  document.querySelector('#member-name-input').addEventListener('input', () => memberPortraitState.refresh());
 
   const deleteBtn = document.querySelector('#delete-member-btn');
   if (deleteBtn) {
@@ -5712,6 +5746,7 @@ function initAddMemberDialog() {
     }
 
     try {
+      const portrait = memberPortraitState.resolve();
       if (id) {
         const existingMember = getFamilyMembers().find(member => member.id === id);
         if (!existingMember) throw new Error("Ce membre n'existe plus.");
@@ -5720,7 +5755,8 @@ function initAddMemberDialog() {
           name,
           avatar: !existingMember.avatar || existingMember.avatar === getNameInitial(existingMember.name || '')
             ? getNameInitial(name) : existingMember.avatar,
-          birthDate
+          birthDate,
+          portrait
         });
         showDemoNotice(`Membre modifié : ${name}`);
       } else {
@@ -5730,7 +5766,8 @@ function initAddMemberDialog() {
           role: 'Member',
           avatar: getNameInitial(name),
           access: 'limited',
-          birthDate
+          birthDate,
+          portrait
         });
         showDemoNotice(`Membre ajouté : ${name}`);
       }
@@ -5779,8 +5816,81 @@ function openMemberForm(member = null) {
   document.querySelector('#delete-member-btn').hidden = !member;
   document.querySelector('#member-form-status').textContent = '';
   document.querySelector('#add-member-title').textContent = member ? 'Modifier un membre' : 'Ajouter un membre';
+  memberPortraitState.reset(member);
   document.querySelector('#add-member-dialog').showModal();
 }
+
+// Portrait facultatif d'un membre : brouillon local jusqu'à « Enregistrer ». Distinct de toute référence faciale.
+const memberPortraitState = (() => {
+  let edited = null;
+  let draft; // undefined : inchangé ; null : retiré ; objet : nouvelle copie
+  let generation = 0;
+  let preparing = false;
+  const el = id => document.querySelector(id);
+
+  const currentPortrait = () => (draft === undefined
+    ? (getMemberPortraitDataUrl(edited) ? edited.portrait : null)
+    : draft);
+
+  function refresh() {
+    const portrait = currentPortrait();
+    const name = el('#member-name-input').value;
+    renderMemberAvatarContent(el('#member-portrait-preview'), { portrait, name, avatar: portrait ? null : getNameInitial(name) });
+    el('#member-portrait-state').textContent = preparing
+      ? 'Préparation locale du portrait…'
+      : portrait
+        ? (draft ? 'Nouveau portrait prêt : il sera enregistré avec la fiche.' : 'Portrait enregistré sur cet appareil.')
+        : (draft === null ? 'Portrait retiré à l’enregistrement de la fiche.' : 'Aucun portrait : l’initiale du nom est affichée.');
+    el('#member-portrait-choose').textContent = portrait ? 'Changer le portrait' : 'Ajouter un portrait';
+    el('#member-portrait-choose').disabled = preparing;
+    el('#member-portrait-remove').hidden = !portrait;
+    el('#add-member-form [type="submit"]').disabled = preparing;
+  }
+
+  return {
+    reset(member) {
+      generation += 1;
+      edited = member;
+      draft = undefined;
+      preparing = false;
+      el('#member-portrait-input').value = '';
+      refresh();
+    },
+    refresh,
+    /** Valeur à enregistrer : un portrait valide ou `null`. */
+    resolve: () => currentPortrait(),
+    async choose(file) {
+      const current = ++generation;
+      preparing = true;
+      refresh();
+      try {
+        const portrait = await prepareMemberPortrait(file);
+        if (current !== generation) return;
+        draft = portrait;
+        el('#member-form-status').textContent = '';
+      } catch (error) {
+        if (current !== generation) return;
+        console.error('Impossible de préparer le portrait :', error);
+        el('#member-form-status').textContent = error.message;
+      } finally {
+        if (current === generation) {
+          preparing = false;
+          el('#member-portrait-input').value = '';
+          refresh();
+        }
+      }
+    },
+    remove() {
+      generation += 1;
+      draft = null;
+      preparing = false;
+      refresh();
+    },
+    cancel() {
+      generation += 1;
+    }
+  };
+})();
 
 function openManageMembersModal() {
   let modal = document.querySelector('#manage-members-dialog');
@@ -5824,7 +5934,7 @@ function updateManageMembersList(restoreFocusId = null) {
     return `
       <div class="managed-member" data-member-id="${escapeHtml(member.id)}">
         <div class="managed-member-info">
-          <div class="member-avatar" aria-hidden="true">${escapeHtml(member.avatar || getNameInitial(member.name || ''))}</div>
+          <div class="member-avatar" aria-hidden="true"></div>
           <div class="managed-member-copy">
             <strong>${escapeHtml(member.name)}</strong> ${isCurrentUser ? '<span class="member-you">Vous</span>' : ''}
           </div>
@@ -5837,6 +5947,9 @@ function updateManageMembersList(restoreFocusId = null) {
       </div>
     `;
   }).join('');
+  listContainer.querySelectorAll('.managed-member').forEach(row => {
+    renderMemberAvatarContent(row.querySelector('.member-avatar'), members.find(member => member.id === row.dataset.memberId));
+  });
   if (restoreFocusId !== null) {
     const focusTarget = listContainer.querySelector(`.edit-member-item[data-id="${CSS.escape(restoreFocusId)}"]`)
       || document.querySelector('#open-add-member-from-manager');

@@ -1,6 +1,6 @@
 # Famili-IA — plan de développement jusqu'au lancement
 
-**Plan actif — révisé le 13 décembre 2026.**
+**Plan actif — révisé le 14 décembre 2026 (Phase 7ter UX ajoutée).**
 
 La version détaillée précédente, avec son historique et ses preuves, est conservée dans
 [DEVELOPPEMENT_PLAN_old_2026-12-08.md](./DEVELOPPEMENT_PLAN_old_2026-12-08.md).
@@ -2045,6 +2045,64 @@ du modèle au premier plan. La préqualification avant téléchargement reste à
 traiter ; vérifier aussi les pressions mémoire et thermiques réelles. Les durées
 de la Tab A8 varient fortement (103/151 s le 9 décembre, 218 – 384 s ensuite) :
 une qualification unique n'est pas une garantie permanente.
+
+### Phase 7ter — UX, démonstration produit et valorisation des fonctionnalités
+
+- [ ] Phase atteinte
+
+**Ouverte le 14 décembre 2026 pendant l'attente des prérequis C-03B** (compte Google
+Play, RevenueCat, produits et pistes de test). Elle ne dépend pas de C-03B, n'ajoute
+aucun travail de monétisation et **ne modifie aucune interface avant décision** : le
+premier livrable est un état des lieux complet et priorisé.
+
+**Objectif :** vérifier que les fonctionnalités réalisées sont visibles et compréhensibles,
+identifier celles qui manquent dans les interfaces, planifier la modernisation des écrans,
+mettre à jour la démonstration et la maquette de référence. À clôturer avant le gel
+fonctionnel de la Phase 8.
+
+**État (14 décembre 2026) — audit livré, refonte non commencée.** Les quatre rapports
+ci-dessous sont des constats et des propositions : aucun correctif, aucune capture de
+validation sur appareil physique, aucun test d'utilisateurs.
+
+| Lot | Livrable | Résultat principal |
+|---|---|---|
+| U-01 | [Audit de gestion des membres](./docs/ux/u01-audit-membres-famille.md) | Un membre = nom, initiale, date de naissance facultative ; aucune photo dans le modèle ni l'interface. La **fusion et les groupes ne sont atteignables que par l'URL `#/famille`** (ou le bouton d'un résultat de recherche). Recommandation : portrait d'affichage facultatif, **séparé** de toute référence faciale. |
+| U-02 | [Audit des écrans](./docs/ux/u02-audit-ecrans.md) | Trois écrans prioritaires : **Paramètres** (656 mots, 4 827 px déplié), **Famille** et **Recherche › souvenirs**. Navigation et vocabulaire incohérents entre mobile et web ; jargon technique visible (Ollama, Qwen, SigLIP). |
+| U-03 | [Proposition de démonstration](./docs/ux/u03-proposition-demo-produit.md) | La démo actuelle ne montre que documents, preuve et rappel. Parcours découverte de 60 s et visite optionnelle couvrant mémoire familiale, groupes, Assistant, local, données et Essentielle/Premium, sans reconnaissance faciale ni promesse d'achat. |
+| U-04 | [Plan d'évolution de Prisme Aurore](./docs/ux/u04-plan-evolution-prisme-aurore.md) | Nouvelle structure (option A : Famille dans le dock), écrans à modifier, à ajouter et à retirer, lots UX-L0 à UX-L7 et validations. |
+
+**Décisions du responsable produit :** D-UX-1 (Famille dans le dock mobile, Vos données dans
+l'Accueil), D-UX-2 (portrait facultatif de membre) et D-UX-3 (portrait distinct de toute
+référence faciale) **validées le 14 décembre 2026**. Restent à trancher : D-UX-4 (vocabulaire
+canonique), D-UX-5 (visite complète) et D-UX-6 (« Échéances proposées »). Voir le tableau de
+[U-04](./docs/ux/u04-plan-evolution-prisme-aurore.md).
+
+**UX-L1 — Portraits des membres et accès Famille : livré le 14 décembre 2026**
+([rapport](./docs/ux/ux-l1-rapport.md), [gouvernance du portrait](./docs/architecture/portrait-membre-gouvernance.md)).
+Dock mobile Accueil · Recherche · Famille · Foyer · Rappels ; tuiles Ma famille et Vos données dans
+l'Accueil ; Modifier et Fusionner visibles sur chaque carte de Famille ; portrait facultatif local
+(≤ 320 px, ≤ 48 Kio, supprimable, aucune migration), sans lien avec la reconnaissance faciale, aucun
+mécanisme facial activé. Tests unitaires du projet (784) et Playwright ciblés réussis, build Web
+réussi ; Playwright Premium, face-e5, SigLIP, PDF/OCR et appareil réel non exécutés. Reste pour les
+lots suivants : doublons de cercle (Foyer, Paramètres), groupes et jetons de personne sans portrait,
+Paramètres, Vos données, Recherche, démo et prototype Prisme Aurore (dock obsolète). **La phase 7ter
+reste ouverte.**
+
+**Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
+données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
+
+**Critères de sortie :**
+
+1. Décisions D-UX-1 à D-UX-6 consignées.
+2. Lots UX-L1 à UX-L5 livrés avec tests ciblés, mesures avant/après et validation du
+   responsable produit ; UX-L6 après C-03B, C-05 et C-06.
+3. Chaque fonction annoncée atteignable en deux appuis au plus depuis la navigation ou
+   l'Accueil.
+4. Démonstration, `RELEASE_NOTES.md`, `MAQUETTE_UI_MOBILE.md` et prototype Prisme Aurore
+   alignés sur le produit réel ; aucune fonction `not-announced` ni promesse de partage.
+5. Aucune permission, synchronisation ou transfert de données ajouté ; aucune
+   requalification de la reconnaissance faciale.
+
 ### Phase 8 — Geler les fonctionnalités et réaliser la campagne globale
 
 - [ ] Phase atteinte

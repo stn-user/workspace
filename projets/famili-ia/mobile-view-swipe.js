@@ -1,9 +1,9 @@
 export const PRIMARY_NAV_VIEWS = Object.freeze([
   "accueil",
   "recherche",
+  "famille",
   "maison",
-  "alertes",
-  "vos-donnees"
+  "alertes"
 ]);
 
 const MIN_SWIPE_DISTANCE = 72;
