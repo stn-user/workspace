@@ -79,10 +79,12 @@ export function sample() {
   const pss = Number(/TOTAL PSS:\s+(\d+)/.exec(meminfo)?.[1] ?? /\n\s+TOTAL\s+(\d+)/.exec(meminfo)?.[1] ?? NaN);
   const available = Number(/MemAvailable:\s+(\d+)/.exec(adb("shell", "cat", "/proc/meminfo"))?.[1] ?? NaN);
   const battery = adb("shell", "dumpsys", "battery");
+  const thermal = Number(/Thermal Status:\s*(\d+)/.exec(adb("shell", "dumpsys", "thermalservice"))?.[1] ?? NaN);
   return {
     at: new Date().toISOString(),
     pssKb: pss,
     memAvailableKb: available,
+    thermalStatus: thermal,
     batteryTempTenthC: Number(/temperature:\s+(\d+)/.exec(battery)?.[1] ?? NaN),
     batteryLevel: Number(/level:\s+(\d+)/.exec(battery)?.[1] ?? NaN)
   };

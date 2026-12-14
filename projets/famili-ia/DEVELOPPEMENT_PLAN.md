@@ -2159,6 +2159,15 @@ d'une proposition, portrait ≠ référence, rafraîchissement des personnes). C
 restent la mesure sur Pixel 10a, un essai par un utilisateur de test et la qualification de la fiabilité.
 Le lot reste ouvert côté diffusion (aucune diffusion générale).
 
+**Face-L0 — Qualification Pixel 10a : réalisée le 15 décembre 2026**
+([rapport](./docs/validation/face-l0-rapport.md)). Même APK, même corpus (26 photos réelles) et mêmes
+références que sur la Tab A8, deux exécutions identiques : référence ≈ 5 s, analyse 18,5 s (≈ 0,71 s/photo,
+≈ 3× plus rapide que la Tab A8), révocation 1,8 s, PSS ≤ 675 Mo en analyse, batterie jusqu'à 34,3 °C, statut
+thermique 0, aucun plantage ; coffre natif validé (test instrumenté et 14/14). Aucun blocage technique ;
+restent des conditions non techniques pour le produit standard (distribution des poids, qualification de la
+fiabilité, source de photos persistante, gates E.4/E.5/E.6, garde par capacité d'appareil). Aucune
+modification d'UX.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

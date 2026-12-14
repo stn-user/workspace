@@ -293,6 +293,9 @@ const report = {
   peakPssKb: Math.max(...samples.map(item => item.pssKb).filter(Number.isFinite)),
   minMemAvailableKb: Math.min(...samples.map(item => item.memAvailableKb).filter(Number.isFinite)),
   maxBatteryTempTenthC: Math.max(...samples.map(item => item.batteryTempTenthC).filter(Number.isFinite)),
+  maxThermalStatus: Math.max(...samples.map(item => item.thermalStatus).filter(Number.isFinite)),
+  batteryLevelStart: samples[0]?.batteryLevel,
+  batteryLevelEnd: samples.at(-1)?.batteryLevel,
   log, timeline, samples
 };
 writeFileSync(join(evidenceDir, "w3-parcours.json"), JSON.stringify(report, null, 2));

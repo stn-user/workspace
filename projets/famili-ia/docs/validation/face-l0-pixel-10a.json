@@ -1,0 +1,162 @@
+{
+  "runs": [
+    {
+      "device": "Pixel 10a",
+      "android": "17",
+      "ramTotalKb": 7752904,
+      "photos": 26,
+      "indexable": 26,
+      "referencesCreated": 3,
+      "importMs": 102523,
+      "referenceMs": [
+        4649,
+        4690,
+        4637
+      ],
+      "analysisMs": 18475,
+      "perPhotoMs": 711,
+      "firstPhotoAfterMs": 4893,
+      "suggestionStats": {
+        "photos": 26,
+        "facesTotal": 33,
+        "facesWithProposals": 33,
+        "facesWithoutProposal": 0,
+        "photosNoFace": 7,
+        "confirmButtons": 99,
+        "refuseButtons": 33
+      },
+      "groundTruthAggregated": {
+        "personsMapped": 3,
+        "photosScored": 26,
+        "truthPersonPhotos": 26,
+        "truePositive": 26,
+        "falsePositive": 4,
+        "falseNegative": 0,
+        "top3Hit": 26
+      },
+      "refusal": {
+        "refused": true,
+        "associations": 1
+      },
+      "revocation": {
+        "done": true,
+        "ms": 1834,
+        "personAssociationsBefore": 1,
+        "personAssociationsAfter": 0,
+        "enrollEnabledAfter": false,
+        "profileStillListed": true,
+        "vaultBefore": {
+          "keys": [
+            "schemaVersion",
+            "entries",
+            "associations"
+          ],
+          "bytes": 12683,
+          "references": 3,
+          "associations": 2
+        },
+        "vaultAfter": {
+          "references": 2,
+          "associations": 1,
+          "bytes": 8305
+        }
+      },
+      "memory": {
+        "peakPssImportKb": 964269,
+        "peakPssEnrollKb": 764885,
+        "peakPssAnalysisKb": 638894,
+        "minAvailableImportKb": 362112,
+        "minAvailableEnrollKb": 520556,
+        "minAvailableAnalysisKb": 321200
+      },
+      "thermal": {
+        "batteryTempStartTenthC": 312,
+        "batteryTempMaxTenthC": 328,
+        "maxThermalStatus": 0
+      },
+      "battery": {
+        "start": 52,
+        "end": 52
+      }
+    },
+    {
+      "device": "Pixel 10a",
+      "android": "17",
+      "ramTotalKb": 7752904,
+      "photos": 26,
+      "indexable": 26,
+      "referencesCreated": 3,
+      "importMs": 102773,
+      "referenceMs": [
+        6848,
+        4651,
+        5825
+      ],
+      "analysisMs": 18602,
+      "perPhotoMs": 715,
+      "firstPhotoAfterMs": 4843,
+      "suggestionStats": {
+        "photos": 26,
+        "facesTotal": 33,
+        "facesWithProposals": 33,
+        "facesWithoutProposal": 0,
+        "photosNoFace": 7,
+        "confirmButtons": 99,
+        "refuseButtons": 33
+      },
+      "groundTruthAggregated": {
+        "personsMapped": 3,
+        "photosScored": 26,
+        "truthPersonPhotos": 26,
+        "truePositive": 26,
+        "falsePositive": 4,
+        "falseNegative": 0,
+        "top3Hit": 26
+      },
+      "refusal": {
+        "refused": true,
+        "associations": 1
+      },
+      "revocation": {
+        "done": true,
+        "ms": 1846,
+        "personAssociationsBefore": 1,
+        "personAssociationsAfter": 0,
+        "enrollEnabledAfter": false,
+        "profileStillListed": true,
+        "vaultBefore": {
+          "keys": [
+            "schemaVersion",
+            "entries",
+            "associations"
+          ],
+          "bytes": 12683,
+          "references": 3,
+          "associations": 2
+        },
+        "vaultAfter": {
+          "references": 2,
+          "associations": 1,
+          "bytes": 8305
+        }
+      },
+      "memory": {
+        "peakPssImportKb": 979375,
+        "peakPssEnrollKb": 784820,
+        "peakPssAnalysisKb": 674618,
+        "minAvailableImportKb": 288676,
+        "minAvailableEnrollKb": 509664,
+        "minAvailableAnalysisKb": 378736
+      },
+      "thermal": {
+        "batteryTempStartTenthC": 328,
+        "batteryTempMaxTenthC": 343,
+        "maxThermalStatus": 0
+      },
+      "battery": {
+        "start": 52,
+        "end": 51
+      }
+    }
+  ]
+}
