@@ -19,7 +19,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 import org.json.JSONArray;
@@ -159,8 +161,8 @@ public class LocalLlmBenchDeviceTest {
         return true;
     }
 
-    private static JSONObject measureRun(Context context, String name, String prompt, String grammar, int maxTokens)
-        throws Exception {
+    private static JSONObject measureRun(Context context, String name, String prompt, String grammar, int maxTokens,
+        boolean includeResponse) throws Exception {
         JSONObject run = new JSONObject();
         run.put("name", name);
         JSONObject pre = conditions(context);
@@ -178,11 +180,13 @@ public class LocalLlmBenchDeviceTest {
         run.put("promptTokens", metrics[0]);
         run.put("generatedTokens", metrics[1]);
         run.put("prefillMs", metrics[2]);
-        run.put("firstTokenMs", metrics[2] + metrics[3]);
+        run.put("firstTokenMs", metrics[3]);
         run.put("decodeMs", metrics[4]);
         run.put("prefillTokensPerSecond", perSecond(metrics[0], metrics[2]));
         run.put("decodeTokensPerSecond", perSecond(metrics[1], metrics[4]));
-        run.put("outputChars", output == null ? 0 : new String(output, StandardCharsets.UTF_8).length());
+        String response = output == null ? "" : new String(output, StandardCharsets.UTF_8);
+        run.put("outputChars", response.length());
+        if (includeResponse) run.put("response", response);
         run.put("peakPssKb", sampler.peakPssKb);
         run.put("minAvailableKb", sampler.minAvailableKb == Long.MAX_VALUE ? -1 : sampler.minAvailableKb);
         run.put("maxThermalDuringRun", sampler.maxThermal);
@@ -194,6 +198,11 @@ public class LocalLlmBenchDeviceTest {
         Log.i(TAG, name + " wall=" + wallMs + "ms prefill=" + run.get("prefillTokensPerSecond") + " t/s decode="
             + run.get("decodeTokensPerSecond") + " t/s");
         return run;
+    }
+
+    private static JSONObject measureRun(Context context, String name, String prompt, String grammar, int maxTokens)
+        throws Exception {
+        return measureRun(context, name, prompt, grammar, maxTokens, false);
     }
 
     @Test
@@ -255,6 +264,74 @@ public class LocalLlmBenchDeviceTest {
         out.put("runs", runs);
         Bundle result = new Bundle();
         result.putString("benchJson", out.toString());
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, result);
+    }
+
+    @Test
+    public void runComparison() throws Exception {
+        Bundle arguments = InstrumentationRegistry.getArguments();
+        String modelPath = arguments.getString("modelPath");
+        String promptsPath = arguments.getString("promptsPath");
+        Assume.assumeTrue("modelPath et promptsPath sont requis.",
+            modelPath != null && promptsPath != null);
+        assertTrue("Modèle absent.", new File(modelPath).isFile());
+        File promptsFile = new File(promptsPath);
+        assertTrue("Fichier de prompts absent.", promptsFile.isFile());
+
+        StringBuilder promptsJson = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+            new InputStreamReader(new FileInputStream(promptsFile), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) promptsJson.append(line);
+        }
+        JSONArray prompts = new JSONArray(promptsJson.toString());
+        assertTrue("La campagne doit fournir exactement 10 prompts.", prompts.length() == 10);
+        int maxTokens = intArg(arguments, "maxTokens", 192);
+        int threads = intArg(arguments, "threads",
+            Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1)));
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        JSONObject out = new JSONObject();
+        out.put("modelPath", new File(modelPath).getName());
+        out.put("modelBytes", new File(modelPath).length());
+        out.put("threads", threads);
+        out.put("maxTokens", maxTokens);
+        out.put("startConditions", conditions(context));
+        out.put("memoryBeforeLoad", memory());
+        out.put("variant", new JSONObject(LocalLlmNative.initBackends()));
+        out.put("systemInfo", LocalLlmNative.systemInfo());
+
+        JSONArray runs = new JSONArray();
+        try {
+            LocalLlmNative.resetCancel();
+            long loadStarted = SystemClock.elapsedRealtime();
+            assertTrue("Chargement du modèle impossible.", LocalLlmNative.load(modelPath, 4096, threads));
+            out.put("loadMs", SystemClock.elapsedRealtime() - loadStarted);
+            out.put("memoryAfterLoad", memory());
+
+            for (int i = 0; i < prompts.length(); i++) {
+                JSONObject promptSpec = prompts.getJSONObject(i);
+                String prompt = new String(Base64.decode(promptSpec.getString("promptBase64"), Base64.NO_WRAP),
+                    StandardCharsets.UTF_8);
+                String grammarBase64 = promptSpec.optString("grammarBase64", "");
+                String grammar = grammarBase64.isEmpty() ? ""
+                    : new String(Base64.decode(grammarBase64, Base64.NO_WRAP), StandardCharsets.UTF_8);
+                JSONObject run = measureRun(context, promptSpec.getString("id"), prompt, grammar, maxTokens, true);
+                run.put("category", promptSpec.getString("category"));
+                run.put("question", promptSpec.getString("question"));
+                runs.put(run);
+            }
+        } finally {
+            LocalLlmNative.release();
+            LocalLlmNative.resetCancel();
+        }
+
+        SystemClock.sleep(3_000);
+        out.put("memoryAfterRelease", memory());
+        out.put("endConditions", conditions(context));
+        out.put("runs", runs);
+        Bundle result = new Bundle();
+        result.putString("comparisonJson", out.toString());
         InstrumentationRegistry.getInstrumentation().sendStatus(0, result);
     }
 }

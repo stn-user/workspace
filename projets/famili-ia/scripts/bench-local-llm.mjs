@@ -5,7 +5,7 @@
 //   node scripts/bench-local-llm.mjs backend-tests --serial <adb> [--model <chemin appareil>] --apk X --test-apk Y
 //   node scripts/bench-local-llm.mjs prepare-models --serial <adb>
 //   node scripts/bench-local-llm.mjs ab --serial <adb> --plan scripts/plans/native-ab-tab-a8.json
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ import { Readable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertDeviceReady, createDevice, deviceFacts, isKeyguardShowing, thermalState, waitUntilCool } from "./lib/adb.mjs";
 import { runInstrumentation } from "./lib/instrument.mjs";
-import { buildBenchPayload } from "./lib/bench-payload.mjs";
+import { buildBenchPayload, buildPixelModelComparisonPayload, PIXEL_COMPARISON_FIXTURE } from "./lib/bench-payload.mjs";
 import { compare, noiseFloorFrom, summarize } from "./lib/stats.mjs";
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,6 +23,41 @@ const CACHE = join(process.env.LOCALAPPDATA ?? project, "FamiliIA", "validation-
 const OUTPUT_DIR = join(project, "docs", "validation", "local-ai", "native");
 const BACKEND_TEST = "fr.familiia.app.LocalLlmBackendDeviceTest";
 const BENCH_TEST = "fr.familiia.app.LocalLlmBenchDeviceTest";
+const COMPARISON_MODELS = [
+  {
+    id: "qwen3-0.6b-q4-k-m",
+    family: "qwen3",
+    file: "Qwen3-0.6B-Q4_K_M.gguf",
+    repository: "Qwen/Qwen3-0.6B-GGUF",
+    revision: "1208e45d782fe18602c5eaf10e5758d5b0f24c03",
+    bytes: 396_704_416,
+    sha256: "b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e",
+    license: "Apache-2.0"
+  },
+  {
+    id: "qwen3-0.6b-q8-0",
+    family: "qwen3",
+    file: "Qwen3-0.6B-Q8_0.gguf",
+    repository: "Qwen/Qwen3-0.6B-GGUF",
+    revision: "ef4088322893040952513f532f736ddeab518403",
+    bytes: 804_753_088,
+    sha256: "12fae8b8f78f0360b498d04c8db7d33aff29ab7d8080231f93a17c18119e6735",
+    license: "Apache-2.0"
+  },
+  {
+    id: "qwen2.5-0.5b-instruct-q4-k-m",
+    family: "qwen25",
+    file: "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    repository: "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    revision: "9217f5db79a29953eb74d5343926648285ec7e67",
+    bytes: 491_400_032,
+    sha256: "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    license: "Apache-2.0"
+  }
+].map(model => ({
+  ...model,
+  url: `https://huggingface.co/${model.repository}/resolve/${model.revision}/${model.file}?download=true`
+}));
 
 // Miroir des extensions requises par variante (voir local_llm_jni.cpp) : sert à prédire la variante attendue.
 const VARIANT_REQUIREMENTS = [
@@ -72,8 +107,19 @@ function installApks(device, { apk, testApk }) {
   if (testApk) device.adb("install", "-r", "-t", expandEnvironment(testApk));
 }
 
+function installBenchmarkApks(device, { apk, testApk }) {
+  device.adb("install", "-r", expandEnvironment(apk));
+  device.adb("install", "-r", "-t", expandEnvironment(testApk));
+}
+
 function parseJson(text) {
   try { return JSON.parse(text); } catch { return null; }
+}
+
+async function hashFile(path) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest("hex");
 }
 
 function writeReport(name, report) {
@@ -165,6 +211,176 @@ async function prepareModels(options) {
   const size = Number(device.shell(`run-as ${PACKAGE} stat -c %s files/bench-models/${MODELS.q4.file}`));
   if (size !== MODELS.q4.bytes) throw new Error(`Taille copiée inattendue : ${size}`);
   console.log(`Copié sur l'appareil : ${size} octets.`);
+}
+
+async function comparePixelModels(options) {
+  if (!options.apk || !options.testApk) throw new Error("--apk et --test-apk sont requis.");
+  const apk = resolve(expandEnvironment(options.apk));
+  const testApk = resolve(expandEnvironment(options.testApk));
+  for (const artifact of [apk, testApk]) {
+    if (!existsSync(artifact)) throw new Error(`Artefact Android absent : ${artifact}`);
+  }
+
+  const device = createDevice(options.serial);
+  const facts = deviceFacts(device);
+  const deviceInfo = { ...facts };
+  delete deviceInfo.serial;
+  const battery = device.shell("dumpsys battery");
+  const batteryLevel = Number(/level:\s*(\d+)/.exec(battery)?.[1] ?? NaN);
+  if (isKeyguardShowing(device)) throw new Error("Déverrouillez le Pixel avant la campagne.");
+  if (!/(AC|USB|Wireless) powered:\s*true/.test(battery)) throw new Error("Branchez le Pixel pour la campagne.");
+  if (!(batteryLevel >= 50)) throw new Error(`Batterie à ${batteryLevel} % : minimum 50 % requis.`);
+
+  const runId = new Date().toISOString().replace(/[:.]/g, "-");
+  const reportName = `pixel-10a-model-comparison-${runId}`;
+  const report = {
+    startedAt: new Date().toISOString(),
+    device: deviceInfo,
+    protocol: {
+      promptSet: "famili-ia-pixel-10-v1",
+      fixture: PIXEL_COMPARISON_FIXTURE.evidence,
+      promptDefinitions: PIXEL_COMPARISON_FIXTURE.prompts,
+      sharedParameters: { contextTokens: 4096, maxTokens: 192, temperature: 0, topP: 0.9, seed: 42, threads: "min(6, availableProcessors - 1), minimum 2" },
+      note: "The message content and evidence are identical. ChatML serialization is model-family specific; only Qwen3 receives its no-thinking suffix."
+    },
+    artifacts: {
+      appApk: { sha256: await hashFile(apk), bytes: statSync(apk).size },
+      instrumentationApk: { sha256: await hashFile(testApk), bytes: statSync(testApk).size }
+    },
+    models: []
+  };
+  const cacheDirectory = join(CACHE, "phase-7bis-pixel-10a");
+  mkdirSync(cacheDirectory, { recursive: true });
+  const newCacheFiles = new Set();
+  const partialFiles = new Set();
+  const appFiles = [];
+  const remoteFiles = [];
+  const previousStayOn = device.shell("settings get global stay_on_while_plugged_in");
+  if (previousStayOn !== "null" && !/^\d+$/.test(previousStayOn)) {
+    throw new Error(`Valeur inattendue pour stay_on_while_plugged_in : ${previousStayOn}`);
+  }
+  const reportPath = join(OUTPUT_DIR, `${reportName}.json`);
+  let success = true;
+
+  try {
+    device.shell("svc power stayon true");
+    installBenchmarkApks(device, { apk, testApk });
+
+    for (const model of COMPARISON_MODELS) {
+      const cachePath = join(cacheDirectory, model.file);
+      const partialPath = `${cachePath}.${runId}.part`;
+      partialFiles.add(partialPath);
+      const promptsLocalPath = `${cachePath}.${runId}.prompts.json`;
+      partialFiles.add(promptsLocalPath);
+      let remotePath = null;
+      let promptsRemotePath = null;
+      let appRelativePath = null;
+      let promptsAppRelativePath = null;
+      const entry = {
+        model: { ...model },
+        startedAt: new Date().toISOString(),
+        templateFamily: model.family,
+        status: "running"
+      };
+      delete entry.model.url;
+      report.models.push(entry);
+
+      try {
+        if (existsSync(cachePath)) {
+          if (statSync(cachePath).size !== model.bytes || await hashFile(cachePath) !== model.sha256) {
+            throw new Error(`Artefact en cache avec taille ou SHA-256 inattendu : ${cachePath}`);
+          }
+        } else {
+          console.log(`Téléchargement de ${model.repository}@${model.revision} (${model.file})…`);
+          const response = await fetch(model.url);
+          if (!response.ok || !response.body) throw new Error(`Téléchargement impossible : HTTP ${response.status}`);
+          await pipeline(Readable.fromWeb(response.body), createWriteStream(partialPath, { flags: "wx" }));
+          if (statSync(partialPath).size !== model.bytes || await hashFile(partialPath) !== model.sha256) {
+            throw new Error(`Taille ou SHA-256 inattendu pour ${model.file}.`);
+          }
+          renameSync(partialPath, cachePath);
+          newCacheFiles.add(cachePath);
+        }
+
+        const cooled = await waitUntilCool(device, { maxTempC: 34, maxWaitSeconds: 600 });
+        if (!cooled.cool) throw new Error(`Appareil trop chaud au départ : ${JSON.stringify(cooled)}`);
+        entry.cooldown = cooled;
+        const folder = `files/phase7bis-${runId}`;
+        appRelativePath = `${folder}/${model.file}`;
+        const existing = device.shell(`run-as ${PACKAGE} sh -c 'test -e "${appRelativePath}" && echo present || echo absent'`);
+        if (existing !== "absent") throw new Error(`Le chemin temporaire existe déjà ; refus d'écrasement : ${appRelativePath}`);
+
+        remotePath = `/data/local/tmp/familiia-${runId}-${model.file}`;
+        remoteFiles.push(remotePath);
+        appFiles.push(appRelativePath);
+        device.adb("push", cachePath, remotePath);
+        device.shell(`chmod 644 ${remotePath}`);
+        device.shell(`run-as ${PACKAGE} mkdir -p ${folder}`);
+        device.shell(`run-as ${PACKAGE} cp ${remotePath} ${appRelativePath}`);
+        device.shell(`rm -f ${remotePath}`);
+        const copiedBytes = Number(device.shell(`run-as ${PACKAGE} stat -c %s ${appRelativePath}`));
+        const copiedHash = device.shell(`run-as ${PACKAGE} sha256sum ${appRelativePath}`).split(/\s+/)[0];
+        if (copiedBytes !== model.bytes || copiedHash !== model.sha256) {
+          throw new Error(`Copie appareil non intègre pour ${model.file}.`);
+        }
+
+        const payload = buildPixelModelComparisonPayload(model.family);
+        const promptsJson = JSON.stringify(payload.prompts);
+        writeFileSync(promptsLocalPath, promptsJson, { flag: "wx" });
+        promptsAppRelativePath = `${folder}/${model.file}.prompts.json`;
+        promptsRemotePath = `${remotePath}.prompts.json`;
+        remoteFiles.push(promptsRemotePath);
+        appFiles.push(promptsAppRelativePath);
+        device.adb("push", promptsLocalPath, promptsRemotePath);
+        device.shell(`chmod 644 ${promptsRemotePath}`);
+        device.shell(`run-as ${PACKAGE} cp ${promptsRemotePath} ${promptsAppRelativePath}`);
+        const copiedPromptsHash = device.shell(`run-as ${PACKAGE} sha256sum ${promptsAppRelativePath}`).split(/\s+/)[0];
+        const expectedPromptsHash = createHash("sha256").update(promptsJson).digest("hex");
+        if (copiedPromptsHash !== expectedPromptsHash) {
+          throw new Error(`Copie appareil des prompts non intègre pour ${model.file}.`);
+        }
+        const outcome = await runInstrumentation(device, `${BENCH_TEST}#runComparison`, {
+          modelPath: `/data/data/${PACKAGE}/${appRelativePath}`,
+          promptsPath: `/data/data/${PACKAGE}/${promptsAppRelativePath}`,
+          maxTokens: 192
+        }, { timeoutMs: 30 * 60_000 });
+        const bench = parseJson(outcome.statuses.comparisonJson ?? "");
+        if (!outcome.ok || !bench) {
+          throw new Error(outcome.error ?? (outcome.crashed ? "Crash pendant l'instrumentation." : "Aucun rapport d'instrumentation."));
+        }
+        entry.status = "completed";
+        entry.finishedAt = new Date().toISOString();
+        entry.deviceFile = { bytes: copiedBytes, sha256: copiedHash };
+        entry.benchmark = bench;
+      } catch (error) {
+        success = false;
+        entry.status = "failed";
+        entry.finishedAt = new Date().toISOString();
+        entry.error = error.message;
+      } finally {
+        if (remotePath) device.shell(`rm -f ${remotePath}`);
+        if (promptsRemotePath) device.shell(`rm -f ${promptsRemotePath}`);
+        if (appRelativePath) device.shell(`run-as ${PACKAGE} rm -f ${appRelativePath}`);
+        if (promptsAppRelativePath) device.shell(`run-as ${PACKAGE} rm -f ${promptsAppRelativePath}`);
+        if (existsSync(partialPath)) unlinkSync(partialPath);
+        if (existsSync(promptsLocalPath)) unlinkSync(promptsLocalPath);
+        report.finishedAt = new Date().toISOString();
+        writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+      }
+    }
+  } finally {
+    for (const path of remoteFiles) device.shell(`rm -f ${path}`);
+    for (const path of appFiles) device.shell(`run-as ${PACKAGE} rm -f ${path}`);
+    for (const path of newCacheFiles) if (existsSync(path)) unlinkSync(path);
+    for (const path of partialFiles) if (existsSync(path)) unlinkSync(path);
+    if (previousStayOn === "null") device.shell("settings delete global stay_on_while_plugged_in");
+    else device.shell(`settings put global stay_on_while_plugged_in ${previousStayOn}`);
+    report.finishedAt = new Date().toISOString();
+    writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  }
+
+  console.log(`\nRapport : ${reportPath}`);
+  if (!success) process.exitCode = 1;
 }
 
 const METRICS = ["prefillTokensPerSecond", "decodeTokensPerSecond", "wallMs", "firstTokenMs"];
@@ -300,7 +516,8 @@ async function main() {
   if (options.command === "backend-tests") return backendTests(options);
   if (options.command === "prepare-models") return prepareModels(options);
   if (options.command === "ab") return ab(options);
-  throw new Error("Commande inconnue : backend-tests | prepare-models | ab");
+  if (options.command === "compare-pixel-models") return comparePixelModels(options);
+  throw new Error("Commande inconnue : backend-tests | prepare-models | ab | compare-pixel-models");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

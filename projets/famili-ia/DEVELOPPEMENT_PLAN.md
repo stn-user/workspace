@@ -1307,24 +1307,22 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   Leurs recommandations de backend et de pont maintenus par Famili-IA sont
   historiques et ont été remplacées par la
   [comparaison d'architecture de monétisation](./docs/architecture/monetisation-architecture-comparison.md).
-  Le choix RevenueCat pour Android est désormais approuvé ; le choix de paiement
-  Web, notamment Stripe, n'est pas décidé par la présente mission. Aucun code
-  métier, produit boutique, dépendance ni transfert de données n'a été ajouté.
+  RevenueCat Android est approuvé ; RevenueCat Billing + Stripe constituent
+  une cible Web future séparée. Le code Android est intégré ; aucun achat réel
+  ou transfert de contenu n'a été exécuté.
 
 - **Objectif :** permettre l'achat Android mensuel/annuel, la restauration et la
   lecture de l'état d'abonnement.
-- **Description :** si la recommandation est approuvée, ajouter un adaptateur
-  RevenueCat Android derrière l'interface C-02 ; gérer attente, succès,
-  annulation, erreur, renouvellement, restauration et lien vers la gestion
-  Google Play. Google Play Billing reste le canal d'achat Android. N'envoyer à
-  RevenueCat que les données de transaction nécessaires, jamais le contenu local.
-- **Fichiers impactés :** adaptateur RevenueCat Android (nouveau),
-  `package.json`, `package-lock.json`, configuration Android/Capacitor et tests
-  ciblés d'adaptateur ; pont natif et API serveur Famili-IA non prévus avec
-  l'architecture recommandée.
-- **Dépendances :** C-01, C-02, approbation explicite de la recommandation,
-  compatibilité Capacitor 8, décision C-01 #5/#10/#13/#15, projet et DPA
-  RevenueCat, configuration Play Console et comptes de test. Détail :
+- **Description :** l'adaptateur RevenueCat Android est implémenté derrière
+  C-02 ; Google Play Billing reste le canal de paiement. La validation de
+  production/sandbox est isolée dans C-03B. N'envoyer que les données de
+  transaction nécessaires, jamais le contenu local.
+- **Fichiers impactés :** `revenuecat-android-adapter.js`,
+  `entitlement-service.js`, `app.js`, configuration Capacitor/Vite, tests et
+  rapport d'implémentation ; aucun backend de facturation Famili-IA.
+- **Dépendances satisfaites :** C-01, C-02, approbation produit et compatibilité
+  de build Capacitor 8 / RevenueCat 15.2.0. Restent la configuration RevenueCat
+  et Play et les comptes de test. Détail :
   [comparaison d'architecture](./docs/architecture/monetisation-architecture-comparison.md).
 - **Spike :** Capacitor 8 / RevenueCat 15.2.0 compatibles au build ; module
   natif compilé avec AGP 8.13.0 / Gradle 8.14.3 et APK debug produit. Le
@@ -1338,6 +1336,36 @@ restent séparées par provenance ; indexation est annulable et contrôlée.
   réponse non vérifiée/incomplète sans droit ; données envoyées observées et
   absence de contenu/attributs interdits confirmée ; documentation de validation
   achevée. Ne pas commencer C-04.
+
+### C-03B — Validation réelle RevenueCat Android
+- [ ] Bloqué — prérequis locaux indisponibles (14 décembre 2026)
+
+- **Objectif :** prouver sur Android et Google Play de test le catalogue réel,
+  l'achat de test, la restauration, l'expiration simulée, l'annulation et les
+  flux réseau ; confirmer l'absence de données Famili-IA.
+- **Contrôle de disponibilité :** `adb devices -l` ne retourne aucun appareil ;
+  `VITE_REVENUECAT_ANDROID_API_KEY` est absent de `.env.local`. Aucun compte de
+  test ni piste Play n'est vérifiable depuis cet environnement ; aucun achat,
+  capture ou journal réel n'est affirmé.
+- **Protocole et registre des preuves :**
+  [C-03B — Validation réelle RevenueCat Android](./docs/validation/revenuecat-c03b-validation.md).
+  Cette pièce est un protocole, pas un rapport de tests passés. Les scénarios
+  C03B-01 à C03B-07 couvrent prix mensuel/annuel, annulation de la feuille
+  d'achat et du renouvellement, achat license-tester, restauration, expiration
+  simulée et inspection des requêtes vers Play/RevenueCat.
+- **Prérequis :** appareil Android dédié connecté, clé publique SDK configurée
+  localement sans la partager, projet/entitlement/offering RevenueCat, produits
+  et base plans Play de test, piste interne et license testers actifs. Vérifier
+  avant toute confirmation que Play indique explicitement une transaction de
+  test ; aucun compte ni moyen de paiement de production.
+- **Livrables attendus :** captures d'écran, build et SDK identifiés, journaux
+  expurgés, traces réseau locales et inventaire des champs réellement observés
+  avec source, destinataire, finalité et valeurs masquées. Ne pas inventer les
+  champs invisibles ; consigner toute limite de capture.
+- **Critère de sortie :** scénarios et preuves datées complétés ; aucune donnée
+  Famili-IA, identité familiale/publicitaire ou attribut interdit transmis ;
+  aucune autorisation Premium sur réponse annulée, erronée, non vérifiée ou
+  incomplète ; aucune donnée locale supprimée à expiration.
 
 ### C-04 — Livrer la stratégie d'abonnement Web
 - [ ] À faire
@@ -1934,15 +1962,20 @@ ni « limites du matériel » ni « limites du build » n'est établie pour les 
 cibles ; le banc de référence (`scripts/bench-local-llm.mjs`, plan
 `scripts/plans/native-ab-redmi-8gb.json`) attend le Redmi Note 17 Pro, et le drapeau
 reste désactivé jusqu'à confirmation d'une variante i8mm sans plantage.
-**Prochaine étape à réaliser — Comparaison exploratoire des modèles légers sur
-Pixel 10a.** Le Pixel 10a (Android 17/API 37, Tensor G4, cible Android 8 Go)
-est le principal appareil de mesure. Le run exploratoire existant de
-Qwen3-1.7B Q8_0 (chargement ≈ 80,8 s, premier jeton recalculé ≈ 20 s,
-décodage ≈ 3,31 jetons/s) montre qu'un démarrage est possible sous le seuil de
-préqualification, mais ne constitue ni une qualification ni une mesure
-directement comparable à la campagne. L'objectif de celle-ci est de comparer
-qualité des réponses, latence, mémoire et viabilité d'usage, pas de vérifier si
-un modèle démarre.
+**Campagne comparative exploratoire réalisée sur Pixel 10a — 14 décembre
+2026 ; Phase 7bis toujours ouverte.** Le Pixel 10a (Android 17/API 37, Tensor
+G4, cible Android 8 Go) est le principal appareil de mesure. Le run exploratoire
+précédent de Qwen3-1.7B Q8_0 (chargement ≈ 80,8 s, premier jeton recalculé
+≈ 20 s, décodage ≈ 3,31 jetons/s) montre qu'un démarrage est possible sous le
+seuil de préqualification, mais ne constitue ni une qualification ni une mesure
+directement comparable à la campagne. La comparaison des trois candidats et
+ses limites sont consignées dans la [matrice de compatibilité](./docs/validation/local-ai-device-matrix.md)
+et le [rapport brut](./docs/validation/local-ai/native/pixel-10a-model-comparison-2026-12-14T01-25-22-554Z.json).
+Les dix questions par candidat ont été exécutées sans crash, mais des réponses
+factuelles erronées et des sorties JSON incomplètes au plafond de 192 jetons
+ont été observées. Qwen2.5-0.5B Q4_K_M est le plus réactif dans ce run ; aucun
+candidat ne démontre une qualité suffisante pour le lancement. Reprendre
+Qwen3-1.7B Q8_0 avec le même protocole avant tout arbitrage.
 
 **Candidats à mesurer :**
 

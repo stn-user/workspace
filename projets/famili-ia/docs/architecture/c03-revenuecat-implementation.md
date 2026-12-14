@@ -12,6 +12,9 @@ exécuté.
 
 La décision de gouvernance ayant levé le blocage préalable est consignée dans
 le [registre de décision C-03](./c03-revenuecat-governance-decision.md).
+La validation Android réelle fait désormais l'objet du protocole et registre
+des preuves [C-03B](../validation/revenuecat-c03b-validation.md) ; aucune
+preuve réelle n'y est encore enregistrée.
 
 ## Fichiers modifiés ou créés
 

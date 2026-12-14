@@ -179,12 +179,12 @@ public class LocalLlmPlugin extends Plugin {
                     result.put("modelLoadMs", modelLoadMs);
                     long[] metrics = LocalLlmNative.lastGenerationMetrics();
                     if (metrics != null && metrics.length >= 5 && metrics[3] >= 0) {
-                        // Première réponse utile : lecture de la consigne puis premier jeton généré.
+                        // Le JNI mesure déjà le délai total jusqu'au premier jeton, préremplissage inclus.
                         result.put("generatedTokens", metrics[1]);
                         result.put("promptTokens", metrics[0]);
                         result.put("prefillMs", metrics[2]);
                         result.put("decodeMs", metrics[4]);
-                        result.put("firstTokenMs", metrics[2] + metrics[3]);
+                        result.put("firstTokenMs", metrics[3]);
                     }
                     if (!generationCancellation.complete(requestId)) {
                         throw new CancellationException();
