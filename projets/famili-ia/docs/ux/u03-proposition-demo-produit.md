@@ -1,6 +1,6 @@
 # U-03 — Proposition de nouvelle démonstration produit
 
-**État : proposition du 14 décembre 2026, rien n'est implémenté.** Phase 7ter du
+**État : proposition du 14 décembre 2026 ; mise en œuvre par UX-L4A (voir [rapport UX-L4](./ux-l4-rapport.md)) : la démo de l'application et la visite guidée suivent désormais le scénario Famille → Mémoire familiale → Recherche → Identification → Confidentialité → Assistant → Premium.** Phase 7ter du
 [plan de développement](../../DEVELOPPEMENT_PLAN.md).
 
 ## 1. Existant

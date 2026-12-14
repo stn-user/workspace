@@ -261,20 +261,29 @@ test("l’onboarding personnalise le profil, garde sa démo fictive et permet de
   await expect(page.locator("#dashboard-user-name")).toHaveText("Test Famili-IA");
   await page.goto("/#/plus");
   await page.locator("#view-plus [data-replay-demo]").click();
+  await expect(onboarding.getByRole("heading", { name: "Toute votre famille, au même endroit" })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByRole("heading", { name: /une seule mémoire/ })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
   await expect(onboarding.getByRole("heading", { name: "Posez-la comme à un proche" })).toBeVisible();
   await expect.poll(() => onboarding.locator("[data-question-text]").textContent())
     .toBe("Quand se termine le contrat habitation ?");
-  await onboarding.getByRole("button", { name: "Voir la réponse" }).click();
   await expect(onboarding.getByText("Échéance : 12 décembre 2026.")).toBeVisible();
   await onboarding.getByRole("button", { name: "Continuer" }).click();
-  await onboarding.getByRole("button", { name: "Simuler le rappel" }).click();
-  await expect(onboarding.getByRole("status")).toContainText("aucun rappel ajouté");
-  await onboarding.getByRole("button", { name: "Terminer la démo" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Retrouvez une personne dans vos souvenirs" })).toBeVisible();
+  await expect(onboarding.getByText("Pas encore disponible dans cette version")).toBeVisible();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Vos données restent sur votre appareil" })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByText("Expérimental")).toBeVisible();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByText("Aucun prix ni achat")).toBeVisible();
+  await onboarding.getByRole("button", { name: "Terminer la visite" }).click();
   await expect(page).toHaveURL(/#\/plus$/);
   await expect(page.locator("#view-plus [data-replay-onboarding]")).toHaveCount(0);
   await expect(page.locator("#view-plus [data-replay-demo]")).toContainText("Visite guidée");
   await page.locator("#view-plus [data-replay-demo]").click();
-  await expect(onboarding.getByRole("heading", { name: "Posez-la comme à un proche" })).toBeVisible();
+  await expect(onboarding.getByRole("heading", { name: "Toute votre famille, au même endroit" })).toBeVisible();
   await expect(onboarding.getByRole("textbox", { name: "Votre prénom ou surnom" })).toHaveCount(0);
   await onboarding.getByRole("button", { name: "Quitter" }).click();
   await expect(onboarding).toBeHidden();
@@ -284,10 +293,7 @@ test("l’onboarding personnalise le profil, garde sa démo fictive et permet de
 
   await page.goto("/#/plus");
   await page.locator("#view-plus [data-replay-demo]").click();
-  await expect.poll(() => onboarding.locator("[data-question-text]").textContent())
-    .toBe("Quand se termine le contrat habitation ?");
-  await onboarding.getByRole("button", { name: "Voir la réponse" }).click();
-  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  for (let i = 0; i < 6; i++) await onboarding.getByRole("button", { name: "Continuer" }).click();
   await onboarding.getByRole("button", { name: "Créer mon espace" }).click();
   await expect(onboarding.getByRole("heading", { name: "Comment vous appeler ?" })).toBeVisible();
   await expect(onboarding.locator(".onbdots")).toHaveAttribute("aria-label", "Étape 1 sur 3");
@@ -301,6 +307,27 @@ test("l’onboarding personnalise le profil, garde sa démo fictive et permet de
   await page.goto("/#/profil");
   await expect(page.locator("#profile-name")).toHaveText("Espace créé après la démo");
   expect(uncaughtErrors).toEqual([]);
+});
+
+test("la démo du premier lancement est une visite courte qui mène à la visite complète sans réseau externe", async ({ page }) => {
+  const external = [];
+  page.on("request", request => { if (!/^(http:\/\/(127\.0\.0\.1|localhost)|data:|blob:)/.test(request.url())) external.push(request.url()); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/accueil");
+  const onboarding = page.getByRole("dialog", { name: "Découvrir Famili-IA" });
+  await onboarding.getByRole("button", { name: "Commencer" }).click();
+  await onboarding.getByRole("button", { name: /Découvrir avec un exemple/ }).click();
+  await expect(onboarding.getByRole("heading", { name: "Toute votre famille, au même endroit" })).toBeVisible();
+  await expect(onboarding.locator(".dm-portrait")).toHaveCount(4);
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Vos données restent sur votre appareil" })).toBeVisible();
+  await expect(onboarding.getByRole("button", { name: "Terminer la démo" })).toBeVisible();
+  await onboarding.getByRole("button", { name: "Voir la visite complète" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Toute votre famille, au même endroit" })).toBeVisible();
+  await expect(onboarding.locator(".onbdots")).toHaveAttribute("aria-label", "Étape 1 sur 7");
+  await expect(onboarding).not.toContainText(/YuNet|SFace|SigLIP|Qwen|Ollama|faciale/);
+  expect(external).toEqual([]);
 });
 
 test("les paramètres regroupent le profil et gardent les accès adaptés au mobile et au web", async ({ page }) => {

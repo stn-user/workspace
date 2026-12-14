@@ -2119,6 +2119,17 @@ Playwright ciblés et 4 Premium réussis, build Web réussi ; suites des builds 
 166 mots (budgets UX-L2 : 1 écran, 150 mots) ; gestion du modèle de recherche visuelle toujours
 dans Recherche ; cercle dupliqué conservé jusqu'à UX-L5. **La phase 7ter reste ouverte.**
 
+**UX-L4 — Démonstration, Prisme Aurore et documentation UX : livré le 14 décembre 2026**
+([rapport](./docs/ux/ux-l4-rapport.md)). Démo refondue en sept scènes (Famille, Mémoire familiale,
+Recherche, Identification des membres, Confidentialité, Assistant, Premium) ; visite courte au
+premier lancement et visite complète depuis Aide ; identification présentée par son bénéfice avec
+son état réel (non disponible dans cette version), sans jargon, Premium sans prix ni achat. Prototype
+`prisme-aurore.html` aligné (dock avec Famille, portraits, Paramètres par rubriques, visite guidée) ;
+kit exporté par `export-aurore-kit.js`. Documentation synchronisée (`MAQUETTE_UI_MOBILE.md`,
+`RELEASE_NOTES.md`, documents historiques signalés). Tests : 785 unitaires, `application` et
+`settings-structure` Playwright (34), build et `--check` du kit réussis ; builds dédiés, appareil
+réel, 320/820 px, mode sombre et `TEST_UTILISATEUR.md` non vérifiés. **La phase 7ter reste ouverte.**
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

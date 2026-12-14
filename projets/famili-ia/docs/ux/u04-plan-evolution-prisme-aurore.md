@@ -1,6 +1,6 @@
 # U-04 — Plan d'évolution de la maquette Prisme Aurore
 
-**État : plan du 14 décembre 2026. Aucune maquette n'est refaite et aucun écran n'est modifié.** Phase 7ter du
+**État : plan du 14 décembre 2026 ; l'option A (Famille dans le dock, Vos données dans l'Accueil) est appliquée et le prototype a été mis à jour par UX-L4B (voir [rapport UX-L4](./ux-l4-rapport.md)).** Phase 7ter du
 [plan de développement](../../DEVELOPPEMENT_PLAN.md). Ce document s'appuie sur [U-01](./u01-audit-membres-famille.md),
 [U-02](./u02-audit-ecrans.md) et [U-03](./u03-proposition-demo-produit.md).
 

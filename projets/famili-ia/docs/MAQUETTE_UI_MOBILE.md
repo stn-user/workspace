@@ -1,6 +1,11 @@
 # Famili-IA — Maquette UI Mobile
 
-> **MàJ octobre 2026 — Tâche 9.16 : Refonte Navigation Mobile**
+> **MàJ Phase 7ter (UX-L4) — navigation de référence actuelle**
+> Le dock mobile compte cinq entrées : **Accueil · Recherche · Famille · Foyer · Rappels**. Famille est un point d'entrée de premier niveau (membres avec portrait facultatif, groupes, fusion). **Vos données** se trouve dans l'Accueil (tuile) et dans Mémoire familiale. **Importer** s'ouvre depuis l'Accueil (« Ajouter des fichiers »). **Paramètres** (roue dentée) est un menu de rubriques : Mon espace (Profil et famille, Mémoire familiale, Apparence), Fonctions (Assistant et IA locale, Identification des membres, Rappels, Abonnement), Confiance (Données et confidentialité), Aide (Visite guidée, Expérimental, Diagnostic avancé). Le vocabulaire principal est « Mémoire familiale ». Le prototype de référence est `docs/guide/prisme-aurore.html` ; la visite guidée complète compte sept scènes (Famille, Mémoire familiale, Recherche, Identification des membres, Confidentialité, Assistant, Premium). Rapport : `docs/ux/ux-l4-rapport.md`.
+>
+> **Les sections ci-dessous (octobre 2026, tâche 9.16) sont conservées comme historique** : la barre « Importer au centre + menu Plus » et le graphe qui en découle ne décrivent plus l'interface actuelle.
+
+> **MàJ octobre 2026 — Tâche 9.16 : Refonte Navigation Mobile (historique, remplacée)**
 > La barre de navigation passe de 9 éléments à 5 éléments prioritaires. Les vues secondaires sont regroupées dans un écran «Plus».
 
 ---
@@ -38,7 +43,7 @@ Parcours principal d'un utilisateur au démarrage de l'application :
 
 ---
 
-## 📱 Structure de Navigation Cible
+## 📱 Structure de Navigation (historique 9.16 — voir l'encadré Phase 7ter en tête de document)
 
 ### Barre inférieure — 5 items
 
@@ -248,7 +253,7 @@ Retour : bouton retour natif/hash (`#/plus` pousse l'historique, bouton retour r
 
 ---
 
-## 🗺️ Graphe de Navigation
+## 🗺️ Graphe de Navigation (historique 9.16 — remplacé par le dock Accueil · Recherche · Famille · Foyer · Rappels)
 
 ```mermaid
 graph TD

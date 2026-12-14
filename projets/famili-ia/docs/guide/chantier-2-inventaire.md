@@ -1,5 +1,7 @@
 # Chantier 2 — inventaire initial des vues (étape 2.1)
 
+> **Document historique (27-28 novembre 2026).** Il décrit l'état avant la Phase 7ter : « Vos données » en cinquième destination du dock, « Revoir la démo », « Mon cercle » dans Foyer. Navigation actuelle : Accueil · Recherche · Famille · Foyer · Rappels ; Paramètres par rubriques ; « Visite guidée » unique (voir `docs/ux/ux-l4-rapport.md`).
+
 Relevé du 27 novembre 2026 : Chromium, **390 × 844 px**, données de démonstration, réseau HTTPS bloqué, sans fichier personnel. Les mots sont ceux du texte visible dans la vue (titres, libellés et aides) ; les « textes longs » sont des paragraphes de six mots ou plus. Les captures « avant » sont conservées hors dépôt.
 
 | Vue | Mots | Contrôles visibles | Textes longs | Hauteur (px) | Action principale constatée |

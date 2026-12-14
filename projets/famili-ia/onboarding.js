@@ -10,7 +10,8 @@ const sources = [
 const introduction = ["welcome", "choice"];
 const spaceCreation = ["name", "sources", "ready"];
 const personal = [...introduction, ...spaceCreation];
-const example = ["question", "proof", "reminder"];
+const shortTour = ["family", "search", "privacy"];
+const fullTour = ["family", "memory", "search", "identification", "privacy", "assistant", "premium"];
 const demoQuestion = "Quand se termine le contrat habitation ?";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const icon = (id, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="${sprite}#i-${id}"/></svg>`;
@@ -18,6 +19,8 @@ const button = (action, label, cls = "btn main") => `<button type="button" class
 const title = text => `<h1 tabindex="-1">${text}</h1>`;
 const tip = text => `<div class="tipcard">${icon("shield")}<span>${text}</span></div>`;
 const caption = text => `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">${text}</p>`;
+const portrait = (variant, label) => `<div class="dm-member"><span class="dm-portrait ${variant} lg" aria-hidden="true"></span><b>${label}</b></div>`;
+const checks = items => `<ul class="dm-checks">${items.map(([glyph, text]) => `<li>${icon(glyph)}${text}</li>`).join("")}</ul>`;
 const choice = (action, cls, glyph, label, sub) => button(action,
   `<span class="bub2">${icon(glyph)}</span>${action === "demo" ? '<span class="badge">Sans vos fichiers</span>' : ""}<b>${label}</b><span class="d">${sub}</span><span class="go">${icon("go")}</span>`, `choice ${cls}`);
 
@@ -47,7 +50,7 @@ export function createOnboarding(dialog, { saveName, finish, startSpaceCreation 
         foot.innerHTML = button("next", "Commencer");
         break;
       case "choice":
-        main.innerHTML = `${title("Comment voulez-vous commencer ?")}<p class="osub">Vous pourrez changer d’avis à tout moment.</p>${choice("personal", "a", "people", "Créer mon espace", "Choisissez où retrouver vos documents.")}${choice("demo", "b", "play", "Découvrir avec un exemple", "Une histoire fictive : question, preuve, rappel.")}`;
+        main.innerHTML = `${title("Comment voulez-vous commencer ?")}<p class="osub">Vous pourrez changer d’avis à tout moment.</p>${choice("personal", "a", "people", "Créer mon espace", "Choisissez où retrouver vos documents.")}${choice("demo", "b", "play", "Découvrir avec un exemple", "Une histoire fictive : famille, recherche, confidentialité.")}`;
         foot.replaceChildren();
         break;
       case "name":
@@ -63,25 +66,39 @@ export function createOnboarding(dialog, { saveName, finish, startSpaceCreation 
         main.querySelector("[data-name]").textContent = name.trim() || "Mon espace";
         foot.innerHTML = button("save", mode === "review" ? "Terminer la découverte" : "Ouvrir mon espace");
         break;
-      case "question":
-        main.innerHTML = caption("1 · Poser une question") + title("Posez-la comme à un proche") + `<p class="osub">Pas de mots-clés à deviner : une phrase suffit.</p><div class="qbox" aria-label="Question d’exemple">${icon("search")}<span data-question-text></span>${reduceMotion.matches ? "" : '<span class="caret" aria-hidden="true"></span>'}</div>`;
-        foot.innerHTML = button("next", "Voir la réponse");
+      case "family":
+        main.innerHTML = caption("Famille") + title("Toute votre famille, au même endroit") + `<p class="osub">Un portrait facultatif humanise chaque fiche. Il reste sur votre appareil.</p><div class="dm-members">${portrait("v1", "Lou")}${portrait("v3", "Camille")}${portrait("v2", "Alice")}${portrait("v4", "Mamie")}</div><div class="dm-chips"><span class="dm-chip mint">${icon("people")}Groupe : Parents</span><span class="dm-chip lilac">${icon("link")}Fusion de doublons</span></div>`;
         break;
-      case "proof":
-        main.innerHTML = caption("2 · Une réponse, avec sa preuve") + title("Chaque réponse cite sa source") + `<article class="res">${icon("rings","rings")}<span class="pill">${icon("file")}Contrat</span><h3>Contrat habitation</h3><span class="meta">Exemple fictif · Texte indexé</span><div class="proof"><small>Extrait correspondant</small><q>Échéance : 12 décembre 2026.</q></div></article>` + tip("Sans preuve, Famili-IA le signale. Une copie ne garantit pas l’accès à l’original.");
+      case "memory":
+        main.innerHTML = caption("Mémoire familiale") + title("Documents, photos, événements : une seule mémoire") + `<p class="osub">Ce que votre famille a vécu, rangé par personne, groupe et événement.</p><div class="dm-photos"><span class="dm-photo"><span class="dm-chip">Anniversaire</span></span><span class="dm-photo p2"><span class="dm-chip">Vacances</span></span><span class="dm-photo p3"><span class="dm-chip">Mariage</span></span></div><div class="dm-chips"><span class="dm-chip peach">${icon("file")}Contrat habitation</span><span class="dm-chip butter">${icon("bell")}Échéance 12 déc.</span></div>`;
         break;
-      case "reminder":
-        main.innerHTML = caption("3 · Agir, avec votre accord") + title("Un rappel, seulement si vous le voulez") + `<div class="coralmini"><div class="dt"><b>12</b><span>DÉC</span></div><div><h3>Contrat habitation</h3><p>Rappel proposé · exemple fictif</p></div></div><div class="confirmbar">${button("simulate","Simuler le rappel")}${button("decline","Pas maintenant","btn ghost")}</div><p role="status"></p>`;
-        if (response) showResponse();
-        foot.innerHTML = button("finish", "Terminer la démo") + button("create-space", "Créer mon espace", "btn ghost");
+      case "search":
+        main.innerHTML = caption("Recherche") + title("Posez-la comme à un proche") + `<p class="osub">Pas de mots-clés à deviner : une phrase suffit.</p><div class="qbox" aria-label="Question d’exemple">${icon("search")}<span data-question-text></span>${reduceMotion.matches ? "" : '<span class="caret" aria-hidden="true"></span>'}</div><article class="res">${icon("rings","rings")}<span class="pill">${icon("file")}Contrat</span><h3>Contrat habitation</h3><span class="meta">Exemple fictif · Texte indexé</span><div class="proof"><small>Extrait correspondant</small><q>Échéance : 12 décembre 2026.</q></div></article>` + tip("Sans preuve, Famili-IA le signale. Une copie ne garantit pas l’accès à l’original.");
         break;
+      case "identification":
+        main.innerHTML = caption("Identification des membres") + title("Retrouvez une personne dans vos souvenirs") + `<div class="dm-match"><span class="dm-portrait v1 lg" aria-hidden="true"></span><div><b>Lou</b><small>Contenus rapprochés, que vous pouvez corriger ou supprimer</small></div></div>` + checks([["shield", "Sur votre appareil : aucune photo n’est transmise."], ["check", "Votre accord avant chaque analyse."], ["people", "Le portrait n’est pas une référence d’identification."]]) + `<div class="tipcard">${icon("spark")}<span>Pas encore disponible dans cette version : aucune photo n’est analysée.</span></div>`;
+        break;
+      case "privacy":
+        main.innerHTML = caption("Confidentialité") + title("Vos données restent sur votre appareil") + checks([["shield", "Traitement local par défaut."], ["check", "Aucun contenu familial transmis à un serveur Famili-IA."], ["trash", "Vous pouvez tout consulter, corriger ou effacer sur cet appareil."]]);
+        break;
+      case "assistant":
+        main.innerHTML = caption('Assistant <span class="status-pill status-pill--experimental">Expérimental</span>') + title("Chaque réponse cite sa source") + `<div class="dm-chat"><div class="dm-q">${demoQuestion}</div><div class="dm-a">Le contrat se termine le 12 décembre 2026.<div class="proof"><small>Preuve</small><q>Échéance : 12 décembre 2026.</q></div></div></div><div class="coralmini"><div class="dt"><b>12</b><span>DÉC</span></div><div><h3>Rappel proposé</h3><p>Créé seulement si vous confirmez</p></div></div>`;
+        break;
+      case "premium":
+        main.innerHTML = caption("Premium") + title("L’essentiel reste à vous") + `<p class="osub">Toutes les fonctions sont incluses pour l’instant. Aucun prix ni achat dans cette visite.</p><div class="dm-plan"><section><h3>Essentielle</h3><ul><li>Recherche locale</li><li>Famille et rappels</li><li>Vos données, toujours</li></ul></section><section class="prem"><h3>Premium</h3><ul><li>Fonctions avancées à venir</li><li>Votre accès aux données ne change pas</li></ul></section></div>`;
+        break;
+    }
+    const isTour = flow.includes("family");
+    if (isTour && index === flow.length - 1) {
+      const short = flow.length < fullTour.length;
+      foot.innerHTML = button("finish", short ? "Terminer la démo" : "Terminer la visite") + (short ? button("full-tour", "Voir la visite complète", "btn ghost") : "") + button("create-space", "Créer mon espace", "btn ghost");
     }
     if (step === "name") {
       main.querySelector("input").value = name;
       updateNamePreview(name);
     }
     main.scrollTop = 0;
-    if (step === "question") {
+    if (step === "search") {
       const question = main.querySelector("[data-question-text]");
       if (reduceMotion.matches) question.textContent = demoQuestion;
       else {
@@ -97,13 +114,6 @@ export function createOnboarding(dialog, { saveName, finish, startSpaceCreation 
       }
     }
     if (dialog.open) focus();
-  }
-  function showResponse() {
-    main.querySelector(".confirmbar").hidden = true;
-    const status = main.querySelector('[role="status"]');
-    status.textContent = response === "simulate" ? "Simulation terminée : aucun rappel ajouté à votre espace." : "Aucun rappel créé.";
-    status.tabIndex = -1;
-    if (dialog.open) status.focus();
   }
   dialog.addEventListener("input", e => {
     if (flow[index] === "name" && e.target.matches("input")) {
@@ -127,7 +137,7 @@ export function createOnboarding(dialog, { saveName, finish, startSpaceCreation 
       return;
     }
     const action = el.dataset.action;
-    if (action === "simulate" || action === "decline") { response = action; showResponse(); return; }
+    if (action === "full-tour") { flow = fullTour; index = 0; render(); return; }
     if (action === "create-space") {
       startSpaceCreation();
       mode = "first";
@@ -157,13 +167,13 @@ export function createOnboarding(dialog, { saveName, finish, startSpaceCreation 
     if (action === "back") index--;
     else {
       if (action === "personal") flow = personal;
-      if (action === "demo") flow = [...introduction, ...example];
+      if (action === "demo") flow = [...introduction, ...shortTour];
       index++;
     }
     render();
   });
   return { focus, start(kind) {
-    mode = kind; flow = kind === "demo" ? example : personal;
+    mode = kind; flow = kind === "demo" ? fullTour : personal;
     index = 0; name = ""; response = ""; selected = new Set([0]); render();
   } };
 }

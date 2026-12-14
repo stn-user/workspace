@@ -581,6 +581,59 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .confirmbar{display:flex;gap:8px;margin-top:12px}
 .confirmbar .btn{flex:1;min-height:48px;font-size:13px}
 
+/* démonstration produit et rubriques (UX-L4) */
+.dm-portrait{--c1:#d9ccff;--c2:#6a54d6;position:relative;display:inline-block;width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(145deg,var(--c1),var(--c2))}
+.dm-portrait::before{content:"";position:absolute;left:50%;top:20%;width:36%;height:36%;margin-left:-18%;border-radius:50%;background:#fff;opacity:.88}
+.dm-portrait::after{content:"";position:absolute;left:50%;bottom:-18%;width:78%;height:52%;margin-left:-39%;border-radius:50% 50% 0 0;background:#fff;opacity:.88}
+.dm-portrait.v1{--c1:#d9ccff;--c2:#6a54d6}
+.dm-portrait.v2{--c1:#cdf3e3;--c2:#1c7a62}
+.dm-portrait.v3{--c1:#ffdccb;--c2:#d9643a}
+.dm-portrait.v4{--c1:#d4e8ff;--c2:#3b6fcf}
+.dm-portrait.is-initial{display:inline-grid;place-items:center;font:700 22px system-ui;color:var(--on-pastel);background:var(--lilac)}
+.dm-portrait.is-initial::before,.dm-portrait.is-initial::after{display:none}
+.dm-portrait.lg{width:72px;height:72px}
+.dm-members{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.dm-member{display:grid;justify-items:center;align-content:start;gap:6px;padding:14px 8px;border-radius:24px;background:var(--glass);border:1px solid var(--stroke);text-align:center;animation:rise .5s both}
+.dm-member b{font-size:14px;letter-spacing:-.02em}
+.dm-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:650;background:var(--sky);color:var(--on-pastel);white-space:nowrap}
+.dm-chip.mint{background:var(--mint)}
+.dm-chip.butter{background:var(--butter)}
+.dm-chip.lilac{background:var(--lilac)}
+.dm-chip.peach{background:var(--peach)}
+.dm-chip .i{width:12px;height:12px}
+.dm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dm-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+.dm-photo{position:relative;isolation:isolate;aspect-ratio:1;overflow:hidden;display:grid;align-items:end;justify-items:start;padding:7px;border-radius:20px;border:1px solid var(--stroke);background:linear-gradient(150deg,var(--c1,#d4e8ff),var(--c2,#cdf3e3));animation:rise .5s both}
+.dm-photo::before{content:"";position:absolute;z-index:-1;right:-12%;top:-8%;width:50%;aspect-ratio:1;border-radius:50%;background:#fff;opacity:.55}
+.dm-photo::after{content:"";position:absolute;z-index:-1;left:-10%;bottom:-18%;width:90%;height:44%;border-radius:50% 50% 0 0;background:#fff;opacity:.4}
+.dm-photo.p2{--c1:#ffdccb;--c2:#fff1c4}
+.dm-photo.p3{--c1:#e0d9ff;--c2:#d4e8ff}
+.dm-photo .dm-chip{background:color-mix(in srgb,#fff 78%,transparent)}
+.dm-why{display:grid;gap:4px;margin:10px 0 0;padding:12px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--stroke);font-size:12.5px}
+.dm-why b{font-size:13px}
+.dm-match{display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px;border-radius:26px;color:var(--on-pastel);border:1px solid var(--stroke);background:linear-gradient(140deg,var(--lilac),var(--sky));animation:rise .55s both}
+.dm-match div{flex:1;min-width:0}
+.dm-match b{display:block;font-size:15px}
+.dm-match small{color:var(--on-pastel-soft);font-size:12px}
+.dm-checks{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.dm-checks li{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:18px;background:var(--glass);border:1px solid var(--stroke);font-size:13px;font-weight:600;animation:rise .5s both}
+.dm-checks .i{width:18px;height:18px;flex:none;margin-top:1px;color:var(--iris)}
+.dm-chat{display:grid;gap:8px;margin-top:10px}
+.dm-q{justify-self:end;max-width:88%;padding:10px 14px;border-radius:20px 20px 6px 20px;background:var(--cta);color:#fff;font-size:13px;font-weight:600}
+.dm-a{max-width:94%;padding:12px 14px;border-radius:20px 20px 20px 6px;background:var(--mint);color:var(--on-pastel);font-size:13px}
+.dm-a .proof{margin-top:8px}
+.dm-plan{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.dm-plan section{padding:12px;border-radius:22px;background:var(--glass);border:1px solid var(--stroke);font-size:12px}
+.dm-plan section.prem{background:linear-gradient(140deg,var(--lilac),var(--butter));color:var(--on-pastel)}
+.dm-plan h3{margin:0 0 6px;font-size:14px}
+.dm-plan ul{display:grid;gap:3px;margin:0;padding-left:16px}
+.dm-tiles{display:grid;gap:8px;margin-top:10px}
+.status-pill{display:inline-block;padding:.1rem .55rem;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.status-pill--experimental{background:var(--peach);color:var(--on-pastel)}
+.status-pill--beta{background:var(--butter);color:var(--on-pastel)}
+.fam-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.setrow-note{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+
 /* écrans à venir */
 .soon{display:grid;gap:8px;justify-items:center;text-align:center;margin-top:90px;color:var(--muted)}
 .soon .bub{width:84px;height:84px;border-radius:28px;display:grid;place-items:center;background:var(--lilac);color:var(--on-pastel);animation:breathe 6s ease-in-out infinite}
@@ -626,9 +679,6 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 .search-facets{display:none}
 [data-preview=web] .phone:has(.web-home.on,.web-search.on,.web-settings.on){width:100%;height:clamp(530px,calc(100dvh - 224px),800px);border-radius:28px}
 @container (min-width:640px){
-  .dock{--slots:4}
-  .dock .mobile-data{display:none}
-  .dock:has(.mobile-data[aria-current=page]) .ind{visibility:hidden}
   .phone:has(.web-home.on,.web-search.on,.web-settings.on) .app-head{padding:18px 26px;mask:none}
   .web-settings{padding-inline:max(26px,calc((100% - 620px)/2))}
   .web-search{padding:84px clamp(18px,2.4cqw,38px) 100px}
@@ -688,6 +738,8 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M8 12h8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-arr" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
@@ -747,7 +799,17 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
     </section>
     <section class="panel" data-for="0" aria-label="Notes Accueil">
       <h2>Accueil · ajusté</h2>
-      <ul class="list"><li>Moins arc-en-ciel : dégradés limités au violet et au bleu, un seul rose discret.</li><li>Logo B dans l’en-tête, bouton de thème conservé.</li></ul>
+      <ul class="list"><li>Moins arc-en-ciel : dégradés limités au violet et au bleu, un seul rose discret.</li><li>Logo B dans l’en-tête, bouton de thème conservé.</li><li>Tuiles « Ma famille » et « Vos données » : Famille est un point d’entrée de premier niveau ; Vos données quitte le dock.</li></ul>
+    </section>
+    <section class="panel" data-for="8" hidden aria-label="Notes Famille">
+      <h2>Famille · nouveau</h2>
+      <ul class="list">
+        <li>Cinquième entrée du dock : Accueil · Recherche · Famille · Foyer · Rappels.</li>
+        <li>Cartes de membres avec portrait facultatif (illustration fictive) ou initiale si aucun portrait.</li>
+        <li>Ajouter, modifier, supprimer ; Groupes et Fusionner des membres visibles sur l’écran.</li>
+        <li>Rappel permanent : fiches locales, aucun compte ni partage ; le portrait n’est pas une référence d’identification.</li>
+        <li>Essayez : ajouter un membre, lui donner un portrait, puis le supprimer.</li>
+      </ul>
     </section>
     <section class="panel" data-for="1" hidden aria-label="Notes Recherche">
       <h2>Recherche · nouveau</h2>
@@ -766,36 +828,34 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <li>Catégories en défilement horizontal avec fondu ; la sélection filtre la liste.</li>
         <li>Équipements en cartes verre avec tuile pastel par catégorie ; chaque ligne garde statut saisi et documents associés.</li>
         <li>Le « + » ouvre une feuille de saisie en verre (nom, catégorie, statut).</li>
-        <li>Famille et Mon espace reprennent le même style de ligne, avatars qui s’écartent au survol.</li>
+        <li>Famille a son propre écran dans le dock ; Foyer reste le carnet de maison.</li>
         <li>Essayez : choisir « Volets » (catégorie vide) ou ajouter un équipement.</li>
       </ul>
     </section>
     <section class="panel" data-for="7" hidden aria-label="Notes Paramètres">
-      <h2>Paramètres</h2>
+      <h2>Paramètres · rubriques</h2>
       <ul class="list">
-        <li>La roue dentée, à côté du thème, ouvre les paramètres. Un second appui revient à la vue précédente.</li>
-        <li>« Vos données » se trouve dans Rappels et dans la navigation mobile.</li>
-        <li>Apparence Clair / Sombre / Système en contrôle segmenté.</li>
-        <li>Aide permet de revoir la démo. La rubrique Offres illustre la monétisation, sans achat.</li>
+        <li>La roue dentée ouvre un menu de rubriques ; chaque rubrique ouvre son écran, avec retour vers Paramètres.</li>
+        <li>Mon espace : Profil et famille, Mémoire familiale, Apparence. Fonctions : Assistant et IA locale, Identification des membres, Rappels, Abonnement. Confiance : Données et confidentialité. Aide : Visite guidée, Expérimental.</li>
+        <li>Pastilles « Expérimental » et « Bêta » sur les fonctions non stabilisées ; diagnostic avancé replié.</li>
+        <li>Abonnement : aperçu sans tarif ni achat ; l’accès aux données reste garanti.</li>
       </ul>
       <h3>Profil et famille</h3>
       <ul class="list">
-        <li>Le raccourci de Mon foyer ouvre directement la rubrique dans Paramètres. Le menu web ne duplique pas cette destination.</li>
-        <li>Ajouter, renommer ou supprimer une fiche par feuille de verre ; la suppression est confirmée et ne touche ni photos ni fichiers.</li>
-        <li>Rappel permanent : fiches locales, aucun compte, invitation ni partage.</li>
-        <li>Le nom enregistré met à jour l’initiale et le « Bonjour » de l’Accueil ; le cercle reste accessible depuis Foyer.</li>
-        <li>Essayez : ajouter « Camille », renommer, supprimer, puis changer votre nom.</li>
+        <li>Le profil (nom, adresse facultative) reste ici ; les membres se gèrent dans Famille.</li>
+        <li>La suppression d’une fiche est confirmée et ne touche ni photos ni fichiers.</li>
+        <li>Essayez : changer votre nom, puis ouvrir Famille pour ajouter « Camille ».</li>
       </ul>
     </section>
     <section class="panel" data-for="9" hidden aria-label="Notes Onboarding">
-      <h2>Onboarding · nouveau</h2>
+      <h2>Visite guidée · refondue</h2>
       <ul class="list">
-        <li>Plein écran, sans dock : sphères de verre en arrière-plan, logo animé, points de progression qui s’étirent, « Passer » toujours disponible.</li>
-        <li>Parcours « Mon espace » : accueil → choix → prénom (aperçu en direct) → sources → prêt. Aucune source n’est connectée ici : seule l’intention est notée.</li>
-        <li>Parcours « Exemple » : question, preuve citée, aperçu de rappel — tout est fictif, rien n’est créé ni importé.</li>
-        <li>« Revoir la démo » (Paramètres ou Vos données) rejoue seulement la démo et revient où vous étiez.</li>
-        <li>À la fin de la démo, un bandeau « exemples fictifs » propose de créer son espace.</li>
-        <li>Essayez : les deux parcours, la touche retour, « Passer ».</li>
+        <li>Plein écran, sans dock : sphères de verre en arrière-plan, logo animé, points de progression, « Passer » toujours disponible.</li>
+        <li>Parcours « Mon espace » : accueil → choix → prénom (aperçu en direct) → sources → prêt. Aucune source n’est connectée ici.</li>
+        <li>Visite complète (exemple fictif) en sept scènes : Famille → Mémoire familiale → Recherche → Identification des membres → Confidentialité → Assistant → Premium.</li>
+        <li>Visite courte (60 s) : Famille, Recherche, Confidentialité. Message : retrouver documents, souvenirs et personnes de sa famille en gardant ses données sur son appareil.</li>
+        <li>Une seule entrée « Visite guidée » dans Paramètres et Vos données ; proposée au premier lancement (D-UX-5).</li>
+        <li>L’identification est présentée par son bénéfice, avec son état réel (pas encore disponible) ; Premium sans prix ni achat.</li>
       </ul>
     </section>
     <section class="panel" data-for="6" hidden aria-label="Notes Vos données">
@@ -805,7 +865,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <li>« Sources, contrôle et limites » reste visible en un geste : dernier parcours, accès inconnus écrits, limites des nombres.</li>
         <li>Inventaire filtrable en pastilles, en liste ou en galerie ; chaque ligne affiche type et couverture.</li>
         <li>Toucher un fichier ouvre sa fiche : extrait, couverture, « ce n’est pas l’original ».</li>
-        <li>Essayez le filtre « Images », puis « Galerie » et ouvrez un fichier. Pour les exports, les autorisations ou l’effacement, ouvrez « Gestion des données et des accès » dans Paramètres.</li>
+        <li>Essayez le filtre « Images », puis « Galerie » et ouvrez un fichier. Pour les exports, les autorisations ou l’effacement, ouvrez « Données et confidentialité » dans Paramètres.</li>
       </ul>
     </section>
     <section class="panel" data-for="5" hidden aria-label="Notes Importer">
@@ -867,9 +927,10 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
           <span><h3>Habitation</h3><p>12 décembre · dans 14 jours →</p></span>
         </button>
         <div class="tiles">
-          <button class="tile sky" data-go="5"><span class="bub"><svg class="i"><use href="#i-up"/></svg></span><span><b>Ajouter</b><small>des fichiers</small></span></button>
-          <button class="tile mint" data-go="2"><span class="bub"><svg class="i"><use href="#i-foyer"/></svg></span><span><b>Mon foyer</b><small>Maison, équipements</small></span></button>
+          <button class="tile sky" data-go="8"><span class="bub"><svg class="i"><use href="#i-people"/></svg></span><span><b>Ma famille</b><small>Membres, groupes</small></span></button>
+          <button class="tile mint" data-go="6"><span class="bub"><svg class="i"><use href="#i-folder"/></svg></span><span><b>Vos données</b><small>Fichiers et couverture</small></span></button>
         </div>
+        <button class="invite" data-go="5"><svg class="i"><use href="#i-up"/></svg><span>Ajouter des fichiers</span><svg class="i"><use href="#i-go"/></svg></button>
         <div class="section">Fichiers récents <button class="seelink" data-go="6">Tout voir</button></div>
         <button class="row"><span class="ic peach"><svg class="i"><use href="#i-file"/></svg></span><div><b>Contrat habitation</b><small><span class="badge">Contrat</span> Sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <button class="row"><span class="ic butter"><svg class="i"><use href="#i-file"/></svg></span><div><b>Facture chaudière</b><small><span class="badge mint">Facture</span> Sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
@@ -909,7 +970,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <article class="house">
           <img src="../../assets/prisme/maison.svg" alt="Illustration d’une maison" width="260" height="210">
           <span class="chip mono">Carnet de maison</span>
-          <div><h2>La maison</h2><small>Retrouvez vos équipements et les fiches de votre famille.</small></div>
+          <div><h2>La maison</h2><small>Retrouvez vos équipements, leurs documents et leurs échéances.</small></div>
         </article>
 
         <div class="section">Équipements <small id="eqcount"></small></div>
@@ -925,10 +986,21 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <div id="eqlist" aria-live="polite"></div>
         <p class="note"><svg class="i"><use href="#i-shield"/></svg>Illustrations IA par défaut, pas des photos de vos équipements. Le statut est une saisie de votre part, pas un diagnostic.</p>
 
-        <div class="section">Famille</div>
-        <button class="row" id="house-circle" aria-controls="profile-settings"><span class="avs" id="house-avs" aria-hidden="true"></span><div><b>Profil et famille</b><small id="house-fcount"></small></div><svg class="i"><use href="#i-go"/></svg></button>
         <div class="section">Mon espace</div>
-        <button class="row"><span class="ic lilac"><svg class="i"><use href="#i-folder"/></svg></span><div><b>Fichiers et réglages</b><small>Inventaire, profil, confidentialité</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="6"><span class="ic lilac"><svg class="i"><use href="#i-folder"/></svg></span><div><b>Vos données</b><small>Inventaire et couverture</small></div><svg class="i"><use href="#i-go"/></svg></button>
+      </section>
+
+      <!-- Famille -->
+      <section class="screen" data-screen="8" aria-label="Famille">
+        <p class="eyebrow mono">Sur cet appareil</p>
+        <div class="titlebar"><h1 class="title">Ma famille</h1><button class="addbtn" id="addmember" aria-label="Ajouter un membre" aria-haspopup="dialog"><svg class="i" style="width:26px;height:26px"><use href="#i-plus"/></svg></button></div>
+        <div class="lilac-note"><svg class="i"><use href="#i-shield"/></svg>Ces fiches restent sur cet appareil. Aucun compte, invitation ni partage n’est créé. Un portrait est une simple illustration de la fiche.</div>
+        <div class="section">Membres <small id="mcount" style="color:var(--muted)"></small></div>
+        <div class="dm-members" id="members" aria-live="polite"></div>
+        <div class="section">Organiser</div>
+        <button class="row" id="fam-groups"><span class="ic mint"><svg class="i"><use href="#i-people"/></svg></span><div><b>Groupes</b><small>Regrouper des membres (exemple : Parents)</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" id="fam-merge"><span class="ic peach"><svg class="i"><use href="#i-link"/></svg></span><div><b>Fusionner des membres</b><small>Réunir deux fiches pour la même personne</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="12"><span class="ic lilac"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Identification des membres</b><small>Retrouver une personne dans vos souvenirs</small></div><svg class="i"><use href="#i-go"/></svg></button>
       </section>
       <section class="screen" data-screen="3" aria-label="Rappels">
         <p class="eyebrow mono">Suivi local</p>
@@ -960,7 +1032,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <button class="back" data-go="1"><svg class="i"><use href="#i-go"/></svg>Recherche</button>
         <p class="eyebrow mono">Questions sur vos fichiers</p>
         <div class="titlebar"><h1 class="title">Assistant</h1><button class="round gear" id="chatreset" aria-label="Nouvelle conversation"><svg class="i"><use href="#i-reset"/></svg></button></div>
-        <div class="ctx"><span><svg class="i"><use href="#i-shield"/></svg>Traitement local</span><span><svg class="i"><use href="#i-spark"/></svg>Qwen : indisponible sur mobile</span></div>
+        <div class="ctx"><span><svg class="i"><use href="#i-shield"/></svg>Traitement local</span><span><svg class="i"><use href="#i-spark"/></svg>Réponses rédigées <span class="status-pill status-pill--experimental">Expérimental</span></span></div>
         <div class="chat" id="chat" aria-live="polite"></div>
         <div class="sugg" id="sugg" aria-label="Idées de questions"></div>
         <p class="note" style="margin-top:14px"><svg class="i"><use href="#i-shield"/></svg>Réponses tirées des extraits vérifiés de vos copies locales. Sans preuve, l’Assistant s’abstient ; il ne déclenche aucune action sans votre confirmation.</p>
@@ -1020,7 +1092,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
             <p>Ces nombres décrivent les copies enregistrées, pas des comptes connectés. Un parcours terminé ne garantit ni l’accès actuel aux originaux ni l’actualisation des copies.</p>
           </details>
         </div>
-        <button class="invite" data-onb-open="replay"><svg class="i"><use href="#i-play"/></svg><span>Besoin d’un premier aperçu ? Revoir la démo</span><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="invite" data-onb-open="replay"><svg class="i"><use href="#i-play"/></svg><span>Besoin d’un premier aperçu ? Lancer la visite guidée</span><svg class="i"><use href="#i-go"/></svg></button>
 
         <div class="cats" id="invcats" role="group" aria-label="Filtrer les fichiers" style="margin-top:6px">
           <button class="fchip" aria-pressed="true" data-t="all">Tout</button>
@@ -1039,11 +1111,33 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 
       </section>
 
-      <!-- Paramètres -->
+      <!-- Paramètres : menu de rubriques -->
       <section class="screen menu web-settings" data-screen="7" aria-label="Paramètres">
         <p class="eyebrow mono">Application</p>
         <h1 class="title">Paramètres</h1>
-        <details class="prop"><summary>Gestion des données et des accès <svg class="i"><use href="#i-plus"/></svg></summary>
+        <div class="section">Mon espace</div>
+        <button class="row" data-go="10"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Profil et famille</b><small>Votre nom, adresse facultative, membres</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="11"><span class="ic mint"><svg class="i"><use href="#i-folder"/></svg></span><div><b>Mémoire familiale</b><small>Ce que Famili-IA retient, sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="14"><span class="ic butter"><svg class="i"><use href="#i-sun"/></svg></span><div><b>Apparence</b><small>Clair, sombre ou système</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <div class="section">Fonctions</div>
+        <button class="row" data-go="4"><span class="ic sky"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Assistant et IA locale <span class="status-pill status-pill--experimental">Expérimental</span></b><small>Réponses rédigées sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="12"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Identification des membres de la famille <span class="status-pill status-pill--beta">Bêta</span></b><small>Retrouver une personne dans vos souvenirs</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="3"><span class="ic peach"><svg class="i"><use href="#i-bell"/></svg></span><div><b>Rappels et notifications</b><small>Les réglages détaillés restent dans Rappels</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="15"><span class="ic butter"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Abonnement</b><small>Toutes les fonctions incluses pour l’instant</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <div class="section">Confiance</div>
+        <button class="row" data-go="13"><span class="ic mint"><svg class="i"><use href="#i-shield"/></svg></span><div><b>Données et confidentialité</b><small>Exporter, autorisations, effacer</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <div class="section">Aide</div>
+        <button class="row" data-onb-open="replay"><span class="ic lilac"><svg class="i"><use href="#i-play"/></svg></span><div><b>Visite guidée</b><small>Une histoire fictive, sans vos fichiers</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="16"><span class="ic peach"><svg class="i"><use href="#i-sliders"/></svg></span><div><b>Expérimental et diagnostic avancé</b><small>Fonctions en test, repliées par défaut</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <p class="note"><svg class="i"><use href="#i-shield"/></svg>Version locale · rien n’est envoyé à un serveur Famili-IA.</p>
+      </section>
+
+      <!-- Paramètres : Données et confidentialité -->
+      <section class="screen menu" data-screen="13" aria-label="Données et confidentialité">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Confiance</p>
+        <h1 class="title">Données et confidentialité</h1>
+        <details class="prop" open><summary>Gestion des données et des accès <svg class="i"><use href="#i-plus"/></svg></summary>
         <div class="panel2">
           <h3>Emporter mes données</h3>
           <p>Le JSON contient les données détaillées ; le PDF donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l’un ni l’autre n’exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
@@ -1061,9 +1155,16 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
           <button class="dbtn" id="purgebtn">Supprimer toutes mes données</button>
         </div>
         </details>
-        <div class="section">Mon foyer</div>
-        <details class="prop" id="profile-settings">
-        <summary>Profil et famille <svg class="i"><use href="#i-plus"/></svg></summary>
+        <p class="setrow-note">Vos photos, annotations et souvenirs ne sont jamais transmis à un serveur Famili-IA.</p>
+      </section>
+
+      <!-- Paramètres : Profil et famille -->
+      <section class="screen menu" data-screen="10" aria-label="Profil et famille">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Mon espace</p>
+        <h1 class="title">Profil et famille</h1>
+        <details class="prop" id="profile-settings" open>
+        <summary>Mon profil <svg class="i"><use href="#i-plus"/></svg></summary>
         <div class="pf-hero"><span class="av big" id="pf-av" aria-hidden="true">A</span><div><b id="pf-name">Alice (exemple)</b><small>Initiale automatique · modifiable</small></div></div>
         <div class="lbl">Identité</div>
         <label class="field2"><input id="pf-in" aria-label="Nom d’affichage" value="Alice (exemple)" autocomplete="off"></label>
@@ -1072,28 +1173,69 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <div style="margin-top:12px"><button class="dbtn" id="pf-save" style="background:var(--cta)">Enregistrer le profil</button></div>
         <p class="saved" id="pf-saved" role="status"></p>
 
-        <div class="section" style="margin-top:14px">Mon cercle <small id="mcount" style="color:var(--muted)"></small></div>
-        <div class="lilac-note"><svg class="i"><use href="#i-shield"/></svg>Ces fiches restent sur cet appareil. Aucun compte, invitation ni partage n’est créé.</div>
-        <div id="members" aria-live="polite"></div>
-        <button class="invite" id="addmember" aria-haspopup="dialog"><svg class="i"><use href="#i-plus"/></svg><span>Ajouter un membre</span></button>
+        <button class="row" data-go="8"><span class="ic mint"><svg class="i"><use href="#i-people"/></svg></span><div><b>Gérer les membres</b><small>Portraits, groupes et fusion dans Famille</small></div><svg class="i"><use href="#i-go"/></svg></button>
 
-        <div class="lbl">Photos</div>
-        <div class="privcard">
-          <div class="switchrow"><span><b>Localisation des photos</b><small>Utiliser le GPS des photos pour la recherche. Désactivé par défaut ; ne connecte aucun service et ne crée aucun partage.</small></span><button class="sw2" id="gps" role="switch" aria-checked="false" aria-label="Localisation des photos"></button></div>
-          <p class="saved" id="gpsst" role="status" style="color:var(--on-pastel-soft);margin:0">Localisation désactivée.</p>
-        </div>
         </details>
-        <div class="section">Apparence</div>
+      </section>
+
+      <!-- Paramètres : Apparence -->
+      <section class="screen menu" data-screen="14" aria-label="Apparence">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Mon espace</p>
+        <h1 class="title">Apparence</h1>
         <div class="seg3" id="seg3" role="group" aria-label="Apparence"><span class="thumb" aria-hidden="true"></span>
           <button data-p="light" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg>Clair</button>
           <button data-p="dark" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg>Sombre</button>
           <button data-p="system" aria-pressed="false"><svg class="i"><use href="#i-dots"/></svg>Système</button>
         </div>
-        <div class="section">Aide</div>
-        <button class="row" data-onb-open="replay"><span class="ic lilac"><svg class="i"><use href="#i-play"/></svg></span><div><b>Revoir la démo</b><small>Une histoire fictive, sans vos fichiers</small></div><svg class="i"><use href="#i-go"/></svg></button>
-        <div class="section">Offres et abonnement</div>
-        <details class="prop"><summary>Découvrir les offres <svg class="i"><use href="#i-plus"/></svg></summary><p class="lead">Aperçu de la future rubrique. Aucun tarif défini, aucun achat possible dans cette maquette.</p></details>
-        <p class="note"><svg class="i"><use href="#i-shield"/></svg>Version locale · rien n’est envoyé à un serveur Famili-IA.</p>
+      </section>
+
+      <!-- Paramètres : Mémoire familiale -->
+      <section class="screen menu" data-screen="11" aria-label="Mémoire familiale">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Mon espace</p>
+        <h1 class="title">Mémoire familiale</h1>
+        <p class="lead">Ce que Famili-IA retient pour vous aider à retrouver documents, souvenirs et personnes. Tout reste sur cet appareil.</p>
+        <button class="row" data-go="6"><span class="ic mint"><svg class="i"><use href="#i-folder"/></svg></span><div><b>Documents et photos</b><small>Inventaire et couverture de la recherche</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="8"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Membres et groupes</b><small>Les personnes de votre famille</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="3"><span class="ic peach"><svg class="i"><use href="#i-bell"/></svg></span><div><b>Échéances et rappels</b><small>Proposés avec preuve, confirmés par vous</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <div class="privcard"><div class="switchrow"><span><b>Localisation des photos</b><small>Utiliser le GPS des photos pour la recherche. Désactivé par défaut.</small></span><button class="sw2" id="gps" role="switch" aria-checked="false" aria-label="Localisation des photos"></button></div>
+          <p class="saved" id="gpsst" role="status" style="color:var(--on-pastel-soft);margin:0">Localisation désactivée.</p></div>
+      </section>
+
+      <!-- Paramètres : Identification des membres -->
+      <section class="screen menu" data-screen="12" aria-label="Identification des membres">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Fonctions</p>
+        <h1 class="title">Identification des membres <span class="status-pill status-pill--beta">Bêta</span></h1>
+        <p class="lead">Retrouvez une personne dans vos souvenirs et rapprochez les contenus qui la concernent.</p>
+        <ul class="dm-checks">
+          <li><svg class="i"><use href="#i-search"/></svg>Rechercher une personne : « photos de Lou ».</li>
+          <li><svg class="i"><use href="#i-link"/></svg>Rapprocher automatiquement les contenus liés à un membre, que vous pouvez consulter, corriger ou supprimer.</li>
+          <li><svg class="i"><use href="#i-shield"/></svg>Traitement sur cet appareil : aucune photo n’est transmise.</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Votre accord est demandé avant chaque analyse, séparément de l’accord de chaque personne.</li>
+          <li><svg class="i"><use href="#i-people"/></svg>Le portrait d’une fiche illustre seulement la fiche : ce n’est pas une référence d’identification.</li>
+        </ul>
+        <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>État : pas encore disponible dans cette version ; aucune photo n’est analysée. Cet écran montre le bénéfice visé.</span></div>
+      </section>
+
+      <!-- Paramètres : Abonnement -->
+      <section class="screen menu" data-screen="15" aria-label="Abonnement">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Fonctions</p>
+        <h1 class="title">Abonnement</h1>
+        <p class="lead">Toutes les fonctions sont incluses pour l’instant. Aucun tarif défini, aucun achat possible dans cette maquette.</p>
+        <div class="dm-plan"><section><h3>Essentielle</h3><ul><li>Recherche locale</li><li>Famille et rappels</li><li>Vos données, toujours</li></ul></section><section class="prem"><h3>Premium</h3><ul><li>Fonctions avancées</li><li>Sans accès verrouillé</li></ul></section></div>
+        <p class="setrow-note">Ce que vous gardez toujours : l’accès à vos données et leur export.</p>
+      </section>
+
+      <!-- Paramètres : Expérimental et diagnostic -->
+      <section class="screen menu" data-screen="16" aria-label="Expérimental et diagnostic avancé">
+        <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
+        <p class="eyebrow mono">Aide</p>
+        <h1 class="title">Expérimental</h1>
+        <div class="row" role="group"><span class="ic peach"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Réponses rédigées <span class="status-pill status-pill--experimental">Expérimental</span></b><small>Conservé tant qu’un modèle n’est pas qualifié</small></div></div>
+        <details class="prop"><summary>Diagnostic avancé <svg class="i"><use href="#i-plus"/></svg></summary><p class="lead">Détails techniques, strictement locaux. Repliés par défaut.</p></details>
       </section>
 
       <div class="toast" id="toast" role="status"></div>
@@ -1114,9 +1256,9 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <span class="ind" aria-hidden="true"></span>
         <button data-i="0"><svg class="i"><use href="#i-home"/></svg>Accueil</button>
         <button data-i="1"><svg class="i"><use href="#i-search"/></svg>Recherche</button>
+        <button data-i="8"><svg class="i"><use href="#i-people"/></svg>Famille</button>
         <button data-i="2"><svg class="i"><use href="#i-foyer"/></svg>Foyer</button>
         <button data-i="3"><svg class="i"><use href="#i-bell"/></svg>Rappels<span class="dot" aria-hidden="true"></span></button>
-        <button class="mobile-data" data-i="6" aria-label="Vos données"><svg class="i"><use href="#i-folder"/></svg>Données</button>
       </nav>
 
       <div class="scrim" id="scrim"></div>
@@ -1205,6 +1347,9 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <h3 id="s11title">Ajouter un membre</h3>
         <p class="sub" style="margin:0 0 4px;font-size:12px;color:var(--muted)">Un prénom ou un surnom suffit. La fiche reste sur cet appareil : aucun compte, invitation ni partage.</p>
         <label class="field2"><input id="s11name" aria-label="Nom du membre" placeholder="Prénom ou surnom" autocomplete="off"></label>
+        <div class="grp">Portrait (facultatif)</div>
+        <div style="display:flex;align-items:center;gap:12px"><span class="dm-portrait is-initial lg" id="s11portrait" aria-hidden="true">?</span><div class="fam-actions"><button class="btn ghost" id="s11pset" type="button">Ajouter un portrait</button><button class="btn ghost" id="s11pdel" type="button" hidden>Supprimer le portrait</button></div></div>
+        <small style="color:var(--muted)">Le portrait reste sur cet appareil. Ce n’est pas une référence d’identification.</small>
         <p class="saved" id="s11err" role="alert" style="color:#b3392c;margin:6px 2px 0"></p>
         <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn main" id="s11ok">Ajouter</button></div>
         <button class="dlink" id="s11del" hidden>Supprimer cette fiche</button>
@@ -1279,23 +1424,28 @@ const asks = {
   5: '<h2>Importer validé</h2><span>Zone « Sur cet appareil », étapes avec progression et sources cloud sobres : retenus.</span>',
   6: '<h2>Vos données</h2><span>Jauge de couverture et inventaire en liste ou en galerie.</span>',
   7: '<h2>À vous de trancher · Paramètres</h2><span>Les réglages sont-ils faciles à retrouver sans les raccourcis métier ? Essayez de changer le thème, puis de revenir à votre écran.</span>',
-  9: '<h2>À vous de trancher · Onboarding</h2><span><b>1.</b> Deux parcours après l’accueil : « Créer mon espace » ou « Découvrir avec un exemple » : OK ?</span><span><b>2.</b> Sources : simple intention, rien n’est connecté à ce stade : OK ?</span><span><b>3.</b> Démo : question → preuve → rappel proposé, sans rien créer : OK ?</span>'
+  8: '<h2>Famille</h2><span>Famille est un point d’entrée de premier niveau ; les membres peuvent avoir un portrait facultatif.</span>',
+  9: '<h2>À vous de trancher · Visite guidée</h2><span><b>1.</b> Visite complète en sept scènes, de Famille à Premium : OK ?</span><span><b>2.</b> Visite courte de 60 s : Famille, Recherche, Confidentialité : OK ?</span><span><b>3.</b> Identification présentée par son bénéfice, avec son état réel : OK ?</span>'
 };
+const SUB = { 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 7, 16: 7 };
 let prevScreen = 0;
-const TAGS = { 0: '1 sur 8 · Accueil', 1: '2 sur 8 · Recherche', 2: '3 sur 8 · Foyer', 3: '4 sur 8 · Rappels', 4: '5 sur 8 · Assistant', 5: '6 sur 8 · Importer', 6: '7 sur 8 · Vos données', 7: '8 sur 8 · Paramètres', 9: 'bonus · Onboarding' };
+const TAGS = { 0: '1 sur 9 · Accueil', 1: '2 sur 9 · Recherche', 2: '3 sur 9 · Foyer', 3: '4 sur 9 · Rappels', 4: '5 sur 9 · Assistant', 5: '6 sur 9 · Importer', 6: '7 sur 9 · Vos données', 7: '8 sur 9 · Paramètres', 8: '9 sur 9 · Famille', 9: 'bonus · Visite guidée' };
 let current = 0;
+const inSettings = n => n === 7 || SUB[n] === 7;
 function show(i) {
-  if (i === 7 && current !== 7) prevScreen = current;
-  const d = i === 4 ? 1 : i === 5 ? 0 : i;
+  if (inSettings(i) && !inSettings(current)) prevScreen = current;
+  const d = i === 4 ? 1 : (i === 5 || i === 6) ? 0 : i;
+  const key = SUB[i] || i;
   current = i;
   screens.forEach(s => s.classList.toggle('on', Number(s.dataset.screen) === i));
-  dock.querySelectorAll('button').forEach(b => { const on = Number(b.dataset.i) === d; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  dock.style.setProperty('--i', i === 6 ? 4 : d);
+  const slots = [...dock.querySelectorAll('button')];
+  slots.forEach(b => { const on = Number(b.dataset.i) === d; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  dock.style.setProperty('--i', Math.max(0, slots.findIndex(b => Number(b.dataset.i) === d)));
   document.getElementById('composer').classList.toggle('on', i === 4);
-  document.getElementById('app-settings').setAttribute('aria-pressed', String(i === 7));
-  document.querySelectorAll('[data-for]').forEach(p => p.hidden = Number(p.dataset.for) !== i);
-  document.getElementById('ask').innerHTML = asks[i];
-  document.getElementById('tag').textContent = 'Prototype · écran ' + TAGS[i] + ' · données fictives';
+  document.getElementById('app-settings').setAttribute('aria-pressed', String(inSettings(i)));
+  document.querySelectorAll('[data-for]').forEach(p => p.hidden = Number(p.dataset.for) !== key);
+  document.getElementById('ask').innerHTML = asks[key];
+  document.getElementById('tag').textContent = 'Prototype · écran ' + TAGS[key] + ' · données fictives';
   if (i === 1) renderResults();
   if (root.dataset.preview === 'web' && (i === 0 || i === 1)) {
     const ref = document.getElementById('mobile-reference');
@@ -1307,14 +1457,9 @@ function show(i) {
 }
 dock.querySelectorAll('button').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.i))));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.go))));
-document.getElementById('app-settings').addEventListener('click', () => show(current === 7 ? prevScreen : 7));
-document.getElementById('house-circle').addEventListener('click', () => {
-  show(7);
-  const profile = document.getElementById('profile-settings');
-  profile.open = true;
-  profile.closest('.screen').scrollTop = 0;
-  profile.querySelector('summary').focus({preventScroll:true});
-});
+document.getElementById('app-settings').addEventListener('click', () => show(inSettings(current) ? prevScreen : 7));
+document.getElementById('fam-groups').addEventListener('click', () => toast('Groupes : exemple « Parents » (maquette).'));
+document.getElementById('fam-merge').addEventListener('click', () => toast('Fusion : réunir deux fiches pour la même personne (maquette).'));
 
 /* orbes */
 
@@ -1730,24 +1875,34 @@ document.getElementById('s10ok').addEventListener('click', () => {
 });
 
 /* famille : membres du cercle */
-let MEMBERS = [{ id: 1, name: 'Lou' }, { id: 2, name: 'Camille' }], nextId = 3, editId = null, delId = null;
+let MEMBERS = [{ id: 1, name: 'Lou', portrait: 'v1' }, { id: 2, name: 'Camille', portrait: '' }], nextId = 3, editId = null, delId = null, draftPortrait = '';
+const PORTRAITS = ['v1', 'v2', 'v3', 'v4'];
 const sheet11 = document.getElementById('sheet11'), sheet12 = document.getElementById('sheet12'), s11name = document.getElementById('s11name'), s11err = document.getElementById('s11err');
+const portraitHtml = (m, big) => m.portrait
+  ? `<span class="dm-portrait ${m.portrait}${big ? ' lg' : ''}" aria-hidden="true"></span>`
+  : `<span class="dm-portrait is-initial${big ? ' lg' : ''}" aria-hidden="true">${esc(initialOf(m.name || '?'))}</span>`;
+function paintDraftPortrait() {
+  document.getElementById('s11portrait').outerHTML = portraitHtml({ name: s11name.value || '?', portrait: draftPortrait }, true).replace('<span ', '<span id="s11portrait" ');
+  document.getElementById('s11pset').textContent = draftPortrait ? 'Changer le portrait' : 'Ajouter un portrait';
+  document.getElementById('s11pdel').hidden = !draftPortrait;
+}
 function paintCircle(addedId) {
-  const n = MEMBERS.length, label = n ? n + (n > 1 ? ' fiches' : ' fiche') : 'aucune fiche';
+  const n = MEMBERS.length;
   document.getElementById('mcount').textContent = n ? '· ' + n : '';
   document.getElementById('members').innerHTML = n ? MEMBERS.map(m => `
-    <button class="row mrow${m.id === addedId ? ' add' : ''}" data-m="${m.id}" aria-label="Modifier la fiche de ${esc(m.name)}"><span class="avs" aria-hidden="true"><i>${esc(initialOf(m.name))}</i></span><div><b>${esc(m.name)}</b><small>Fiche locale</small></div><svg class="i"><use href="#i-go"/></svg></button>`).join('')
-    : '<p class="saved" style="color:var(--muted)">Aucun membre pour l’instant. Ajoutez un prénom pour annoter vos photos.</p>';
-  document.getElementById('house-fcount').textContent = n ? 'Vous et ' + label : 'Vous seul·e pour l’instant';
-  document.getElementById('house-avs').innerHTML = [NAME, ...MEMBERS.map(m => m.name)].slice(0, 3).map(x => `<i>${esc(initialOf(x))}</i>`).join('');
+    <button class="dm-member${m.id === addedId ? ' add' : ''}" data-m="${m.id}" aria-label="Modifier la fiche de ${esc(m.name)}">${portraitHtml(m, true)}<b>${esc(m.name)}</b><small>${m.portrait ? 'Portrait ajouté' : 'Pas de portrait'}</small></button>`).join('')
+    : '<p class="saved" style="color:var(--muted);grid-column:1/-1">Aucun membre pour l’instant. Ajoutez un prénom, et un portrait si vous le souhaitez.</p>';
 }
 function openMember(id) {
   editId = id; const m = MEMBERS.find(x => x.id === id);
   document.getElementById('s11title').textContent = m ? 'Modifier la fiche' : 'Ajouter un membre';
   document.getElementById('s11ok').textContent = m ? 'Enregistrer' : 'Ajouter';
   document.getElementById('s11del').hidden = !m; s11name.value = m ? m.name : ''; s11err.textContent = '';
+  draftPortrait = m ? m.portrait : ''; paintDraftPortrait();
   setSheet(sheet11, true); setTimeout(() => s11name.focus(), 400);
 }
+document.getElementById('s11pset').addEventListener('click', () => { draftPortrait = PORTRAITS[(PORTRAITS.indexOf(draftPortrait) + 1) % PORTRAITS.length]; paintDraftPortrait(); });
+document.getElementById('s11pdel').addEventListener('click', () => { draftPortrait = ''; paintDraftPortrait(); });
 document.getElementById('addmember').addEventListener('click', () => openMember(null));
 document.getElementById('members').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) openMember(Number(b.dataset.m)); });
 document.getElementById('s11ok').addEventListener('click', () => {
@@ -1756,7 +1911,7 @@ document.getElementById('s11ok').addEventListener('click', () => {
   if (v.length > 40) { s11err.textContent = '40 caractères au maximum.'; return; }
   if (MEMBERS.some(m => m.id !== editId && m.name.toLocaleLowerCase('fr') === v.toLocaleLowerCase('fr'))) { s11err.textContent = 'Une fiche porte déjà ce nom.'; return; }
   let addedId;
-  if (editId == null) { addedId = nextId++; MEMBERS.push({ id: addedId, name: v }); } else MEMBERS.find(m => m.id === editId).name = v;
+  if (editId == null) { addedId = nextId++; MEMBERS.push({ id: addedId, name: v, portrait: draftPortrait }); } else { const m = MEMBERS.find(m => m.id === editId); m.name = v; m.portrait = draftPortrait; }
   closeSheets(); paintCircle(addedId); toast(editId == null ? 'Fiche ajoutée à votre cercle.' : 'Fiche mise à jour.');
 });
 s11name.addEventListener('input', () => { s11err.textContent = ''; });
@@ -1770,7 +1925,7 @@ paintCircle();
 
 /* onboarding */
 const onb = document.getElementById('onb'), onbMain = document.getElementById('onbmain'), onbFoot = document.getElementById('onbfoot'), onbDots = document.getElementById('onbdots'), onbBack = document.getElementById('onbback'), onbSkip = document.getElementById('onbskip');
-const FLOWS = { perso: ['welcome', 'choice', 'name', 'sources', 'ready'], demo: ['welcome', 'choice', 'd1', 'd2', 'd3'], replay: ['d1', 'd2', 'd3'] };
+const FLOWS = { perso: ['welcome', 'choice', 'name', 'sources', 'ready'], demo: ['welcome', 'choice', 'fam', 'sea', 'pri'], replay: ['fam', 'mem', 'sea', 'idn', 'pri', 'ast', 'pre'] };
 const SOURCES = [
   { id: 'device', name: 'Cet appareil', sub: 'Recommandé · copie locale, fonctionne hors connexion', icon: 'i-phone' },
   { id: 'drive', name: 'Google Drive', sub: 'Selon la configuration · non vérifié ici', icon: 'i-cloud' },
@@ -1795,7 +1950,7 @@ const STEPS = {
   choice: () => ({
     main: `<h1 tabindex="-1">Comment voulez-vous commencer ?</h1><p class="osub">Vous pourrez changer d’avis à tout moment.</p>
       <button class="choice a" data-act="perso"><span class="bub2"><svg class="i"><use href="#i-people"/></svg></span><b>Créer mon espace</b><span class="d">Un prénom, vos sources : en une minute.</span><span class="go">${GO}</span></button>
-      <button class="choice b" data-act="demo"><span class="bub2"><svg class="i"><use href="#i-play"/></svg></span><span class="badge">Sans vos fichiers</span><b>Découvrir avec un exemple</b><span class="d">Une histoire fictive : question, preuve, rappel.</span><span class="go">${GO}</span></button>`,
+      <button class="choice b" data-act="demo"><span class="bub2"><svg class="i"><use href="#i-play"/></svg></span><span class="badge">Sans vos fichiers</span><b>Découvrir avec un exemple</b><span class="d">Une histoire fictive : famille, mémoire, recherche.</span><span class="go">${GO}</span></button>`,
     foot: ''
   }),
   name: () => ({
@@ -1827,32 +1982,59 @@ const STEPS = {
       foot: nextBtn('Ouvrir mon espace')
     };
   },
-  d1: () => ({
-    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">1 · Poser une question</p>
+  fam: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">1 · Famille</p>
+      <h1 tabindex="-1">Toute votre famille, au même endroit</h1><p class="osub">Un portrait facultatif humanise chaque fiche. Il reste sur votre appareil.</p>
+      <div class="dm-members"><div class="dm-member">${portraitHtml({ portrait: 'v1' }, true)}<b>Lou</b></div><div class="dm-member" style="animation-delay:.08s">${portraitHtml({ portrait: 'v3' }, true)}<b>Camille</b></div><div class="dm-member" style="animation-delay:.16s">${portraitHtml({ portrait: 'v2' }, true)}<b>Alice</b></div><div class="dm-member" style="animation-delay:.24s">${portraitHtml({ name: 'M' }, true)}<b>Mamie</b></div></div>
+      <div class="dm-chips"><span class="dm-chip mint"><svg class="i"><use href="#i-people"/></svg>Groupe : Parents</span><span class="dm-chip lilac"><svg class="i"><use href="#i-link"/></svg>Fusion de doublons</span></div>`,
+    foot: nextBtn('Continuer')
+  }),
+  mem: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">2 · Mémoire familiale</p>
+      <h1 tabindex="-1">Documents, photos, événements : une seule mémoire</h1><p class="osub">Ce que votre famille a vécu, rangé par personne, groupe et événement.</p>
+      <div class="dm-photos"><span class="dm-photo"><span class="dm-chip">Anniversaire</span></span><span class="dm-photo p2" style="animation-delay:.08s"><span class="dm-chip">Vacances</span></span><span class="dm-photo p3" style="animation-delay:.16s"><span class="dm-chip">Mariage</span></span></div>
+      <div class="dm-chips"><span class="dm-chip peach"><svg class="i"><use href="#i-file"/></svg>Contrat habitation</span><span class="dm-chip butter"><svg class="i"><use href="#i-bell"/></svg>Échéance 12 déc.</span></div>`,
+    foot: nextBtn('Continuer')
+  }),
+  sea: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">3 · Recherche</p>
       <h1 tabindex="-1">Posez-la comme à un proche</h1><p class="osub">Pas de mots-clés à deviner : une phrase suffit.</p>
-      <div class="qbox" aria-label="Question d’exemple"><svg class="i"><use href="#i-search"/></svg><span><span id="onb-q"></span><span class="caret"></span></span></div>`,
-    foot: nextBtn('Voir la réponse'),
+      <div class="qbox" aria-label="Question d’exemple"><svg class="i"><use href="#i-search"/></svg><span><span id="onb-q"></span><span class="caret"></span></span></div>
+      <article class="res"><span class="pill"><svg class="i"><use href="#i-file"/></svg>Contrat</span><h3>Contrat habitation</h3><span class="meta">Exemple fictif · Texte indexé</span>
+        <div class="proof"><small>Extrait correspondant</small><q>« Échéance : 12 décembre 2026. »</q></div></article>`,
+    foot: nextBtn('Continuer'),
     after() {
       const el = document.getElementById('onb-q');
       if (reduceMotion.matches) { el.textContent = DEMO_Q; return; }
       let n = 0; typer = setInterval(() => { n++; el.textContent = DEMO_Q.slice(0, n); if (n >= DEMO_Q.length) clearInterval(typer); }, 45);
     }
   }),
-  d2: () => ({
-    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">2 · Une réponse, avec sa preuve</p>
-      <h1 tabindex="-1">Chaque réponse cite sa source</h1>
-      <article class="res"><svg class="rings" viewBox="0 0 130 130" aria-hidden="true"><use href="#i-rings"/></svg>
-        <span class="pill"><svg class="i"><use href="#i-file"/></svg>Contrat</span><h3>Contrat habitation</h3><span class="meta">Exemple fictif · Texte indexé</span>
-        <div class="proof"><small>Extrait correspondant</small><q>« Échéance : 12 décembre 2026. »</q></div></article>
-      <div class="tipcard"><svg class="i"><use href="#i-shield"/></svg><span>Si aucune preuve n’existe, Famili-IA le dit au lieu d’inventer. Ce n’est pas l’original : l’accès à l’original n’est pas garanti.</span></div>`,
+  idn: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">4 · Identification des membres</p>
+      <h1 tabindex="-1">Retrouvez une personne dans vos souvenirs</h1>
+      <div class="dm-match">${portraitHtml({ portrait: 'v1' }, true)}<div><b>Lou</b><small>Contenus rapprochés, que vous pouvez corriger ou supprimer</small></div></div>
+      <ul class="dm-checks"><li><svg class="i"><use href="#i-shield"/></svg>Sur votre appareil : aucune photo n’est transmise.</li><li><svg class="i"><use href="#i-check"/></svg>Votre accord avant chaque analyse.</li><li><svg class="i"><use href="#i-people"/></svg>Le portrait n’est pas une référence d’identification.</li></ul>
+      <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>Pas encore disponible dans cette version : aucune photo n’est analysée.</span></div>`,
     foot: nextBtn('Continuer')
   }),
-  d3: () => ({
-    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">3 · Agir, avec votre accord</p>
-      <h1 tabindex="-1">Un rappel, seulement si vous le voulez</h1>
-      <div class="coralmini"><div class="dt"><b>12</b><span>DÉC</span></div><div><h3>Contrat habitation</h3><p>Rappel proposé · échéance dans 14 jours</p></div></div>
-      <div id="onb-rem" aria-live="polite">${remHtml()}</div>`,
-    foot: nextBtn('Terminer la démo')
+  pri: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">5 · Confidentialité</p>
+      <h1 tabindex="-1">Vos données restent sur votre appareil</h1>
+      <ul class="dm-checks"><li><svg class="i"><use href="#i-shield"/></svg>Traitement local par défaut.</li><li><svg class="i"><use href="#i-check"/></svg>Aucun contenu familial transmis à un serveur Famili-IA.</li><li><svg class="i"><use href="#i-trash"/></svg>Vous pouvez tout consulter, corriger ou effacer sur cet appareil.</li></ul>`,
+    foot: ob && ob.flow === 'demo' ? nextBtn('Terminer la démo') + '<button class="btn ghost" data-act="full">Voir la visite complète</button>' : nextBtn('Continuer')
+  }),
+  ast: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">6 · Assistant <span class="status-pill status-pill--experimental">Expérimental</span></p>
+      <h1 tabindex="-1">Chaque réponse cite sa source</h1>
+      <div class="dm-chat"><div class="dm-q">Quand se termine le contrat habitation ?</div><div class="dm-a">Le contrat se termine le 12 décembre 2026.<div class="proof"><small>Preuve</small><q>« Échéance : 12 décembre 2026. »</q></div></div></div>
+      <div class="coralmini"><div class="dt"><b>12</b><span>DÉC</span></div><div><h3>Rappel proposé</h3><p>Créé seulement si vous confirmez</p></div></div>`,
+    foot: nextBtn('Continuer')
+  }),
+  pre: () => ({
+    main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">7 · Premium</p>
+      <h1 tabindex="-1">L’essentiel reste à vous</h1><p class="osub">Toutes les fonctions sont incluses pour l’instant. Aucun prix ni achat dans cette visite.</p>
+      <div class="dm-plan"><section><h3>Essentielle</h3><ul><li>Recherche locale</li><li>Famille et rappels</li><li>Vos données, toujours</li></ul></section><section class="prem"><h3>Premium</h3><ul><li>Fonctions avancées à venir</li><li>Votre accès aux données ne change pas</li></ul></section></div>`,
+    foot: nextBtn(ob && ob.mode === 'replay' ? 'Terminer la visite' : 'Terminer la démo')
   })
 };
 let ob = null, typer = 0;
@@ -1883,13 +2065,14 @@ function endOnb(kind) {
     const nm = ob.name.trim().replace(/\s+/g, ' '); NAME = nm || 'Mon espace'; pfIn.value = nm; MEMBERS = []; paintName(nm); paintCircle();
     banner.hidden = true; show(0); toast('Espace créé sur cet appareil.');
   } else if (kind === 'demo') { banner.hidden = false; show(0); toast('Fin de la démo : exemples fictifs.'); }
-  else if (kind === 'skip') { show(ob.origin); if (ob.mode === 'first') toast('Découverte passée : « Revoir la démo » dans Paramètres.'); }
+  else if (kind === 'skip') { show(ob.origin); if (ob.mode === 'first') toast('Découverte passée : « Visite guidée » dans Paramètres.'); }
   else show(ob.origin);
 }
 function act(a, el) {
   if (a === 'next') { if (ob.idx < FLOWS[ob.flow].length - 1) { ob.idx++; renderOnb(); } else endOnb(ob.flow); }
   else if (a === 'perso' || a === 'demo') { ob.flow = a; ob.idx = 2; renderOnb(); }
   else if (a === 'src') { const id = el.dataset.id, on = !ob.sources.has(id); on ? ob.sources.add(id) : ob.sources.delete(id); el.setAttribute('aria-pressed', String(on)); }
+  else if (a === 'full') { ob.flow = 'replay'; ob.idx = 0; renderOnb(); }
   else if (a === 'mk' || a === 'nomk') { ob.rem = a === 'mk' ? 'made' : 'skip'; document.getElementById('onb-rem').innerHTML = remHtml(); }
 }
 onb.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b); });
