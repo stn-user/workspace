@@ -5659,7 +5659,7 @@ function openMergeMemberDialog(sourceId) {
   const conflictsBox = create('div');
   const impact = create('p', 'household-note');
   const faceNote = create('p', 'household-note',
-    "Les autorisations et références faciales ne sont pas fusionnées : le profil conservé devra être autorisé à nouveau. Vos photos et fichiers originaux restent inchangés. Le portrait du profil conservé est gardé ; celui du profil fusionné n'est repris que si le profil conservé n'en a pas.");
+    "Les autorisations et références d'identification ne sont pas fusionnées : le profil conservé devra être autorisé à nouveau. Vos photos et fichiers originaux restent inchangés. Le portrait du profil conservé est gardé ; celui du profil fusionné n'est repris que si le profil conservé n'en a pas.");
   const status = create('p', '');
   status.setAttribute('role', 'status');
   const cancelButton = create('button', 'ui-button ui-button--secondary', 'Annuler');
@@ -5717,7 +5717,7 @@ function openMergeMemberDialog(sourceId) {
       eyebrow: 'FAMILLE',
       title: 'Fusionner ces profils ?',
       paragraphs: [`« ${source.name} » sera fusionné dans « ${target.name} » et disparaîtra de votre cercle.`],
-      notes: ["Cette action est définitive. Ses références faciales seront purgées ; vos photos et fichiers originaux restent inchangés."],
+      notes: ["Cette action est définitive. Ses références d'identification seront purgées ; vos photos et fichiers originaux restent inchangés."],
       confirmLabel: 'Fusionner',
       destructive: true
     });
@@ -6801,7 +6801,7 @@ function initUnifiedPhotoResults() {
     }
     if (item.memory) {
       if (item.memory.faceOnly) {
-        addTextElement(row, 'span', 'memory-result-badge', "Association faciale seule : enrichissement, sans annotation manuelle de cette personne");
+        addTextElement(row, 'span', 'memory-result-badge', "Identifiée par Famili-IA et confirmée par vous, sans annotation manuelle de cette personne");
       }
       const why = addTextElement(row, 'ul', 'memory-result-reasons', '');
       why.setAttribute('aria-label', 'Pourquoi cette photo correspond');
@@ -7984,7 +7984,7 @@ function addMemoryAnswerDetails(bubble, memory) {
       addTextElement(entry, "strong", "", item.name);
       addTextElement(entry, "span", "household-note", ` · ${item.dateLabel}`);
       if (item.faceOnly) {
-        addTextElement(entry, "span", "memory-result-badge", "Association faciale seule : enrichissement, sans annotation manuelle");
+        addTextElement(entry, "span", "memory-result-badge", "Identifiée par Famili-IA et confirmée par vous, sans annotation manuelle");
       }
       const reasons = addTextElement(entry, "ul", "memory-result-reasons", "");
       for (const line of item.lines) addTextElement(reasons, "li", "", line.text);
@@ -8055,10 +8055,10 @@ function statusPill(kind, label) {
 // L'identification est présentée par son bénéfice ; les causes techniques restent dans le diagnostic avancé.
 function describeIdentificationStatus(entry) {
   if (!entry) return "";
-  if (entry.state === "available") return "Version d'essai disponible : choisissez une personne dans Famille. Vous confirmez ou refusez chaque proposition.";
+  if (entry.state === "available") return "Disponible dans la version d'évaluation : l'analyse s'exécute sur cet appareil. Famili-IA propose des personnes ; vous confirmez, corrigez ou retirez.";
   if (entry.state === "unavailable") return "Temporairement indisponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
   return entry.cause === "feature-disabled"
-    ? "Pas encore disponible dans cette version : aucune photo n'est analysée. Aujourd'hui, indiquez vous-même les personnes sur une photo ; vous les retrouvez dans Recherche."
+    ? "Identification locale disponible dans la version d'évaluation ; cette version ne l'inclut pas : aucune photo n'est analysée. En attendant, indiquez vous-même les personnes sur une photo ; vous les retrouvez dans Recherche."
     : "Non disponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
 }
 
@@ -8091,7 +8091,8 @@ function renderDeviceCapabilities() {
   const identification = describeIdentificationStatus(byId.faces);
   const identificationReady = ["available", "limited"].includes(byId.faces?.state);
   document.querySelectorAll("[data-identification-pill]").forEach(pill => {
-    pill.textContent = identificationReady ? "Version d'essai" : "À venir";
+    pill.textContent = "Version d'évaluation";
+    pill.dataset.state = identificationReady ? "available" : "not-included";
   });
   const identificationStatus = document.querySelector("#identification-status");
   if (identificationStatus) {

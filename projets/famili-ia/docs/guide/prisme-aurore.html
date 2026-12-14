@@ -855,7 +855,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <li>Visite complète (exemple fictif) en sept scènes : Famille → Mémoire familiale → Recherche → Identification des membres → Confidentialité → Assistant → Premium.</li>
         <li>Visite courte (60 s) : Famille, Recherche, Confidentialité. Message : retrouver documents, souvenirs et personnes de sa famille en gardant ses données sur son appareil.</li>
         <li>Une seule entrée « Visite guidée » dans Paramètres et Vos données ; proposée au premier lancement (D-UX-5).</li>
-        <li>L’identification est présentée par son bénéfice, avec son état réel (pas encore disponible) ; Premium sans prix ni achat.</li>
+        <li>L’identification est présentée par son bénéfice, avec son état réel (disponible dans la version d’évaluation, pas dans celle-ci) ; Premium sans prix ni achat.</li>
       </ul>
     </section>
     <section class="panel" data-for="6" hidden aria-label="Notes Vos données">
@@ -1121,7 +1121,7 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <button class="row" data-go="14"><span class="ic butter"><svg class="i"><use href="#i-sun"/></svg></span><div><b>Apparence</b><small>Clair, sombre ou système</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <div class="section">Fonctions</div>
         <button class="row" data-go="4"><span class="ic sky"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Assistant et IA locale <span class="status-pill status-pill--experimental">Expérimental</span></b><small>Réponses rédigées sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
-        <button class="row" data-go="12"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Identification des membres de la famille <span class="status-pill status-pill--beta">Bêta</span></b><small>Retrouver une personne dans vos souvenirs</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="12"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Identification des membres de la famille <span class="status-pill status-pill--beta">Version d’évaluation</span></b><small>Retrouver une personne dans vos souvenirs</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <button class="row" data-go="3"><span class="ic peach"><svg class="i"><use href="#i-bell"/></svg></span><div><b>Rappels et notifications</b><small>Les réglages détaillés restent dans Rappels</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <button class="row" data-go="15"><span class="ic butter"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Abonnement</b><small>Toutes les fonctions incluses pour l’instant</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <div class="section">Confiance</div>
@@ -1207,16 +1207,16 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
       <section class="screen menu" data-screen="12" aria-label="Identification des membres">
         <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
         <p class="eyebrow mono">Fonctions</p>
-        <h1 class="title">Identification des membres <span class="status-pill status-pill--beta">Bêta</span></h1>
+        <h1 class="title">Identification des membres <span class="status-pill status-pill--beta">Version d’évaluation</span></h1>
         <p class="lead">Retrouvez une personne dans vos souvenirs et rapprochez les contenus qui la concernent.</p>
         <ul class="dm-checks">
           <li><svg class="i"><use href="#i-search"/></svg>Rechercher une personne : « photos de Lou ».</li>
-          <li><svg class="i"><use href="#i-link"/></svg>Rapprocher automatiquement les contenus liés à un membre, que vous pouvez consulter, corriger ou supprimer.</li>
+          <li><svg class="i"><use href="#i-link"/></svg>Famili-IA propose des personnes sur vos photos ; vous confirmez, corrigez ou retirez.</li>
           <li><svg class="i"><use href="#i-shield"/></svg>Traitement sur cet appareil : aucune photo n’est transmise.</li>
           <li><svg class="i"><use href="#i-check"/></svg>Votre accord est demandé avant chaque analyse, séparément de l’accord de chaque personne.</li>
           <li><svg class="i"><use href="#i-people"/></svg>Le portrait d’une fiche illustre seulement la fiche : ce n’est pas une référence d’identification.</li>
         </ul>
-        <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>État : pas encore disponible dans cette version ; aucune photo n’est analysée. Cet écran montre le bénéfice visé.</span></div>
+        <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>État : disponible dans la version d’évaluation ; cette version ne l’inclut pas encore et n’analyse aucune photo.</span></div>
       </section>
 
       <!-- Paramètres : Abonnement -->
@@ -2012,9 +2012,9 @@ const STEPS = {
   idn: () => ({
     main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">4 · Identification des membres</p>
       <h1 tabindex="-1">Retrouvez une personne dans vos souvenirs</h1>
-      <div class="dm-match">${portraitHtml({ portrait: 'v1' }, true)}<div><b>Lou</b><small>Contenus rapprochés, que vous pouvez corriger ou supprimer</small></div></div>
+      <div class="dm-match">${portraitHtml({ portrait: 'v1' }, true)}<div><b>Lou</b><small>Famili-IA propose, vous confirmez ou corrigez</small></div></div>
       <ul class="dm-checks"><li><svg class="i"><use href="#i-shield"/></svg>Sur votre appareil : aucune photo n’est transmise.</li><li><svg class="i"><use href="#i-check"/></svg>Votre accord avant chaque analyse.</li><li><svg class="i"><use href="#i-people"/></svg>Le portrait n’est pas une référence d’identification.</li></ul>
-      <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>Pas encore disponible dans cette version : aucune photo n’est analysée.</span></div>`,
+      <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>Disponible dans la version d’évaluation ; cette version ne l’inclut pas encore : aucune photo n’est analysée. Famili-IA peut se tromper : vous gardez la main.</span></div>`,
     foot: nextBtn('Continuer')
   }),
   pri: () => ({

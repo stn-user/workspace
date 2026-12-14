@@ -271,7 +271,7 @@ test("l’onboarding personnalise le profil, garde sa démo fictive et permet de
   await expect(onboarding.getByText("Échéance : 12 décembre 2026.")).toBeVisible();
   await onboarding.getByRole("button", { name: "Continuer" }).click();
   await expect(onboarding.getByRole("heading", { name: "Retrouvez une personne dans vos souvenirs" })).toBeVisible();
-  await expect(onboarding.getByText("Pas encore disponible dans cette version")).toBeVisible();
+  await expect(onboarding.getByText("Disponible dans la version d’évaluation")).toBeVisible();
   await onboarding.getByRole("button", { name: "Continuer" }).click();
   await expect(onboarding.getByRole("heading", { name: "Vos données restent sur votre appareil" })).toBeVisible();
   await onboarding.getByRole("button", { name: "Continuer" }).click();

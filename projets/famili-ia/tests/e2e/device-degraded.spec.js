@@ -77,7 +77,7 @@ test("moteur local éteint : motif explicite, aucune requête de génération, f
   await expect(row(page, "faces")).toHaveCount(0);
   await page.goto("/#/plus?section=identification");
   await expect(page.locator("#identification-status")).toHaveAttribute("data-state", "off");
-  await expect(page.locator("#identification-status")).toContainText("Pas encore disponible");
+  await expect(page.locator("#identification-status")).toContainText("cette version ne l'inclut pas");
   await expect(page.locator("#settings-identification")).not.toContainText(/coffre|gabarit|biométr|YuNet|SFace/i);
   await expectNonModelFeaturesUsable(page);
 });

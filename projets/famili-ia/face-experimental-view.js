@@ -20,7 +20,7 @@ function createTaskConsentPrompt() {
   const dialog = document.querySelector("#face-consent-dialog");
   if (!dialog) throw new Error("Le dialogue de consentement facial est indisponible.");
   dialog.querySelector("[data-face-consent-purpose]").textContent =
-    "Version d'essai : les visages des photos choisies sont analysés sur cet appareil pour vous proposer des personnes autorisées. Aucune photo ni aucun gabarit ne quitte l'appareil.";
+    "Version d'évaluation : les visages des photos choisies sont analysés sur cet appareil pour vous proposer des personnes autorisées. Aucune photo ni aucun gabarit ne quitte l'appareil.";
   dialog.querySelector("[data-face-consent-results]").textContent =
     "Vous recevez au plus trois propositions par visage et vous les confirmez ou les refusez. Rien n'est associé sans votre action. La fiabilité n'est pas encore qualifiée.";
   const acknowledge = dialog.querySelector("[data-face-consent-acknowledge]");
@@ -137,7 +137,7 @@ export async function mountFaceExperimental({
   const panel = makeElement("section", "ui-card face-experimental");
   panel.setAttribute("aria-labelledby", "face-experimental-title");
   panel.append(
-    makeElement("p", "eyebrow", "FAMILLE · VERSION D'ESSAI"),
+    makeElement("p", "eyebrow", "FAMILLE · VERSION D'ÉVALUATION"),
     makeElement("h2", "", "Retrouver vos proches dans vos souvenirs"),
     makeElement("p", "face-experimental__warning",
       "Traitement local sur cet appareil : aucune photo ni aucun gabarit n'est envoyé. Famili-IA vous propose des personnes, vous confirmez ou vous refusez : rien n'est associé sans votre action. La fiabilité n'est pas encore qualifiée et les scores affichés sont indicatifs.")
@@ -156,7 +156,7 @@ export async function mountFaceExperimental({
   const profileSection = makeElement("fieldset", "face-experimental__group");
   profileSection.append(makeElement("legend", "", "1. Une personne et sa photo de référence"));
   profileSection.append(makeElement("p", "face-experimental__hint",
-    "La photo de référence se choisit ici, séparément. Le portrait de la fiche n'est pas utilisé pour identifier la personne."));
+    "La photo de référence se choisit ici, séparément de l'image qui illustre la fiche, laquelle n'est jamais utilisée pour identifier la personne."));
   const profileSelect = document.createElement("select");
   profileSelect.className = "ui-input";
   profileSelect.dataset.faceProfile = "";
@@ -494,7 +494,7 @@ export async function mountFaceExperimental({
     status.textContent = "Création de la référence sur cet appareil en cours.";
     try {
       await session.enrollReference({ profileId, file, noMinorsConfirmed });
-      status.textContent = "Référence créée sur cet appareil ; la fiche, son portrait et la photo originale n'ont pas été modifiés.";
+      status.textContent = "Référence créée sur cet appareil ; la fiche et la photo originale n'ont pas été modifiées.";
     } catch (error) {
       showError(error);
     } finally {

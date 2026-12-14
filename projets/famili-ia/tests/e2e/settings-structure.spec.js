@@ -76,10 +76,12 @@ test("l'identification est présentée par son bénéfice, avec ses garanties, s
   await expect(screen).toContainText("uniquement sur votre appareil");
   await expect(screen).toContainText("Aucune photo n'est envoyée");
   await expect(screen).toContainText("distincte du portrait");
-  await expect(page.locator("#settings-identification [data-identification-pill]")).toHaveText("À venir");
+  await expect(page.locator("#settings-identification [data-identification-pill]")).toHaveText("Version d'évaluation");
   await expect(screen).not.toContainText(/sert à le reconnaître|Bêta/);
   await expect(screen).not.toContainText(TECHNICAL_TERMS);
-  await expect(page.locator("#identification-status")).toContainText("Pas encore disponible dans cette version");
+  await expect(page.locator("#identification-status")).toContainText("disponible dans la version d'évaluation");
+  await expect(page.locator("#identification-status")).toContainText("cette version ne l'inclut pas");
+  await expect(page.locator("#identification-status")).not.toContainText("Pas encore disponible");
   await screen.getByRole("button", { name: /Gérer les personnes/ }).click();
   await expect(page).toHaveURL(/#\/famille$/);
 });
@@ -93,7 +95,7 @@ test("les fonctions non stabilisées sont identifiées Expérimental ou Bêta, s
   await expect(items.nth(0).locator(".status-pill")).toHaveText("Expérimental");
   await expect(items.nth(1).locator(".status-pill")).toHaveText("Expérimental");
   await expect(items.nth(2).locator(".status-pill")).toHaveText("Bêta");
-  await expect(items.nth(3).locator(".status-pill")).toHaveText("À venir");
+  await expect(items.nth(3).locator(".status-pill")).toHaveText("Version d'évaluation");
   await expect(page.locator("#settings-experimental")).not.toContainText(TECHNICAL_TERMS);
 
   await page.goto("/#/assistant");

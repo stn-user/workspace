@@ -2168,6 +2168,20 @@ restent des conditions non techniques pour le produit standard (distribution des
 fiabilité, source de photos persistante, gates E.4/E.5/E.6, garde par capacité d'appareil). Aucune
 modification d'UX.
 
+**UX-L5 + Face-L1 — Intégration produit de l'identification : livré le 15 décembre 2026**
+([UX-L5](./docs/ux/ux-l5-rapport.md), [Face-L1](./docs/ux/face-l1-rapport.md), FACE-035). Place définie : pilier
+de la proposition de valeur, d'abord en version d'évaluation. Parcours Famille cible (état par membre,
+références, résultats par personne, correction, révocation), concepts portrait / référence / autorisation /
+accord d'analyse et vocabulaire définitifs, comportement cible de Recherche (provenances « Saisie par vous »,
+« Corrigée », « Identifiée par Famili-IA »). Stratégie d'automatisation recommandée : modèle D (paliers,
+relecture groupée par personne, frein, annulation par analyse) ; palier automatique désactivé tant que les seuils
+ne sont pas décidés (FACE-011) ; politique de correction ; diffusion : A maintenant, B ensuite. Messages corrigés
+dans le produit : « Pas encore disponible dans cette version » remplacé par « Disponible dans la version
+d'évaluation », pastille « Version d'évaluation », portrait ≠ référence, jargon « facial » retiré des messages,
+scène d'identification de la visite guidée. **Non implémenté** : refonte de l'écran Famille, provenances dans
+Recherche, évolution du schéma du coffre, écriture automatique. Aucun modèle ni seuil modifié. Tests : 7 specs
+Playwright ciblés réussis. La phase 7ter reste ouverte.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 
