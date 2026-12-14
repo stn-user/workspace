@@ -179,6 +179,8 @@ Règles : une correction prime toujours sur l'automatique ; une identification r
 
 ## Décisions demandées au responsable produit
 
+> **Tranchées le 15 décembre 2026 (FACE-036)** : modèle D adopté ; écritures automatiques après qualification des seuils, qui ne sont pas définis ; campagne de mesure dédiée avant toute activation ; diffusion A puis B ; modèles hors du build standard tant que ces conditions ne sont pas satisfaites. La liste ci-dessous est conservée pour l'historique.
+
 1. Valider le modèle D et son activation par étapes (palier 1 désactivé jusqu'à décision des seuils).
 2. Fixer les valeurs des seuils élevés et le plafond de corrections du frein (FACE-011), ou demander la mesure terrain qui les éclaire.
 3. Valider la stratégie de diffusion (A maintenant, B ensuite) et la décision de distribution des modèles.

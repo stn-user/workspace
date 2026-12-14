@@ -2182,6 +2182,15 @@ scène d'identification de la visite guidée. **Non implémenté** : refonte de 
 Recherche, évolution du schéma du coffre, écriture automatique. Aucun modèle ni seuil modifié. Tests : 7 specs
 Playwright ciblés réussis. La phase 7ter reste ouverte.
 
+**FACE-036 — décisions de pilotage du 15 décembre 2026** (registre v3.0). Modèle D adopté comme stratégie cible ;
+l'identification automatique est un objectif produit ; écritures automatiques activées seulement après
+qualification des seuils ; seuils non définis à ce stade ; **campagne de mesure dédiée requise avant toute
+activation automatique** (conservation locale du score, de la marge, du statut, du palier et du résultat de
+relecture, sans photo ni nom ; aucun seuil modifié avant décision) ; diffusion A (version d'évaluation) puis B
+(activation volontaire via Paramètres avancés) ; modèles hors du build standard tant que ces conditions ne sont
+pas satisfaites. État du code inchangé : `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`, build standard sans
+poids ni worker. Prochain lot à cadrer : campagne de mesure des seuils (non démarrée).
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 
