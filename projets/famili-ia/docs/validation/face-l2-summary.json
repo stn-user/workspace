@@ -1,0 +1,3400 @@
+{
+  "campaign": "FACE-L2",
+  "engine": "yunet-2023mar + sface-2021dec, onnxruntime-web 1.31.1 (Chromium sur PC)",
+  "detector": {
+    "threshold": 0.35,
+    "nms": 0.35
+  },
+  "provisionalThresholdsNotApplied": {
+    "minimumSimilarity": 0.75,
+    "minimumMargin": 0.1
+  },
+  "composition": {
+    "distinctAnnotatedPersons": 4,
+    "annotatedFacesPerPerson": [
+      10,
+      9,
+      7,
+      6
+    ],
+    "photosByAnnotatedFaceCount": {
+      "0": 7,
+      "1": 8,
+      "2": 10,
+      "4": 1
+    }
+  },
+  "corpus": {
+    "photos": 26,
+    "annotatedPhotos": 26,
+    "referenceCount": 3,
+    "annotatedFaces": 32,
+    "detectedFaces": 33,
+    "annotatedFacesDetected": 32,
+    "detectionRecall": 1,
+    "photosWithSizeMismatch": 0
+  },
+  "analysisMs": 13985,
+  "blockedExternalRequestHosts": [
+    "accounts.google.com",
+    "apis.google.com"
+  ],
+  "withReferences": {
+    "label": "références incluses",
+    "counts": {
+      "faces": 33,
+      "correct": 26,
+      "incorrect": 6,
+      "indeterminate": 1,
+      "enrolledFaces": 26,
+      "otherFaces": 6,
+      "unannotatedFaces": 1,
+      "statusUnderProvisional": {
+        "candidate": 5,
+        "ambiguous": 0,
+        "unknown": 28
+      }
+    },
+    "distributions": {
+      "score": {
+        "n": 33,
+        "min": -0.028,
+        "max": 1,
+        "mean": 0.5328,
+        "median": 0.6302,
+        "p5": 0.0298,
+        "p10": 0.0604,
+        "p25": 0.4305,
+        "p75": 0.681,
+        "p90": 0.8127,
+        "p95": 1
+      },
+      "margin": {
+        "n": 33,
+        "min": 0.0005,
+        "max": 0.661,
+        "mean": 0.2418,
+        "median": 0.2585,
+        "p5": 0.0077,
+        "p10": 0.065,
+        "p25": 0.0982,
+        "p75": 0.3177,
+        "p90": 0.4337,
+        "p95": 0.4955
+      },
+      "scoreCorrect": {
+        "n": 26,
+        "min": 0.2698,
+        "max": 1,
+        "mean": 0.6598,
+        "median": 0.6539,
+        "p5": 0.4354,
+        "p10": 0.4708,
+        "p25": 0.5724,
+        "p75": 0.716,
+        "p90": 0.9069,
+        "p95": 1
+      },
+      "scoreIncorrect": {
+        "n": 6,
+        "min": -0.028,
+        "max": 0.1038,
+        "mean": 0.0458,
+        "median": 0.0437,
+        "p5": -0.015,
+        "p10": -0.0021,
+        "p25": 0.0263,
+        "p75": 0.079,
+        "p90": 0.0956,
+        "p95": 0.0997
+      },
+      "scoreIncorrectEnrolled": {
+        "n": 0
+      },
+      "scoreOther": {
+        "n": 6,
+        "min": -0.028,
+        "max": 0.1038,
+        "mean": 0.0458,
+        "median": 0.0437,
+        "p5": -0.015,
+        "p10": -0.0021,
+        "p25": 0.0263,
+        "p75": 0.079,
+        "p90": 0.0956,
+        "p95": 0.0997
+      },
+      "marginCorrect": {
+        "n": 26,
+        "min": 0.0732,
+        "max": 0.661,
+        "mean": 0.2948,
+        "median": 0.2985,
+        "p5": 0.0891,
+        "p10": 0.1214,
+        "p25": 0.2192,
+        "p75": 0.3205,
+        "p90": 0.466,
+        "p95": 0.4955
+      },
+      "marginIncorrect": {
+        "n": 6,
+        "min": 0.0005,
+        "max": 0.07,
+        "mean": 0.0358,
+        "median": 0.0384,
+        "p5": 0.0006,
+        "p10": 0.0006,
+        "p25": 0.0036,
+        "p75": 0.0663,
+        "p90": 0.0685,
+        "p95": 0.0693
+      }
+    },
+    "provisionalCell": {
+      "similarity": 0.75,
+      "margin": 0.1,
+      "proposals": 5,
+      "correct": 5,
+      "incorrect": 0,
+      "indeterminate": 0,
+      "errorRate": 0,
+      "errorRateCI95": [
+        0,
+        0.434
+      ],
+      "coverage": 0.152,
+      "coverageOfEnrolledFaces": 0.192
+    },
+    "grid": [
+      {
+        "similarity": 0.3,
+        "margin": 0,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.1,
+        "proposals": 24,
+        "correct": 24,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.138
+        ],
+        "coverage": 0.727,
+        "coverageOfEnrolledFaces": 0.923
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.15,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.846
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.2,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.1,
+        "proposals": 24,
+        "correct": 24,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.138
+        ],
+        "coverage": 0.727,
+        "coverageOfEnrolledFaces": 0.923
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.15,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.846
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.2,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.1,
+        "proposals": 24,
+        "correct": 24,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.138
+        ],
+        "coverage": 0.727,
+        "coverageOfEnrolledFaces": 0.923
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.15,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.846
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.2,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0,
+        "proposals": 24,
+        "correct": 24,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.138
+        ],
+        "coverage": 0.727,
+        "coverageOfEnrolledFaces": 0.923
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.05,
+        "proposals": 24,
+        "correct": 24,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.138
+        ],
+        "coverage": 0.727,
+        "coverageOfEnrolledFaces": 0.923
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.1,
+        "proposals": 23,
+        "correct": 23,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.143
+        ],
+        "coverage": 0.697,
+        "coverageOfEnrolledFaces": 0.885
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.15,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.636,
+        "coverageOfEnrolledFaces": 0.808
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.2,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.846
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.846
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.1,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.636,
+        "coverageOfEnrolledFaces": 0.808
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.15,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.2,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.576,
+        "coverageOfEnrolledFaces": 0.731
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.05,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.606,
+        "coverageOfEnrolledFaces": 0.769
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.1,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.576,
+        "coverageOfEnrolledFaces": 0.731
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.15,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.545,
+        "coverageOfEnrolledFaces": 0.692
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.515,
+        "coverageOfEnrolledFaces": 0.654
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.545,
+        "coverageOfEnrolledFaces": 0.692
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.05,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.545,
+        "coverageOfEnrolledFaces": 0.692
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.1,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.545,
+        "coverageOfEnrolledFaces": 0.692
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.15,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.545,
+        "coverageOfEnrolledFaces": 0.692
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.515,
+        "coverageOfEnrolledFaces": 0.654
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.3,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.424,
+        "coverageOfEnrolledFaces": 0.538
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.05,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.424,
+        "coverageOfEnrolledFaces": 0.538
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.1,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.424,
+        "coverageOfEnrolledFaces": 0.538
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.15,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.424,
+        "coverageOfEnrolledFaces": 0.538
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.2,
+        "proposals": 13,
+        "correct": 13,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.228
+        ],
+        "coverage": 0.394,
+        "coverageOfEnrolledFaces": 0.5
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.303,
+        "coverageOfEnrolledFaces": 0.385
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.05,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.1,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.15,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.2,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.3,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.212,
+        "coverageOfEnrolledFaces": 0.269
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.05,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.1,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.15,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.2,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.3,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.05,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.1,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.15,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.2,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.3,
+        "proposals": 5,
+        "correct": 5,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.434
+        ],
+        "coverage": 0.152,
+        "coverageOfEnrolledFaces": 0.192
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.05,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.1,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.15,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.2,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.3,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.05,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.1,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.15,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.2,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.3,
+        "proposals": 3,
+        "correct": 3,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.562
+        ],
+        "coverage": 0.091,
+        "coverageOfEnrolledFaces": 0.115
+      }
+    ],
+    "palier1": {
+      "zeroObservedError": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      "upTo5Percent": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      },
+      "upTo10Percent": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 25,
+        "correct": 25,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.133
+        ],
+        "coverage": 0.758,
+        "coverageOfEnrolledFaces": 0.962
+      }
+    },
+    "namedSplits": [
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 5,
+          "share": 0.152,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.434
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.606,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 5,
+          "share": 0.152,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.434
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.606,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 5,
+          "share": 0.152,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.434
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.606,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 18,
+          "share": 0.545,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.176
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.212,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 18,
+          "share": 0.545,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.176
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.212,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 18,
+          "share": 0.545,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.176
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.212,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 24,
+          "share": 0.727,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.138
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.03,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 24,
+          "share": 0.727,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.138
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.03,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 24,
+          "share": 0.727,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.138
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.03,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.242,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      }
+    ],
+    "perReferenceCorrectScores": {
+      "R1": {
+        "n": 10,
+        "min": 0.4502,
+        "max": 1,
+        "mean": 0.6443,
+        "median": 0.6466,
+        "p5": 0.4775,
+        "p10": 0.5048,
+        "p25": 0.5591,
+        "p75": 0.6795,
+        "p90": 0.7166,
+        "p95": 0.8583
+      },
+      "R2": {
+        "n": 9,
+        "min": 0.2698,
+        "max": 1,
+        "mean": 0.6807,
+        "median": 0.7263,
+        "p5": 0.3341,
+        "p10": 0.3984,
+        "p25": 0.667,
+        "p75": 0.8083,
+        "p90": 0.851,
+        "p95": 0.9255
+      },
+      "R3": {
+        "n": 7,
+        "min": 0.4913,
+        "max": 1,
+        "mean": 0.6549,
+        "median": 0.6302,
+        "p5": 0.5141,
+        "p10": 0.5368,
+        "p25": 0.5776,
+        "p75": 0.6539,
+        "p90": 0.7939,
+        "p95": 0.8969
+      }
+    },
+    "palierSplit": null
+  },
+  "withoutReferences": {
+    "label": "références exclues",
+    "counts": {
+      "faces": 30,
+      "correct": 23,
+      "incorrect": 6,
+      "indeterminate": 1,
+      "enrolledFaces": 23,
+      "otherFaces": 6,
+      "unannotatedFaces": 1,
+      "statusUnderProvisional": {
+        "candidate": 2,
+        "ambiguous": 0,
+        "unknown": 28
+      }
+    },
+    "distributions": {
+      "score": {
+        "n": 30,
+        "min": -0.028,
+        "max": 0.8138,
+        "mean": 0.4861,
+        "median": 0.5952,
+        "p5": 0.0283,
+        "p10": 0.0516,
+        "p25": 0.31,
+        "p75": 0.6684,
+        "p90": 0.7279,
+        "p95": 0.7785
+      },
+      "margin": {
+        "n": 30,
+        "min": 0.0005,
+        "max": 0.4365,
+        "mean": 0.2109,
+        "median": 0.2475,
+        "p5": 0.0059,
+        "p10": 0.0593,
+        "p25": 0.0847,
+        "p75": 0.3096,
+        "p90": 0.3294,
+        "p95": 0.4141
+      },
+      "scoreCorrect": {
+        "n": 23,
+        "min": 0.2698,
+        "max": 0.8138,
+        "mean": 0.6154,
+        "median": 0.6488,
+        "p5": 0.4325,
+        "p10": 0.4584,
+        "p25": 0.5559,
+        "p75": 0.6781,
+        "p90": 0.7389,
+        "p95": 0.8017
+      },
+      "scoreIncorrect": {
+        "n": 6,
+        "min": -0.028,
+        "max": 0.1038,
+        "mean": 0.0458,
+        "median": 0.0437,
+        "p5": -0.015,
+        "p10": -0.0021,
+        "p25": 0.0263,
+        "p75": 0.079,
+        "p90": 0.0956,
+        "p95": 0.0997
+      },
+      "scoreIncorrectEnrolled": {
+        "n": 0
+      },
+      "scoreOther": {
+        "n": 6,
+        "min": -0.028,
+        "max": 0.1038,
+        "mean": 0.0458,
+        "median": 0.0437,
+        "p5": -0.015,
+        "p10": -0.0021,
+        "p25": 0.0263,
+        "p75": 0.079,
+        "p90": 0.0956,
+        "p95": 0.0997
+      },
+      "marginCorrect": {
+        "n": 23,
+        "min": 0.0732,
+        "max": 0.4365,
+        "mean": 0.2615,
+        "median": 0.2712,
+        "p5": 0.0838,
+        "p10": 0.118,
+        "p25": 0.2051,
+        "p75": 0.3147,
+        "p90": 0.3872,
+        "p95": 0.4207
+      },
+      "marginIncorrect": {
+        "n": 6,
+        "min": 0.0005,
+        "max": 0.07,
+        "mean": 0.0358,
+        "median": 0.0384,
+        "p5": 0.0006,
+        "p10": 0.0006,
+        "p25": 0.0036,
+        "p75": 0.0663,
+        "p90": 0.0685,
+        "p95": 0.0693
+      }
+    },
+    "provisionalCell": {
+      "similarity": 0.75,
+      "margin": 0.1,
+      "proposals": 2,
+      "correct": 2,
+      "incorrect": 0,
+      "indeterminate": 0,
+      "errorRate": 0,
+      "errorRateCI95": [
+        0,
+        0.658
+      ],
+      "coverage": 0.067,
+      "coverageOfEnrolledFaces": 0.087
+    },
+    "grid": [
+      {
+        "similarity": 0.3,
+        "margin": 0,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.1,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.7,
+        "coverageOfEnrolledFaces": 0.913
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.15,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.633,
+        "coverageOfEnrolledFaces": 0.826
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.3,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.1,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.7,
+        "coverageOfEnrolledFaces": 0.913
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.15,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.633,
+        "coverageOfEnrolledFaces": 0.826
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.35,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.1,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.7,
+        "coverageOfEnrolledFaces": 0.913
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.15,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.633,
+        "coverageOfEnrolledFaces": 0.826
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.4,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.7,
+        "coverageOfEnrolledFaces": 0.913
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.05,
+        "proposals": 21,
+        "correct": 21,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.155
+        ],
+        "coverage": 0.7,
+        "coverageOfEnrolledFaces": 0.913
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.1,
+        "proposals": 20,
+        "correct": 20,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.161
+        ],
+        "coverage": 0.667,
+        "coverageOfEnrolledFaces": 0.87
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.15,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.6,
+        "coverageOfEnrolledFaces": 0.783
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.2,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.45,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.633,
+        "coverageOfEnrolledFaces": 0.826
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.05,
+        "proposals": 19,
+        "correct": 19,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.168
+        ],
+        "coverage": 0.633,
+        "coverageOfEnrolledFaces": 0.826
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.1,
+        "proposals": 18,
+        "correct": 18,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.176
+        ],
+        "coverage": 0.6,
+        "coverageOfEnrolledFaces": 0.783
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.15,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.2,
+        "proposals": 16,
+        "correct": 16,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.194
+        ],
+        "coverage": 0.533,
+        "coverageOfEnrolledFaces": 0.696
+      },
+      {
+        "similarity": 0.5,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.05,
+        "proposals": 17,
+        "correct": 17,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.184
+        ],
+        "coverage": 0.567,
+        "coverageOfEnrolledFaces": 0.739
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.1,
+        "proposals": 16,
+        "correct": 16,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.194
+        ],
+        "coverage": 0.533,
+        "coverageOfEnrolledFaces": 0.696
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.15,
+        "proposals": 15,
+        "correct": 15,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.204
+        ],
+        "coverage": 0.5,
+        "coverageOfEnrolledFaces": 0.652
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.2,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.467,
+        "coverageOfEnrolledFaces": 0.609
+      },
+      {
+        "similarity": 0.55,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0,
+        "proposals": 15,
+        "correct": 15,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.204
+        ],
+        "coverage": 0.5,
+        "coverageOfEnrolledFaces": 0.652
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.05,
+        "proposals": 15,
+        "correct": 15,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.204
+        ],
+        "coverage": 0.5,
+        "coverageOfEnrolledFaces": 0.652
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.1,
+        "proposals": 15,
+        "correct": 15,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.204
+        ],
+        "coverage": 0.5,
+        "coverageOfEnrolledFaces": 0.652
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.15,
+        "proposals": 15,
+        "correct": 15,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.204
+        ],
+        "coverage": 0.5,
+        "coverageOfEnrolledFaces": 0.652
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.2,
+        "proposals": 14,
+        "correct": 14,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.215
+        ],
+        "coverage": 0.467,
+        "coverageOfEnrolledFaces": 0.609
+      },
+      {
+        "similarity": 0.6,
+        "margin": 0.3,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0,
+        "proposals": 11,
+        "correct": 11,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.259
+        ],
+        "coverage": 0.367,
+        "coverageOfEnrolledFaces": 0.478
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.05,
+        "proposals": 11,
+        "correct": 11,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.259
+        ],
+        "coverage": 0.367,
+        "coverageOfEnrolledFaces": 0.478
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.1,
+        "proposals": 11,
+        "correct": 11,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.259
+        ],
+        "coverage": 0.367,
+        "coverageOfEnrolledFaces": 0.478
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.15,
+        "proposals": 11,
+        "correct": 11,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.259
+        ],
+        "coverage": 0.367,
+        "coverageOfEnrolledFaces": 0.478
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.2,
+        "proposals": 10,
+        "correct": 10,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.278
+        ],
+        "coverage": 0.333,
+        "coverageOfEnrolledFaces": 0.435
+      },
+      {
+        "similarity": 0.65,
+        "margin": 0.3,
+        "proposals": 7,
+        "correct": 7,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.354
+        ],
+        "coverage": 0.233,
+        "coverageOfEnrolledFaces": 0.304
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.05,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.1,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.15,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.2,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.7,
+        "margin": 0.3,
+        "proposals": 4,
+        "correct": 4,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.49
+        ],
+        "coverage": 0.133,
+        "coverageOfEnrolledFaces": 0.174
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.05,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.1,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.15,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.2,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.75,
+        "margin": 0.3,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.05,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.1,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.15,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.2,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.8,
+        "margin": 0.3,
+        "proposals": 2,
+        "correct": 2,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.658
+        ],
+        "coverage": 0.067,
+        "coverageOfEnrolledFaces": 0.087
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.05,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.1,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.15,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.2,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.85,
+        "margin": 0.3,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.05,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.1,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.15,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.2,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      },
+      {
+        "similarity": 0.9,
+        "margin": 0.3,
+        "proposals": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": null,
+        "errorRateCI95": null,
+        "coverage": 0,
+        "coverageOfEnrolledFaces": 0
+      }
+    ],
+    "palier1": {
+      "zeroObservedError": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      "upTo5Percent": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      },
+      "upTo10Percent": {
+        "similarity": 0.4,
+        "margin": 0.05,
+        "proposals": 22,
+        "correct": 22,
+        "incorrect": 0,
+        "indeterminate": 0,
+        "errorRate": 0,
+        "errorRateCI95": [
+          0,
+          0.149
+        ],
+        "coverage": 0.733,
+        "coverageOfEnrolledFaces": 0.957
+      }
+    },
+    "namedSplits": [
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 2,
+          "share": 0.067,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.658
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.667,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 2,
+          "share": 0.067,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.658
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.667,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "très élevé",
+          "similarity": 0.75,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 2,
+          "share": 0.067,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.658
+          ]
+        },
+        "palier2": {
+          "faces": 20,
+          "share": 0.667,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 15,
+          "share": 0.5,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.204
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.233,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 15,
+          "share": 0.5,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.204
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.233,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "élevé",
+          "similarity": 0.6,
+          "margin": 0.1
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 15,
+          "share": 0.5,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.204
+          ]
+        },
+        "palier2": {
+          "faces": 7,
+          "share": 0.233,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,30 / marge 0",
+          "similarity": 0.3,
+          "margin": 0
+        },
+        "palier1": {
+          "faces": 21,
+          "share": 0.7,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.155
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.033,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,35 / marge 0,05",
+          "similarity": 0.35,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 21,
+          "share": 0.7,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.155
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.033,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      },
+      {
+        "palier1Level": {
+          "name": "moyen",
+          "similarity": 0.45,
+          "margin": 0.05
+        },
+        "palier2Floor": {
+          "name": "plancher 0,40 / marge 0,05",
+          "similarity": 0.4,
+          "margin": 0.05
+        },
+        "palier1": {
+          "faces": 21,
+          "share": 0.7,
+          "incorrect": 0,
+          "errorRate": 0,
+          "errorRateCI95": [
+            0,
+            0.155
+          ]
+        },
+        "palier2": {
+          "faces": 1,
+          "share": 0.033,
+          "incorrect": 0,
+          "correctionRate": 0
+        },
+        "palier3": {
+          "faces": 8,
+          "share": 0.267,
+          "enrolledFacesLeftUnknown": 1,
+          "otherFacesLeftUnknown": 6
+        }
+      }
+    ],
+    "perReferenceCorrectScores": {
+      "R1": {
+        "n": 9,
+        "min": 0.4502,
+        "max": 0.6851,
+        "mean": 0.6047,
+        "median": 0.6444,
+        "p5": 0.4745,
+        "p10": 0.4988,
+        "p25": 0.5447,
+        "p75": 0.6751,
+        "p90": 0.6818,
+        "p95": 0.6835
+      },
+      "R2": {
+        "n": 8,
+        "min": 0.2698,
+        "max": 0.8138,
+        "mean": 0.6408,
+        "median": 0.6976,
+        "p5": 0.3261,
+        "p10": 0.3823,
+        "p25": 0.6079,
+        "p75": 0.7586,
+        "p90": 0.8099,
+        "p95": 0.8119
+      },
+      "R3": {
+        "n": 6,
+        "min": 0.4913,
+        "max": 0.6565,
+        "mean": 0.5974,
+        "median": 0.6091,
+        "p5": 0.5103,
+        "p10": 0.5292,
+        "p25": 0.5724,
+        "p75": 0.6461,
+        "p90": 0.6539,
+        "p95": 0.6552
+      }
+    },
+    "palierSplit": null
+  }
+}

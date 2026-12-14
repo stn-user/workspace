@@ -2191,6 +2191,17 @@ relecture, sans photo ni nom ; aucun seuil modifié avant décision) ; diffusion
 pas satisfaites. État du code inchangé : `FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`, build standard sans
 poids ni worker. Prochain lot à cadrer : campagne de mesure des seuils (non démarrée).
 
+**FACE-L2 — Campagne de mesure des seuils : réalisée le 15 décembre 2026**
+([rapport](./docs/validation/face-l2-rapport.md), [jeu anonymisé](./docs/validation/face-l2-dataset.csv),
+[recommandation](./docs/validation/face-l2-recommandation-seuils.md)). 33 visages, 26 photos, 4 personnes (3 enrôlées),
+moteur de l'application exécuté sur PC avec réseau externe bloqué ; aucun seuil appliqué, aucune écriture
+automatique activée. Scores : personnes enrôlées 0,27–0,81 (médiane 0,65), personne non enrôlée −0,03–0,10 ;
+le seuil provisoire 0,75 ne retient que 7–15 % des visages. Simulation à 0,60 / marge 0,10 : 50–55 % en palier 1
+(0 erreur observée, erreur plausible jusqu'à 17,6–20,4 %), 21–23 % en palier 2, 24–27 % inconnus. Recommandation
+non appliquée : palier 1 ≥ 0,60 et marge ≥ 0,10, palier 2 ≥ 0,35 et marge ≥ 0,05. FACE-011 instruite sur ce corpus,
+non qualifiée : corpus restreint (identique à Face-L0), une seule personne non enrôlée, aucun apparenté ; une
+seconde campagne plus large est requise avant toute décision d'activation.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 
