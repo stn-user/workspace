@@ -75,7 +75,7 @@ test("l'identification est présentée par son bénéfice, avec ses garanties, s
   await expect(screen).toContainText("Rechercher une personne dans la Mémoire familiale");
   await expect(screen).toContainText("uniquement sur votre appareil");
   await expect(screen).toContainText("Aucune photo n'est envoyée");
-  await expect(screen).toContainText("distinct du portrait");
+  await expect(screen).toContainText("distincte du portrait");
   await expect(page.locator("#settings-identification [data-identification-pill]")).toHaveText("À venir");
   await expect(screen).not.toContainText(/sert à le reconnaître|Bêta/);
   await expect(screen).not.toContainText(TECHNICAL_TERMS);

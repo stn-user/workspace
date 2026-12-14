@@ -1,0 +1,84 @@
+{
+  "device": "SM-X200",
+  "android": "14",
+  "results": [
+    {
+      "name": "snapshot absent au départ",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seal retourne une enveloppe v1 chiffrée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nonce différent à chaque scellement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lecture de la référence : texte clair identique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "contexte différent refusé (intégrité)",
+      "ok": true,
+      "detail": "INTEGRITY_FAILURE"
+    },
+    {
+      "name": "contenu altéré refusé",
+      "ok": true,
+      "detail": "INTEGRITY_FAILURE"
+    },
+    {
+      "name": "écriture de l'instantané",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "instantané dans no_backup",
+      "ok": true,
+      "detail": "-rw------- 1 u0_a254 u0_a254 171 2026-12-14 17:02 no_backup/face-vault.snapshot"
+    },
+    {
+      "name": "aucun texte clair du gabarit sur disque",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "instantané relu après redémarrage du processus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clé Keystore stable après redémarrage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sauvegarde automatique non applicable au coffre (no_backup)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "purge : instantané supprimé et relecture vide",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clé toujours disponible après purge de l'instantané",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "flagsExcerpt": "flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]",
+  "sampleBeforeRestart": {
+    "at": "2026-12-14T16:02:26.407Z",
+    "pssKb": 234844,
+    "memAvailableKb": 1472628,
+    "batteryTempTenthC": 221,
+    "batteryLevel": 1
+  }
+}

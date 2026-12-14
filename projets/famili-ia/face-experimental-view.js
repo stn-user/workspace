@@ -330,7 +330,7 @@ export async function mountFaceExperimental({
     resultList.replaceChildren();
     for (const photo of session.getSuggestions()) {
       const photoItem = makeElement("li", "face-experimental__photo");
-      photoItem.append(makeElement("h3", "", "Photo sélectionnée"));
+      photoItem.append(makeElement("h3", "", photoNames.get(photo.photoId) ?? "Photo sélectionnée"));
       if (photo.faces.length === 0) {
         photoItem.append(makeElement("p", "", "Aucun visage détecté."));
       }
@@ -573,6 +573,15 @@ export async function mountFaceExperimental({
   });
   refreshProfiles();
   refreshPhotoChoices();
+  // Les fiches ajoutées, renommées ou supprimées dans Famille apparaissent dans la liste des personnes.
+  const memberListElement = document.querySelector("#member-list");
+  if (memberListElement) new MutationObserver(() => refreshProfiles()).observe(memberListElement, { childList: true });
+  // Les photos importées depuis la dernière visite apparaissent à l'ouverture de Famille.
+  const familyViewElement = document.querySelector("#view-famille");
+  if (familyViewElement) {
+    new MutationObserver(() => { if (!familyViewElement.hidden) refreshPhotoChoices(); })
+      .observe(familyViewElement, { attributes: true, attributeFilter: ["hidden"] });
+  }
   const unsubscribeMemberDeleted = subscribeMemberDeleted?.(async profileId => {
     await session.onMemberDeleted(profileId);
     renderSuggestions();

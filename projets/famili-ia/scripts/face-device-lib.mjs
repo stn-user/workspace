@@ -40,11 +40,20 @@ export async function connect() {
   const pending = new Map();
   socket.addEventListener("message", event => {
     const message = JSON.parse(event.data);
+    if (message.method === "Page.javascriptDialogOpening") {
+      dialogs.push({ type: message.params.type, message: message.params.message });
+      socket.send(JSON.stringify({ id: nextId++, method: "Page.handleJavaScriptDialog", params: { accept: true } }));
+      return;
+    }
     const handler = pending.get(message.id);
     if (!handler) return;
     pending.delete(message.id);
     if (message.error) handler.reject(new Error(message.error.message));
     else handler.resolve(message.result);
+  });
+  socket.addEventListener("close", () => {
+    for (const handler of pending.values()) handler.reject(new Error("Connexion CDP fermée."));
+    pending.clear();
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => {
     const id = nextId++;
@@ -52,6 +61,8 @@ export async function connect() {
     socket.send(JSON.stringify({ id, method, params }));
   });
   await call("Runtime.enable");
+  await call("Page.enable");
+  const dialogs = [];
   async function evaluate(expression) {
     const result = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) {
@@ -59,7 +70,7 @@ export async function connect() {
     }
     return result.result.value;
   }
-  return { call, evaluate, close: () => socket.close(), url: target.url };
+  return { call, evaluate, dialogs, close: () => socket.close(), url: target.url };
 }
 
 // Échantillon mémoire, thermique et batterie lu par ADB ; ne contient aucune donnée de l'application.
