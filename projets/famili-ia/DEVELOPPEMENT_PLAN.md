@@ -2130,6 +2130,26 @@ kit exporté par `export-aurore-kit.js`. Documentation synchronisée (`MAQUETTE_
 `settings-structure` Playwright (34), build et `--check` du kit réussis ; builds dédiés, appareil
 réel, 320/820 px, mode sombre et `TEST_UTILISATEUR.md` non vérifiés. **La phase 7ter reste ouverte.**
 
+**U-05 — Audit de vérité produit sur l'identification des membres : livré le 14 décembre 2026**
+([rapport](./docs/ux/u05-audit-verite-identification.md)), sans modification de code. Constat :
+moteur (détection, profils, associations manuelles confirmées, révocation, coffre Android) implémenté
+et testé sur données synthétiques, mais monté seulement dans `face-test` ou `VITE_FACE_MEMORY=1` ; rien
+dans le build standard ; écriture automatique bloquée (`FACE_AUTOMATIC_ASSOCIATIONS_QUALIFIED = false`) ;
+E.4/E.5/E.6 ouvertes. Recherche d'une personne opérationnelle par annotations manuelles. La phrase
+« Pas encore disponible dans cette version : aucune photo n'est analysée » est partiellement exacte.
+**Recommandation : option B** (présenter ce qui existe, l'identification automatique « à venir », sans
+« rapprochement automatique » ni pastille Bêta) ; la correction de la démo, du prototype et des
+libellés est soumise à la décision du responsable produit. Preuves : 178 tests Node ciblés réussis ;
+Playwright faciaux 19 réussis, 1 test périmé en échec (`face-reference-worker`, protocole v2). Aucun essai
+sur appareil. **La phase 7ter reste ouverte.**
+
+**U-06 — Préparation de l'activation contrôlée de l'identification : livré le 14 décembre 2026**
+([rapport](./docs/ux/u06-activation-controlee-identification.md)), sans modification de code.
+Recommandation : **option B**. Aucun obstacle technique ne rend la fonction impossible ; à faire avant
+une version d'essai Android dédiée : profil de build avec poids (W1), validation du coffre natif sur
+appareil (W2), première exécution du parcours de bout en bout (W3), habillage produit (W4), soit 4 à
+7 j.p. ; autorisation du responsable requise pour des photos réelles (W5). Standard inchangé.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

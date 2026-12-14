@@ -1,4 +1,4 @@
-param([switch]$CheckOnly, [switch]$SemanticTest, [switch]$VisionTest, [switch]$Siglip2Test, [switch]$Siglip2Pilot)
+param([switch]$CheckOnly, [switch]$SemanticTest, [switch]$VisionTest, [switch]$Siglip2Test, [switch]$Siglip2Pilot, [switch]$FaceTest)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -7,6 +7,7 @@ if ($SemanticTest) { $selectedProfiles += 'semantic' }
 if ($VisionTest) { $selectedProfiles += 'vision' }
 if ($Siglip2Test) { $selectedProfiles += 'siglip2' }
 if ($Siglip2Pilot) { $selectedProfiles += 'siglip2-pilot' }
+if ($FaceTest) { $selectedProfiles += 'face' }
 if ($selectedProfiles.Count -gt 1) { throw 'Choose only one Android test profile.' }
 
 $project = Split-Path -Parent $PSScriptRoot
@@ -67,10 +68,10 @@ if ($CheckOnly) { return }
 
 Push-Location $project
 try {
-    $buildScript = if ($Siglip2Pilot) { 'build:siglip2-pilot' } elseif ($Siglip2Test) { 'build:siglip2-test' } elseif ($VisionTest) { 'build:vision-test' } elseif ($SemanticTest) { 'build:semantic-test' } else { 'build' }
-    $gradleVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'Siglip2Test' } elseif ($VisionTest) { 'VisionTest' } elseif ($SemanticTest) { 'SemanticTest' } else { 'Debug' }
-    $apkVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'siglip2Test' } elseif ($VisionTest) { 'visionTest' } elseif ($SemanticTest) { 'semanticTest' } else { 'debug' }
-    $apkName = if ($Siglip2Test -or $Siglip2Pilot) { 'app-siglip2Test.apk' } elseif ($VisionTest) { 'app-visionTest.apk' } elseif ($SemanticTest) { 'app-semanticTest.apk' } else { 'app-debug.apk' }
+    $buildScript = if ($Siglip2Pilot) { 'build:siglip2-pilot' } elseif ($Siglip2Test) { 'build:siglip2-test' } elseif ($VisionTest) { 'build:vision-test' } elseif ($SemanticTest) { 'build:semantic-test' } elseif ($FaceTest) { 'build:face-test' } else { 'build' }
+    $gradleVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'Siglip2Test' } elseif ($VisionTest) { 'VisionTest' } elseif ($SemanticTest) { 'SemanticTest' } elseif ($FaceTest) { 'FaceTest' } else { 'Debug' }
+    $apkVariant = if ($Siglip2Test -or $Siglip2Pilot) { 'siglip2Test' } elseif ($VisionTest) { 'visionTest' } elseif ($SemanticTest) { 'semanticTest' } elseif ($FaceTest) { 'faceTest' } else { 'debug' }
+    $apkName = if ($Siglip2Test -or $Siglip2Pilot) { 'app-siglip2Test.apk' } elseif ($VisionTest) { 'app-visionTest.apk' } elseif ($SemanticTest) { 'app-semanticTest.apk' } elseif ($FaceTest) { 'app-faceTest.apk' } else { 'app-debug.apk' }
     if ($Siglip2Test -or $Siglip2Pilot) {
         $env:VITE_SIGLIP2_ANDROID_TEST = '1'
     } else {
@@ -99,13 +100,21 @@ if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Gradle finished 
 if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
 $badging = @(& (Join-Path $buildTools 'aapt.exe') dump badging $apk)
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read the packaged Android manifest.' }
-$expectedApplicationId = if ($Siglip2Test -or $Siglip2Pilot) { "$($config.appId).siglip2test" } elseif ($VisionTest) { "$($config.appId).visiontest" } elseif ($SemanticTest) { "$($config.appId).semantictest" } else { $config.appId }
+$expectedApplicationId = if ($Siglip2Test -or $Siglip2Pilot) { "$($config.appId).siglip2test" } elseif ($VisionTest) { "$($config.appId).visiontest" } elseif ($SemanticTest) { "$($config.appId).semantictest" } elseif ($FaceTest) { "$($config.appId).facetest" } else { $config.appId }
 $expectedPackage = "^package: name='$([regex]::Escape($expectedApplicationId))'"
 if (-not ($badging -match $expectedPackage)) { throw 'APK package does not match capacitor.config.json appId.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($apk)
 try {
     if (-not $archive.GetEntry('assets/public/index.html')) { throw 'APK does not contain the bundled web entry point.' }
+    $onnxEntries = @($archive.Entries | Where-Object { $_.FullName -match '\.onnx$' })
+    if ($FaceTest) {
+        foreach ($modelName in @('face_detection_yunet_2023mar.onnx', 'face_recognition_sface_2021dec.onnx')) {
+            if (-not $archive.GetEntry("assets/public/tests/fixtures/face-models/$modelName")) { throw "Face model missing from the face-test APK: $modelName" }
+        }
+    } elseif ($onnxEntries.Count -gt 0) {
+        throw 'A non-face profile must not package ONNX weights (FACE-007).'
+    }
 } finally {
     $archive.Dispose()
 }

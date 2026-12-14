@@ -49,6 +49,8 @@
     "android:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -CheckOnly",
     "android:debug": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1",
     "android:semantic-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -SemanticTest",
+    "android:face-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -FaceTest",
+    "check:face-isolation": "node scripts/check-face-isolation.mjs",
     "android:siglip2-test": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -Siglip2Test",
     "android:siglip2-pilot": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build-android-debug.ps1 -Siglip2Pilot",
     "android:local-ai-validation": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$env:VITE_LOCAL_AI_VALIDATION='1'; & .\\scripts\\build-android-debug.ps1\"",

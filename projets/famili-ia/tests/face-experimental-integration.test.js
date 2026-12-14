@@ -534,3 +534,21 @@ test("une association confirmée est consultable, retirable et corrigeable ; un 
   assert.equal(await session.removeAssociation(second.documentId, 1), true);
   assert.deepEqual(await session.listAssociations(), []);
 });
+
+test("refuser une proposition n'écrit aucune association et n'est plus proposé pour le meilleur candidat", async () => {
+  const { session, vault } = await enrolled({}, ["adult-a", "adult-b"]);
+  const run = () => session.startSuggestions([photoDescriptor("doc-1")], { noMinorsConfirmed: true });
+  await run();
+  const [photo] = session.getSuggestions();
+  const best = photo.faces[0].candidates[0].profileId;
+  assert.deepEqual(await session.rejectSuggestion(photo.photoId, 1), { photoId: photo.photoId, faceNumber: 1, dismissed: true });
+  assert.equal(session.getSuggestions()[0].faces[0].dismissed, true);
+  assert.deepEqual(await session.listAssociations(), []);
+  assert.equal(vault.state.associations.every(item => item.state === "rejected"), true);
+  await assert.rejects(session.confirmSuggestion(photo.photoId, 1, best), error => error.code === "suggestion-unavailable");
+  await assert.rejects(session.rejectSuggestion(photo.photoId, 1), error => error.code === "suggestion-unavailable");
+
+  await run();
+  const candidates = session.getSuggestions().at(-1).faces[0].candidates.map(candidate => candidate.profileId);
+  assert.equal(candidates.includes(best), false);
+});

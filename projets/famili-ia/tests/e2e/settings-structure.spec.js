@@ -75,8 +75,9 @@ test("l'identification est présentée par son bénéfice, avec ses garanties, s
   await expect(screen).toContainText("Rechercher une personne dans la Mémoire familiale");
   await expect(screen).toContainText("uniquement sur votre appareil");
   await expect(screen).toContainText("Aucune photo n'est envoyée");
-  await expect(screen).toContainText("distinct de la référence");
-  await expect(screen).toContainText("Bêta");
+  await expect(screen).toContainText("distinct du portrait");
+  await expect(page.locator("#settings-identification [data-identification-pill]")).toHaveText("À venir");
+  await expect(screen).not.toContainText(/sert à le reconnaître|Bêta/);
   await expect(screen).not.toContainText(TECHNICAL_TERMS);
   await expect(page.locator("#identification-status")).toContainText("Pas encore disponible dans cette version");
   await screen.getByRole("button", { name: /Gérer les personnes/ }).click();
@@ -92,7 +93,7 @@ test("les fonctions non stabilisées sont identifiées Expérimental ou Bêta, s
   await expect(items.nth(0).locator(".status-pill")).toHaveText("Expérimental");
   await expect(items.nth(1).locator(".status-pill")).toHaveText("Expérimental");
   await expect(items.nth(2).locator(".status-pill")).toHaveText("Bêta");
-  await expect(items.nth(3).locator(".status-pill")).toHaveText("Bêta");
+  await expect(items.nth(3).locator(".status-pill")).toHaveText("À venir");
   await expect(page.locator("#settings-experimental")).not.toContainText(TECHNICAL_TERMS);
 
   await page.goto("/#/assistant");

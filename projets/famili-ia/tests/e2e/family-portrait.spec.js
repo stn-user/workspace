@@ -43,7 +43,7 @@ test("le portrait est facultatif, local, modifiable et supprimable, sans effet s
   await expect(page.locator("#member-portrait-state")).toContainText("Aucun portrait");
   await expect(page.locator("#member-portrait-preview")).toHaveText("N");
   await expect(page.locator("#member-portrait-remove")).toBeHidden();
-  await expect(page.locator("#member-portrait-hint")).toContainText("Ce n'est pas une référence faciale");
+  await expect(page.locator("#member-portrait-hint")).toContainText("Ce n'est pas une référence d'identification");
 
   await page.setInputFiles("#member-portrait-input", { name: "nora.png", mimeType: "image/png", buffer: PNG_1X1 });
   await expect(page.locator("#member-portrait-preview img")).toBeVisible();

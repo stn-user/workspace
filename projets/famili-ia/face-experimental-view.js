@@ -20,12 +20,9 @@ function createTaskConsentPrompt() {
   const dialog = document.querySelector("#face-consent-dialog");
   if (!dialog) throw new Error("Le dialogue de consentement facial est indisponible.");
   dialog.querySelector("[data-face-consent-purpose]").textContent =
-    "Build de test non qualifié. Les gabarits et associations confirmées sont conservés dans le coffre local Android ; le traitement reste local.";
+    "Version d'essai : les visages des photos choisies sont analysés sur cet appareil pour vous proposer des personnes autorisées. Aucune photo ni aucun gabarit ne quitte l'appareil.";
   dialog.querySelector("[data-face-consent-results]").textContent =
-    "Les 1 à 3 meilleurs candidats et leur score brut sont des suggestions seulement. Aucune association n'est écrite sans confirmation manuelle.";
-  dialog.querySelector("[data-face-consent-receipt]").textContent =
-    "L'accord s'applique uniquement à cette tâche. E.4 reste ouverte ; aucune qualification ni FAR n'est revendiqué.";
-
+    "Vous recevez au plus trois propositions par visage et vous les confirmez ou les refusez. Rien n'est associé sans votre action. La fiabilité n'est pas encore qualifiée.";
   const acknowledge = dialog.querySelector("[data-face-consent-acknowledge]");
   const accept = dialog.querySelector("[data-face-consent-accept]");
   const refuse = dialog.querySelector("[data-face-consent-refuse]");
@@ -140,10 +137,10 @@ export async function mountFaceExperimental({
   const panel = makeElement("section", "ui-card face-experimental");
   panel.setAttribute("aria-labelledby", "face-experimental-title");
   panel.append(
-    makeElement("p", "eyebrow", "MÉMOIRE FAMILIALE · VISAGES"),
-    makeElement("h2", "", "Suggestions de visages"),
+    makeElement("p", "eyebrow", "FAMILLE · VERSION D'ESSAI"),
+    makeElement("h2", "", "Retrouver vos proches dans vos souvenirs"),
     makeElement("p", "face-experimental__warning",
-      "Traitement local sur cet appareil. Aucune qualification biométrique ni FAR n'est revendiqué et les scores bruts ne sont pas calibrés. N'utilisez que des données synthétiques tant que l'usage de données réelles n'est pas autorisé. Toute association exige votre confirmation manuelle et reste dans le coffre local.")
+      "Traitement local sur cet appareil : aucune photo ni aucun gabarit n'est envoyé. Famili-IA vous propose des personnes, vous confirmez ou vous refusez : rien n'est associé sans votre action. La fiabilité n'est pas encore qualifiée et les scores affichés sont indicatifs.")
   );
   panel.querySelector("h2").id = "face-experimental-title";
 
@@ -157,7 +154,9 @@ export async function mountFaceExperimental({
   panel.append(adultOnlyLabel);
 
   const profileSection = makeElement("fieldset", "face-experimental__group");
-  profileSection.append(makeElement("legend", "", "Titulaire majeur et référence"));
+  profileSection.append(makeElement("legend", "", "1. Une personne et sa photo de référence"));
+  profileSection.append(makeElement("p", "face-experimental__hint",
+    "La photo de référence se choisit ici, séparément. Le portrait de la fiche n'est pas utilisé pour identifier la personne."));
   const profileSelect = document.createElement("select");
   profileSelect.className = "ui-input";
   profileSelect.dataset.faceProfile = "";
@@ -181,7 +180,7 @@ export async function mountFaceExperimental({
   ));
   profileSection.append(individualLabel);
 
-  const authorizeButton = makeElement("button", "ui-button ui-button--secondary", "Confirmer l'autorisation pour cette session");
+  const authorizeButton = makeElement("button", "ui-button ui-button--secondary", "Enregistrer l'autorisation de cette personne");
   authorizeButton.type = "button";
   authorizeButton.dataset.faceAuthorize = "";
   profileSection.append(authorizeButton);
@@ -190,17 +189,17 @@ export async function mountFaceExperimental({
   referenceInput.type = "file";
   referenceInput.accept = "image/jpeg,image/png";
   referenceInput.dataset.faceReference = "";
-  appendLabeledControl(profileSection, "Photo de référence (une seule personne adulte)", referenceInput);
-  const enrollButton = makeElement("button", "ui-button", "Enregistrer une référence dans le coffre local");
+  appendLabeledControl(profileSection, "Photo de référence (cette personne seule, adulte)", referenceInput);
+  const enrollButton = makeElement("button", "ui-button", "Créer la référence sur cet appareil");
   enrollButton.type = "button";
   enrollButton.dataset.faceEnroll = "";
   profileSection.append(enrollButton);
   panel.append(profileSection);
 
   const analysisSection = makeElement("fieldset", "face-experimental__group");
-  analysisSection.append(makeElement("legend", "", "Photos de l'inventaire local"));
+  analysisSection.append(makeElement("legend", "", "2. Photos à analyser"));
   analysisSection.append(makeElement("p", "face-experimental__hint",
-    "Seules les photos importées dans cette session, dont la copie est encore disponible, peuvent être analysées. Aucune photo n'est lue avant votre accord pour la tâche."));
+    "Seules les photos importées pendant cette session, dont la copie est encore disponible, peuvent être analysées. Aucune photo n'est lue avant votre accord pour la tâche."));
   const photoList = makeElement("ul", "face-experimental__photo-choices");
   photoList.dataset.facePhotos = "";
   photoList.setAttribute("aria-label", "Photos indexables");
@@ -209,7 +208,7 @@ export async function mountFaceExperimental({
   skippedList.setAttribute("aria-label", "Photos non indexables");
   const refreshPhotosButton = makeElement("button", "ui-button ui-button--secondary", "Actualiser la liste");
   refreshPhotosButton.type = "button";
-  const analyzeButton = makeElement("button", "ui-button", "Afficher les suggestions");
+  const analyzeButton = makeElement("button", "ui-button", "Proposer des personnes");
   analyzeButton.type = "button";
   analyzeButton.dataset.faceAnalyze = "";
   analysisSection.append(photoList, skippedList, refreshPhotosButton, analyzeButton);
@@ -237,11 +236,11 @@ export async function mountFaceExperimental({
   taskStepList = taskSteps;
   taskErrorList = taskErrors;
 
-  const withdrawButton = makeElement("button", "ui-button ui-button--secondary", "Retirer l'autorisation du profil et purger ses dérivés");
+  const withdrawButton = makeElement("button", "ui-button ui-button--secondary", "Retirer l'autorisation de cette personne et supprimer sa référence");
   withdrawButton.type = "button";
   withdrawButton.dataset.faceWithdraw = "";
   panel.append(withdrawButton);
-  const purgeButton = makeElement("button", "ui-button ui-button--secondary", "Purger gabarits et associations du coffre");
+  const purgeButton = makeElement("button", "ui-button ui-button--secondary", "Tout supprimer : références et associations");
   purgeButton.type = "button";
   purgeButton.dataset.facePurge = "";
   panel.append(purgeButton);
@@ -337,13 +336,15 @@ export async function mountFaceExperimental({
       }
       for (const face of photo.faces) {
         const faceItem = makeElement("div", "face-experimental__suggestion");
-        if (face.status !== "suggestion") {
-          faceItem.append(makeElement("p", "", `Visage ${face.faceNumber} : aucune suggestion.`));
+        if (face.dismissed) {
+          faceItem.append(makeElement("p", "", `Visage ${face.faceNumber} : proposition refusée.`));
+        } else if (face.status !== "suggestion") {
+          faceItem.append(makeElement("p", "", `Visage ${face.faceNumber} : aucune proposition.`));
         } else {
-          faceItem.append(makeElement("p", "", `Visage ${face.faceNumber} : ${face.candidates.length} candidat(s), score brut non calibré.`));
+          faceItem.append(makeElement("p", "", `Visage ${face.faceNumber} : ${face.candidates.length} proposition(s), score indicatif non calibré.`));
           for (const candidate of face.candidates) {
             const candidateName = names.get(candidate.profileId) || "un profil autorisé";
-            faceItem.append(makeElement("p", "", `${candidateName} — score brut ${String(candidate.score)}`));
+            faceItem.append(makeElement("p", "", `${candidateName} — score ${String(candidate.score)}`));
             const confirmButton = makeElement("button", "ui-button ui-button--secondary",
               face.confirmedProfileId === candidate.profileId ? "Association confirmée" : `Confirmer ${candidateName}`);
             confirmButton.type = "button";
@@ -352,7 +353,7 @@ export async function mountFaceExperimental({
               confirmButton.disabled = true;
             try {
               await session.confirmSuggestion(photo.photoId, face.faceNumber, candidate.profileId);
-              status.textContent = "Association enregistrée dans le coffre local après votre confirmation. Elle ne contient pas le score.";
+              status.textContent = "Association enregistrée sur cet appareil après votre confirmation.";
               renderSuggestions();
               void renderAssociations().catch(showError);
             } catch (error) {
@@ -361,6 +362,24 @@ export async function mountFaceExperimental({
             }
           });
             faceItem.append(confirmButton);
+          }
+          if (!face.confirmedProfileId) {
+            const refuseButton = makeElement("button", "ui-button ui-button--secondary", "Aucune de ces personnes");
+            refuseButton.type = "button";
+            refuseButton.dataset.faceRefuse = "";
+            refuseButton.setAttribute("aria-label", `Refuser les propositions pour le visage ${face.faceNumber}`);
+            refuseButton.addEventListener("click", async () => {
+              refuseButton.disabled = true;
+              try {
+                await session.rejectSuggestion(photo.photoId, face.faceNumber);
+                status.textContent = "Proposition refusée ; aucune association n'a été écrite.";
+                renderSuggestions();
+              } catch (error) {
+                refuseButton.disabled = false;
+                status.textContent = error instanceof Error ? error.message : "Le refus n'a pas abouti.";
+              }
+            });
+            faceItem.append(refuseButton);
           }
         }
         photoItem.append(faceItem);
@@ -382,7 +401,7 @@ export async function mountFaceExperimental({
       const photo = photosByHash.get(association.documentId) ?? "Photo hors de cette session";
       const item = makeElement("li", "face-experimental__association");
       item.append(makeElement("p", "",
-        `${photo}, visage ${association.faceNumber} : ${person} — origine : reconnaissance faciale, confirmée par vous.`));
+        `${photo}, visage ${association.faceNumber} : ${person} — proposée par Famili-IA, confirmée par vous.`));
       const selectId = `face-correct-${association.documentId.slice(0, 8)}-${association.faceNumber}`;
       const select = document.createElement("select");
       select.id = selectId;
@@ -433,7 +452,7 @@ export async function mountFaceExperimental({
   function showError(error) {
     status.textContent = error instanceof Error
       ? error.message
-      : "Le traitement expérimental n'a pas abouti.";
+      : "L'opération n'a pas abouti.";
   }
 
   const updateControlsSafely = () => {
@@ -457,7 +476,7 @@ export async function mountFaceExperimental({
     if (busy) return;
     try {
       await session.authorizeProfile(profileId, { individuallyAuthorized, adultConfirmedByHolder });
-      status.textContent = "Autorisation individuelle déclarée pour cette session ; le gabarit reste dans le coffre local.";
+      status.textContent = "Autorisation enregistrée sur cet appareil ; vous pouvez la retirer à tout moment.";
       updateControlsSafely();
     } catch (error) {
       showError(error);
@@ -472,10 +491,10 @@ export async function mountFaceExperimental({
     if (busy) return;
     busy = true;
     updateControlsSafely();
-    status.textContent = "Création d'une référence locale en cours ; elle sera conservée dans le coffre.";
+    status.textContent = "Création de la référence sur cet appareil en cours.";
     try {
       await session.enrollReference({ profileId, file, noMinorsConfirmed });
-      status.textContent = "Référence enregistrée dans le coffre local ; le profil et la photo originale n'ont pas été modifiés.";
+      status.textContent = "Référence créée sur cet appareil ; la fiche, son portrait et la photo originale n'ont pas été modifiés.";
     } catch (error) {
       showError(error);
     } finally {
@@ -491,7 +510,7 @@ export async function mountFaceExperimental({
     if (busy) return;
     busy = true;
     updateControlsSafely();
-    status.textContent = "Traitement local expérimental en cours ; les suggestions ne sont pas des associations.";
+    status.textContent = "Analyse locale en cours ; les propositions ne sont pas des associations.";
     try {
       const files = createSelectionDescriptors(selectedIds, getInventoryDocuments(), assetProviders);
       photoNames.clear();

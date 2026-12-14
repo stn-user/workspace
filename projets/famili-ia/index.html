@@ -377,6 +377,7 @@
           <ul class="member-list" id="memory-group-list" aria-labelledby="memory-groups-title"></ul>
           <button class="ui-button ui-button--secondary" type="button" id="add-memory-group">Créer un groupe</button>
         </section>
+        <div id="face-experimental-root" hidden></div>
         <div class="family-panels">
           <section class="ui-card household-panel">
             <div class="section-heading"><h2>Retrouver les documents</h2><button class="ui-button ui-button--text" type="button" data-open-view="vos-donnees">Voir tout</button></div>
@@ -392,7 +393,6 @@
             <button class="ui-button ui-button--secondary" type="button" data-open-view="recherche">Ouvrir Recherche</button>
           </section>
         </div>
-        <div id="face-experimental-root" hidden></div>
       </section>
 
       <section class="view alerts-view aurore-kit" id="view-alertes" data-view="alertes" aria-labelledby="alerts-title" hidden>
@@ -726,16 +726,16 @@
           </section>
 
           <section class="settings-screen" id="settings-identification" data-settings-screen="identification" aria-label="Identification des membres de la famille" hidden>
-            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs et rapprochez les photos qui leur sont liées. <span class="status-pill status-pill--beta">Bêta</span></p>
+            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs. Famili-IA peut vous proposer qui apparaît sur une photo ; vous confirmez ou vous refusez. <span class="status-pill status-pill--beta" data-identification-pill>À venir</span></p>
             <ul class="benefit-list">
               <li>Rechercher une personne dans la Mémoire familiale.</li>
-              <li>Rapprocher les photos liées à un proche.</li>
+              <li>Recevoir des propositions de personnes sur vos photos, sans rien associer sans votre action.</li>
               <li>Organiser vos souvenirs par personne.</li>
             </ul>
             <p class="identification-status" id="identification-status" role="status" aria-live="polite"></p>
             <p class="lilac-note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Le traitement se fait uniquement sur votre appareil. Aucune photo n'est envoyée à un service extérieur.</p>
             <ul class="benefit-list">
-              <li>Le portrait d'un proche sert à le reconnaître dans l'application. Il est distinct de la référence utilisée pour l'identification, que vous autorisez séparément.</li>
+              <li>Le portrait d'un proche illustre seulement sa fiche. Il n'est pas utilisé pour l'identifier : la référence d'identification est une autre photo, distincte du portrait, que vous autorisez séparément.</li>
               <li>Vous donnez votre accord avant chaque analyse, et chaque personne doit être autorisée.</li>
               <li>Vous pouvez consulter, corriger ou supprimer un rapprochement.</li>
             </ul>
@@ -749,7 +749,7 @@
               <li data-capability="writing"><div class="experimental-head"><strong>Réponses rédigées sur l'appareil</strong><span class="status-pill status-pill--experimental">Expérimental</span></div><small data-experimental-status></small><button class="row" type="button" data-open-view="assistant"><span class="menu-label"><b>Ouvrir l'Assistant</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
               <li data-capability="deadlines"><div class="experimental-head"><strong>Échéances proposées</strong><span class="status-pill status-pill--experimental">Expérimental</span></div><small>Des échéances repérées dans vos documents, que vous confirmez vous-même.</small><button class="row" type="button" data-open-view="alertes"><span class="menu-label"><b>Ouvrir Rappels</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
               <li data-capability="visual"><div class="experimental-head"><strong>Recherche visuelle</strong><span class="status-pill status-pill--beta">Bêta</span></div><small data-experimental-status></small><button class="row" type="button" data-open-view="recherche"><span class="menu-label"><b>Ouvrir la Recherche</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
-              <li data-capability="identification"><div class="experimental-head"><strong>Identification des membres de la famille</strong><span class="status-pill status-pill--beta">Bêta</span></div><small data-experimental-status></small><button class="row" type="button" data-settings-open="identification"><span class="menu-label"><b>Voir le détail</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
+              <li data-capability="identification"><div class="experimental-head"><strong>Identification des membres de la famille</strong><span class="status-pill status-pill--beta" data-identification-pill>À venir</span></div><small data-experimental-status></small><button class="row" type="button" data-settings-open="identification"><span class="menu-label"><b>Voir le détail</b></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button></li>
             </ul>
           </section>
           <section class="settings-screen" id="settings-data" data-settings-screen="data" aria-label="Données et confidentialité" hidden>
@@ -1123,7 +1123,7 @@
         <div class="member-portrait-preview" id="member-portrait-preview" aria-hidden="true"></div>
         <div class="member-portrait-copy">
           <span class="ui-label" id="member-portrait-label">Portrait (facultatif)</span>
-          <small id="member-portrait-hint">Une photo carrée réduite, conservée sur cet appareil pour reconnaître cette personne dans Famili-IA. Ce n'est pas une référence faciale et elle n'autorise aucune analyse de visage.</small>
+          <small id="member-portrait-hint">Une photo carrée réduite, conservée sur cet appareil pour illustrer cette fiche. Ce n'est pas une référence d'identification et elle n'autorise aucune analyse de visage.</small>
           <p class="member-portrait-state" id="member-portrait-state" role="status" aria-live="polite"></p>
           <div class="member-portrait-actions">
             <button class="ui-button ui-button--secondary" id="member-portrait-choose" type="button" aria-describedby="member-portrait-hint">Ajouter un portrait</button>

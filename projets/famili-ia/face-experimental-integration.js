@@ -502,7 +502,7 @@ export function createFaceExperimentalSession({
     async confirmSuggestion(photoId, faceNumber, profileId) {
       const photo = suggestions.find(item => item.photoId === photoId);
       const face = photo?.faces.find(item => item.faceNumber === faceNumber);
-      if (!face || face.status !== "suggestion" || face.confirmedProfileId
+      if (!face || face.status !== "suggestion" || face.confirmedProfileId || face.dismissed
         || !face.candidates.some(candidate => candidate.profileId === profileId)
         || !isFaceAuthorizationActive(profileMap.get(profileId))) {
         throw new FaceExperimentalError("suggestion-unavailable", "Cette suggestion ne peut pas être confirmée.");
@@ -519,6 +519,28 @@ export function createFaceExperimentalSession({
       });
       face.confirmedProfileId = profileId;
       return { photoId, faceNumber, profileId, confirmed: true };
+    },
+    // Refus d'une suggestion : aucune association n'est écrite. Le coffre garde un seul enregistrement par
+    // visage : le meilleur candidat refusé n'est pas reproposé ; les autres peuvent réapparaître à la réindexation.
+    async rejectSuggestion(photoId, faceNumber) {
+      const photo = suggestions.find(item => item.photoId === photoId);
+      const face = photo?.faces.find(item => item.faceNumber === faceNumber);
+      if (!face || face.status !== "suggestion" || face.confirmedProfileId || face.dismissed) {
+        throw new FaceExperimentalError("suggestion-unavailable", "Cette suggestion ne peut pas être refusée.");
+      }
+      const documentId = documentIdByPhotoId.get(photoId);
+      if (!documentId) {
+        throw new FaceExperimentalError("photo-identity-unavailable", "L'identifiant local de la photo n'est pas disponible.");
+      }
+      await vault.putAssociation({
+        documentId,
+        faceNumber,
+        profileId: face.candidates[0].profileId,
+        createdAt: new Date(now()).toISOString(),
+        state: "rejected"
+      });
+      face.dismissed = true;
+      return { photoId, faceNumber, dismissed: true };
     },
     // Annule la tâche d'indexation en cours : aucune nouvelle photo n'est lue (FACE-017).
     cancelSuggestions() {

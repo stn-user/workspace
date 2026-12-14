@@ -44,6 +44,9 @@ android {
     namespace = "fr.familiia.app"
     compileSdk = rootProject.ext.compileSdkVersion
     ndkVersion '27.3.13750724'
+    // Les tests instrumentés visent debug par défaut ; `-PfamiliaTestBuildType=faceTest` les exécute sur l'application
+    // `.facetest` pour ne jamais désinstaller l'application standard d'un appareil.
+    testBuildType (project.findProperty('familiaTestBuildType') ?: 'debug').toString()
     defaultConfig {
         applicationId "fr.familiia.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -91,6 +94,13 @@ android {
             initWith getByName('debug')
             applicationIdSuffix '.siglip2test'
             versionNameSuffix '-siglip2-test'
+            matchingFallbacks = ['debug']
+        }
+        faceTest {
+            // Campagne contrôlée d'identification des membres (FACE-034) : stockage et coffre isolés du standard.
+            initWith getByName('debug')
+            applicationIdSuffix '.facetest'
+            versionNameSuffix '-face-test'
             matchingFallbacks = ['debug']
         }
         release {

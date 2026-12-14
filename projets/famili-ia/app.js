@@ -8055,10 +8055,10 @@ function statusPill(kind, label) {
 // L'identification est présentée par son bénéfice ; les causes techniques restent dans le diagnostic avancé.
 function describeIdentificationStatus(entry) {
   if (!entry) return "";
-  if (entry.state === "available") return "Disponible : l'identification est activée dans cette version.";
+  if (entry.state === "available") return "Version d'essai disponible : choisissez une personne dans Famille. Vous confirmez ou refusez chaque proposition.";
   if (entry.state === "unavailable") return "Temporairement indisponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
   return entry.cause === "feature-disabled"
-    ? "Pas encore disponible dans cette version : aucune photo n'est analysée."
+    ? "Pas encore disponible dans cette version : aucune photo n'est analysée. Aujourd'hui, indiquez vous-même les personnes sur une photo ; vous les retrouvez dans Recherche."
     : "Non disponible sur cet appareil. Vos annotations manuelles et la recherche restent disponibles.";
 }
 
@@ -8089,6 +8089,10 @@ function renderDeviceCapabilities() {
   const view = collectDeviceCapabilities();
   const byId = Object.fromEntries(view.items.map(entry => [entry.id, entry]));
   const identification = describeIdentificationStatus(byId.faces);
+  const identificationReady = ["available", "limited"].includes(byId.faces?.state);
+  document.querySelectorAll("[data-identification-pill]").forEach(pill => {
+    pill.textContent = identificationReady ? "Version d'essai" : "À venir";
+  });
   const identificationStatus = document.querySelector("#identification-status");
   if (identificationStatus) {
     identificationStatus.dataset.state = byId.faces?.state ?? "";
