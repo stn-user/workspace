@@ -344,8 +344,8 @@ test("les paramètres regroupent le profil et gardent les accès adaptés au mob
   await expect(appSettings.locator(".i")).toHaveCSS("stroke-width", "1.8px");
   await expect(appSettings.locator(".i")).toHaveCSS("stroke-linecap", "round");
 
-  const profileLink = page.locator('#view-maison nav [data-open-view="profil"]');
-  await profileLink.click();
+  await page.locator("#open-app-settings").click();
+  await page.locator('#settings-root [data-settings-open="profile"]').click();
   await expect(page).toHaveURL(/#\/plus\?section=profile$/);
   await expect(page.locator("#view-plus")).toBeVisible();
   await expect(page.locator("#settings-root")).toBeHidden();

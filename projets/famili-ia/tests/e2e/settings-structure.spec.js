@@ -71,18 +71,21 @@ test("les réglages d'alertes restent dans Rappels : Paramètres n'en est que l'
 test("l'identification est présentée par son bénéfice, avec ses garanties, sans terme technique", async ({ page }) => {
   await open(page, "/#/plus?section=identification");
   const screen = page.locator("#settings-identification");
-  await expect(screen).toContainText("Retrouvez les personnes de votre famille");
-  await expect(screen).toContainText("Rechercher une personne dans la Mémoire familiale");
-  await expect(screen).toContainText("uniquement sur votre appareil");
+  await expect(screen).toContainText("Famili-IA retrouve les personnes de votre famille");
+  await expect(screen).toContainText("sur cet appareil");
   await expect(screen).toContainText("Aucune photo n'est envoyée");
-  await expect(screen).toContainText("distincte du portrait");
+  await expect(screen).toContainText("Un accord est demandé avant chaque analyse");
+  await expect(screen).toContainText("n'est jamais utilisé pour reconnaître");
+  const words = (await screen.innerText()).split(/\s+/).filter(Boolean).length;
+  expect(words).toBeLessThanOrEqual(150);
+  await expect(page.locator("[data-face-settings]")).toBeHidden();
   await expect(page.locator("#settings-identification [data-identification-pill]")).toHaveText("Version d'évaluation");
   await expect(screen).not.toContainText(/sert à le reconnaître|Bêta/);
   await expect(screen).not.toContainText(TECHNICAL_TERMS);
   await expect(page.locator("#identification-status")).toContainText("disponible dans la version d'évaluation");
   await expect(page.locator("#identification-status")).toContainText("cette version ne l'inclut pas");
   await expect(page.locator("#identification-status")).not.toContainText("Pas encore disponible");
-  await screen.getByRole("button", { name: /Gérer les personnes/ }).click();
+  await screen.getByRole("button", { name: /Ouvrir Identification/ }).click();
   await expect(page).toHaveURL(/#\/famille$/);
 });
 
@@ -145,4 +148,5 @@ test("Données et confidentialité reprend export, sessions, inventaire et effac
   await expect(screen.getByRole("button", { name: /Vos données/ })).toBeVisible();
   await expect(page.locator("#purge-all-data")).toBeVisible();
   await expect(screen).not.toContainText("drive.file");
+  expect((await screen.innerText()).split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(150);
 });

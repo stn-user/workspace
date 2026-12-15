@@ -5721,6 +5721,10 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .identification-links .ui-button { min-height: 48px; }
 .identification-people { display: grid; gap: 0.5rem; }
 .ui-progress { width: 100%; height: 0.75rem; accent-color: var(--ui-brand); }
+.home-memories-strip { display: flex; gap: 0.5rem; margin: 0; padding: 0 0 0.25rem; list-style: none; overflow-x: auto; }
+.home-memories-strip .ui-thumb { width: 88px; min-width: 88px; }
+.privcard .face-experimental__check { display: flex; align-items: flex-start; gap: 0.5rem; min-height: 48px; }
+.privcard .face-experimental__check input { flex: none; width: 24px; height: 24px; }
 .search-view .search-mode { margin: 0.5rem 0; }
 .search-view[data-search-mode="docs"] .photos-search-panel,
 .search-view[data-search-mode="docs"] #moments-life-search,

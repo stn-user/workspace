@@ -4482,6 +4482,81 @@ document.querySelector("#mark-alerts-read").addEventListener("click", (event) =>
 /**
  * Initialization - Render Accueil dashboard with state data
  */
+// Accueil : bande « Souvenirs récents » (photos locales les plus récemment importées) et carte « photos à confirmer ».
+function renderHomeMemories(inventory) {
+  const section = document.querySelector('#home-memories');
+  const list = document.querySelector('#home-memories-list');
+  if (!section || !list) return;
+  const photos = inventory.filter(isPhotoDocument)
+    .filter(photo => typeof photo.id === 'string' && photo.id && getInventorySource(photo) !== 'demo')
+    .sort((first, second) => (Date.parse(second.importedAt || '') || 0) - (Date.parse(first.importedAt || '') || 0))
+    .slice(0, 6);
+  section.hidden = photos.length === 0;
+  list.replaceChildren(...photos.map(photo => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ui-thumb';
+    const name = photo.name || photo.originalName || 'Photo';
+    button.setAttribute('aria-label', `Ouvrir la photo ${name}`);
+    const source = getPhotoThumbnailDataUrl(photo.photoThumbnail);
+    if (source) {
+      const image = document.createElement('img');
+      image.src = source;
+      image.alt = '';
+      image.loading = 'lazy';
+      button.append(image);
+    } else {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'ui-thumb__placeholder';
+      button.append(placeholder);
+    }
+    button.addEventListener('click', () => openPhotoDetailsDialog(photo));
+    item.append(button);
+    return item;
+  }));
+}
+
+document.querySelector('#home-memories-all')?.addEventListener('click', () => {
+  showView('recherche');
+  setSearchMode('photos');
+});
+document.querySelector('#home-nudge')?.addEventListener('click', () => {
+  showView('famille', { params: { screen: 'a-confirmer' } });
+});
+
+// Carte « N photos à confirmer » : build d'évaluation seulement, jamais sans proposition en attente.
+function refreshHomeFace() {
+  const nudge = document.querySelector('#home-nudge');
+  if (!nudge) return;
+  nudge.hidden = true;
+  const session = faceMounted?.session;
+  if (!session) return;
+  void Promise.resolve(session.getReviewGroups()).then(groups => {
+    const count = groups.reduce((sum, group) => sum + group.items.length, 0);
+    nudge.hidden = count === 0;
+    document.querySelector('#home-nudge-title').textContent = formatCount(count, 'photo à confirmer', 'photos à confirmer');
+  }).catch(() => {});
+}
+
+// Paramètres › Identification : réglage automatique et suppression totale (build d'évaluation seulement).
+function wireIdentificationSettings(mounted) {
+  const panel = document.querySelector('[data-face-settings]');
+  if (!panel || !mounted) return;
+  panel.hidden = false;
+  const toggle = document.querySelector('#settings-face-automatic');
+  toggle.checked = mounted.isAutomatic();
+  toggle.addEventListener('change', () => mounted.setAutomatic(toggle.checked));
+  document.querySelector('#settings-face-purge').addEventListener('click', async () => {
+    const result = await mounted.purgeAll();
+    if (result) {
+      showDemoNotice('Références et identifications supprimées.');
+      refreshFamilyOrganiser();
+      if (familyScreen === 'membre' && familyMemberId) void renderFamilyMemberScreen(familyMemberId);
+    }
+  });
+}
+
 function renderAccueilDashboard() {
   const user = getCurrentUser();
   const alerts = getAlerts().filter(alert => !alert.status || alert.status === 'active');
@@ -4529,6 +4604,7 @@ function renderAccueilDashboard() {
     demo: 'Exemple fictif'
   };
   const recentDocumentsPanel = document.querySelector('#home-recent-documents');
+  renderHomeMemories(inventory);
   document.querySelector('#home-no-files').hidden = recentDocuments.length > 0;
   recentDocumentsPanel.innerHTML = recentDocuments.map(file => {
       const fileName = file.name || file.originalName || 'Fichier sans nom';
@@ -5408,20 +5484,6 @@ const familyStateReady = loadSavedFamilyState();
 function initHouseView(params = {}) {
   const category = [...document.querySelectorAll('[data-house-category]')]
     .some(tab => tab.dataset.houseCategory === params.filter) ? params.filter : 'tout';
-  const familyMembers = getFamilyMembers();
-  const familyCount = familyMembers.length;
-  document.querySelector('#house-family-count').textContent = familyCount
-    ? `${familyCount} fiche${familyCount > 1 ? 's' : ''} sur cet appareil`
-    : 'Aucune fiche sur cet appareil';
-  const avatars = document.querySelector('#house-family-avatars');
-  avatars.fallbackIcon ??= avatars.firstElementChild;
-  avatars.replaceChildren(...(familyCount
-    ? familyMembers.slice(0, 3).map(member => {
-      const initial = document.createElement('i');
-      renderMemberAvatarContent(initial, member);
-      return initial;
-    })
-    : [avatars.fallbackIcon]));
   renderEquipmentList(category);
   initCategoryTabs();
 
@@ -6277,6 +6339,7 @@ function renderFamilyScreen(params = {}) {
 
 /** Ligne Identification (build d'évaluation seulement) et décompte des groupes de l'accueil de Famille. */
 function refreshFamilyOrganiser() {
+  refreshHomeFace();
   const groupCount = getMemoryGroups().length;
   const groupsLine = document.querySelector('#family-groups-row-count');
   if (groupsLine) groupsLine.textContent = groupCount ? formatCount(groupCount, 'groupe', 'groupes') : 'Regrouper des membres (exemple : Parents)';
@@ -6626,6 +6689,8 @@ if (FACE_BUILD) {
       if (!mounted?.session) return;
       faceFeatureMounted = true;
       faceMounted = mounted;
+      wireIdentificationSettings(mounted);
+      refreshHomeFace();
       if (searchMode === 'photos') renderPhotoFilterChips();
       refreshFamilyOrganiser();
       faceAssociationsReader = () => mounted.session.listAssociations();

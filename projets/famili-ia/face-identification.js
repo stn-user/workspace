@@ -204,21 +204,17 @@ export async function mountFaceExperimental({
   status.setAttribute("aria-live", "polite");
   status.setAttribute("aria-atomic", "true");
 
-  // Réglages (déplacés dans Paramètres en R9) : identification automatique et suppression totale.
-  const settings = makeElement("details", "face-identification__settings");
-  settings.append(makeElement("summary", "", "Réglages de l'identification"));
-  const automaticToggle = document.createElement("input");
-  automaticToggle.type = "checkbox";
-  automaticToggle.dataset.faceAutomatic = "";
-  automaticToggle.checked = readAutomatic();
-  const automaticLabel = makeElement("label", "face-experimental__check");
-  automaticLabel.append(automaticToggle, document.createTextNode(
-    " Identifier automatiquement quand la confiance est suffisante (désactivé : tout passe par « À confirmer »)."
-  ));
-  const purgeButton = makeElement("button", "ui-button ui-button--secondary", "Tout supprimer : références et identifications");
-  purgeButton.type = "button";
-  purgeButton.dataset.facePurge = "";
-  settings.append(automaticLabel, purgeButton);
+  // Réglages : identification automatique et suppression totale, accessibles depuis Paramètres › Identification (R9).
+  const setAutomatic = value => {
+    try {
+      globalThis.localStorage?.setItem(AUTOMATIC_KEY, value ? "on" : "off");
+    } catch {
+      // Le réglage reste valable pour cette session seulement si le stockage est indisponible.
+    }
+    status.textContent = value
+      ? "Identification automatique activée pour les prochaines analyses."
+      : "Identification automatique désactivée : les prochaines analyses proposeront tout à relire. Les identifications existantes ne changent pas.";
+  };
 
   const associationsHeading = makeElement("h2", "section", "Photos identifiées, par personne");
   const associationsStatus = makeElement("p", "face-experimental__status");
@@ -235,7 +231,7 @@ export async function mountFaceExperimental({
   unknownDetails.append(resultList);
 
   panel.append(hubRoot, taskPanelElement, status,
-    associationsHeading, associationsStatus, associationList, unknownDetails, settings);
+    associationsHeading, associationsStatus, associationList, unknownDetails);
   root.append(panel);
 
   const showError = error => {
@@ -533,18 +529,7 @@ export async function mountFaceExperimental({
     }
   }
 
-  automaticToggle.addEventListener("change", () => {
-    try {
-      globalThis.localStorage?.setItem(AUTOMATIC_KEY, automaticToggle.checked ? "on" : "off");
-    } catch {
-      // Le réglage reste valable pour cette session seulement si le stockage est indisponible.
-    }
-    status.textContent = automaticToggle.checked
-      ? "Identification automatique activée pour les prochaines analyses."
-      : "Identification automatique désactivée : les prochaines analyses proposeront tout à relire. Les identifications existantes ne changent pas.";
-  });
-
-  purgeButton.addEventListener("click", async () => {
+  async function purgeAll() {
     try {
       const impact = await session.describeWithdrawal();
       const confirmed = await confirmDestructiveSheet({
@@ -560,15 +545,17 @@ export async function mountFaceExperimental({
       });
       if (!confirmed) {
         status.textContent = "Suppression annulée : rien n'a été modifié.";
-        return;
+        return null;
       }
-      const { removedTemplates, removedAssociations, removedSuggestions } = await session.purge();
-      status.textContent = `${removedTemplates} référence(s), ${removedAssociations} identification(s) et ${removedSuggestions} résultat(s) supprimés du coffre ou de la session. Les originaux ne sont pas supprimés.`;
+      const result = await session.purge();
+      status.textContent = `${result.removedTemplates} référence(s), ${result.removedAssociations} identification(s) et ${result.removedSuggestions} résultat(s) supprimés du coffre ou de la session. Les originaux ne sont pas supprimés.`;
       refreshProfiles();
+      return result;
     } catch (error) {
       showError(error);
+      return null;
     }
-  });
+  }
 
   // D-R7 : les propositions « Plus tard » conservées dans le coffre redeviennent des groupes à confirmer.
   const inventoryIdByHash = () => new Map(getInventoryDocuments()
@@ -602,6 +589,9 @@ export async function mountFaceExperimental({
     session,
     dispose: onPageHide,
     refresh: () => { if (getMembers) session.syncMembers(getMembers()); return refreshAll().catch(showError); },
-    openRecognize
+    openRecognize,
+    isAutomatic: readAutomatic,
+    setAutomatic,
+    purgeAll
   };
 }

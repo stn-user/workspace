@@ -50,8 +50,8 @@
           <button class="nav-item is-active" type="button" data-nav="accueil" aria-current="page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Accueil</button>
         <button class="nav-item" type="button" data-nav="recherche"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>Recherche</button>
                 <button class="nav-item" type="button" data-nav="famille"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Famille</button>
-        <button class="nav-item" type="button" data-nav="maison"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Maison</button>
-        <button class="nav-item" type="button" data-nav="alertes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>Alertes</button>
+        <button class="nav-item" type="button" data-nav="maison"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>        </svg>Foyer</button>
+                <button class="nav-item" type="button" data-nav="alertes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>Rappels</button>
         <button class="nav-item" type="button" data-nav="assistant"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Assistant</button>
         <button class="nav-item" type="button" data-nav="importer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Importer</button>
         <button class="nav-item" type="button" data-nav="vos-donnees"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>Vos données</button>
@@ -106,6 +106,11 @@
                 <button class="tile butter" type="button" data-open-view="vos-donnees"><span class="bub"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-folder"/></svg></span><span><b>Vos données</b><small>Consulter, exporter</small></span></button>
               </nav>
             </div>
+          </section>
+          <button type="button" class="row" id="home-nudge" hidden><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="home-file-label"><b id="home-nudge-title">Photos à confirmer</b><small>Identification · Version d'évaluation</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <section aria-labelledby="home-memories-title" id="home-memories" hidden>
+            <div class="section"><h2 id="home-memories-title">Souvenirs récents</h2><button class="seelink" type="button" id="home-memories-all">Tout voir</button></div>
+            <ul class="home-memories-strip" id="home-memories-list" aria-label="Photos récentes"></ul>
           </section>
           <section aria-labelledby="home-recent-title">
             <div class="section"><h2 id="home-recent-title">Fichiers récents</h2><button class="seelink" type="button" data-open-view="vos-donnees">Tout voir</button></div>
@@ -363,9 +368,6 @@
           </div>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Illustrations IA par défaut. Le statut est celui que vous avez renseigné.</p>
         </section>
-        <nav aria-label="Dans mon foyer">
-          <h2 class="section" id="house-profile-title">Profil et famille</h2><button class="row" type="button" data-open-view="profil" aria-labelledby="house-profile-title house-circle-label" aria-describedby="house-family-count"><span class="avs" id="house-family-avatars" aria-hidden="true"><span class="ic mint"><svg class="i"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span></span><span class="house-row-copy"><b id="house-circle-label">Mon cercle</b><small id="house-family-count"></small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-        </nav>
       </section>
 
       <section class="view family-view ui-prisme ui-prisme--inline" id="view-famille" data-view="famille" data-family-screen="home" aria-labelledby="family-title" hidden>
@@ -589,7 +591,7 @@
           <button class="row" type="button" id="connect-dropbox" data-import-source="dropbox" disabled><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-cloud"/></svg></span><span><b>Dropbox</b><small id="import-dropbox-availability">Vérification de la disponibilité…</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           </section>
           <details class="prov">
-          <summary>D’autres façons d’ajouter <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
+          <summary>Autres façons d’ajouter et formats <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
           <div class="import-options">
             <button class="ui-button ui-button--secondary import-option" type="button" data-action="folder" id="btn-folder">
               <span class="option-icon" aria-hidden="true">
@@ -621,10 +623,7 @@
             </button>
           </div>
           <p class="drop-formats" id="folder-selection-help" hidden>Sur mobile, choisissez plusieurs fichiers dans le dossier de votre choix : la sélection de dossier complète n'est pas prise en charge par l'application.</p>
-          </details>
-          <details class="prov">
-            <summary>Formats et limites d’import <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
-            <p class="drop-formats">Formats : .txt, .md, .pdf, .jpg, .jpeg, .png, .docx, .xlsx, .xls. Limites : 1 Mio par fichier texte/Word/Excel, 10 Mio par PDF et 20 Mio par photo. Les fichiers sont traités par lots pendant que l’application reste ouverte ; les originaux ne sont pas modifiés. Le contenu indexable dépend du format et de l’extraction disponible.</p>
+          <p class="drop-formats"><b>Formats et limites.</b> Formats : .txt, .md, .pdf, .jpg, .jpeg, .png, .docx, .xlsx, .xls. Limites : 1 Mio par fichier texte/Word/Excel, 10 Mio par PDF et 20 Mio par photo. Les fichiers sont traités par lots pendant que l’application reste ouverte ; les originaux ne sont pas modifiés. Le contenu indexable dépend du format et de l’extraction disponible.</p>
           </details>
           <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Traitement local. Ouvrir les options d’une source ne lance ni connexion ni import.</p>
           <section aria-labelledby="import-library-title">
@@ -764,21 +763,14 @@
           </section>
 
           <section class="settings-screen" id="settings-identification" data-settings-screen="identification" aria-label="Identification des membres de la famille" hidden>
-            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs. Famili-IA les identifie automatiquement lorsque la confiance est suffisante, vous propose un regroupement sinon, et vous gardez la main pour corriger. <span class="status-pill status-pill--beta" data-identification-pill>Version d'évaluation</span></p>
-            <ul class="benefit-list">
-              <li>Rechercher une personne dans la Mémoire familiale.</li>
-              <li>Laisser Famili-IA identifier les personnes sûres, relire les autres par groupe, et désactiver l'identification automatique.</li>
-              <li>Organiser vos souvenirs par personne.</li>
-            </ul>
+            <p class="lead">Famili-IA retrouve les personnes de votre famille dans vos photos, sur cet appareil : aucune photo n'est envoyée. <span class="status-pill status-pill--beta" data-identification-pill>Version d'évaluation</span></p>
             <p class="identification-status" id="identification-status" role="status" aria-live="polite"></p>
-            <p class="lilac-note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Le traitement se fait uniquement sur votre appareil. Aucune photo n'est envoyée à un service extérieur.</p>
-            <ul class="benefit-list">
-              <li>Le portrait d'un proche illustre seulement sa fiche. Il n'est pas utilisé pour l'identifier : la référence d'identification est une autre photo, distincte du portrait, que vous autorisez séparément.</li>
-              <li>Vous donnez votre accord avant chaque analyse, et chaque personne doit être autorisée.</li>
-              <li>Vous pouvez consulter, corriger, annuler une analyse ou supprimer une identification.</li>
-            </ul>
-            <button class="row" type="button" data-open-view="famille"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Gérer les personnes</b><small>Membres, portraits et autorisations</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
-            <button class="row" type="button" data-open-view="recherche"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Retrouver des personnes</b><small>Dans la Mémoire familiale</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <button class="row" type="button" data-open-view="famille"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Ouvrir Identification</b><small>Personnes, analyse et photos à confirmer, dans Famille</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+            <div class="privcard" data-face-settings hidden>
+              <label class="face-experimental__check"><input type="checkbox" id="settings-face-automatic"><span><b>Identifier automatiquement</b><br><small>Quand la confiance est suffisante. Désactivé : tout passe par « À confirmer ».</small></span></label>
+              <button class="ui-button ui-button--danger" type="button" id="settings-face-purge">Tout supprimer : références et identifications</button>
+            </div>
+            <p class="lilac-note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Un accord est demandé avant chaque analyse, et chaque personne doit être autorisée. Le portrait d'une fiche n'est jamais utilisé pour reconnaître la personne.</p>
           </section>
 
           <section class="settings-screen" id="settings-experimental" data-settings-screen="experimental" aria-label="Expérimental" hidden>
@@ -794,7 +786,7 @@
             <p class="note"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Votre profil et vos préférences restent sur cet appareil.</p>
             <div class="panel2">
               <h3>Exporter mes données</h3>
-              <p>Le JSON contient les données applicatives détaillées, dont les photos personnelles de Maison et des équipements si vous en choisissez et les portraits facultatifs de vos proches ; le PDF en donne un bilan chiffré, sans noms de fichiers ni de proches. Ni l'un ni l'autre n'exporte les originaux. Les coordonnées GPS des photos sont exclues par défaut.</p>
+              <p>Le JSON contient vos données applicatives, dont les portraits et photos de Maison que vous avez choisis ; le PDF en donne un bilan chiffré. Ni l'un ni l'autre n'exporte les originaux, ni les coordonnées GPS par défaut.</p>
               <div class="data-management-actions">
                 <button class="ui-button ui-button--secondary" type="button" id="export-all-data">Exporter mes données (JSON)</button>
                 <button class="ui-button ui-button--secondary" type="button" id="export-pdf-data">Exporter le rapport (PDF)</button>
@@ -812,7 +804,7 @@
             <button class="row" type="button" data-open-view="vos-donnees"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-folder"/></svg></span><span class="menu-label"><b>Vos données</b><small>Consulter l'inventaire de ce qui est enregistré</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
             <div class="danger">
               <h3>Effacer sur cet appareil</h3>
-              <p>La suppression efface les données enregistrées par Famili-IA sur cet appareil. Les fichiers d’origine locaux, Google Drive, OneDrive et Dropbox ne sont pas supprimés.</p>
+              <p>La suppression efface les données de Famili-IA sur cet appareil. Vos fichiers d’origine, Google Drive, OneDrive et Dropbox ne sont pas supprimés.</p>
               <button class="ui-button ui-button--danger" type="button" id="purge-all-data">Supprimer toutes mes données</button>
             </div>
           </section>
@@ -856,6 +848,10 @@
           </div>
           <p id="data-trust-status"></p>
           <p id="data-source-warning" role="status" hidden></p>
+        </section>
+
+        <section class="trust data-sources" aria-labelledby="data-sources-title">
+          <h2 id="data-sources-title">Sources</h2>
           <details class="srcdet">
             <summary>Sources, contrôle et limites <svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></summary>
             <p id="data-last-check"></p>

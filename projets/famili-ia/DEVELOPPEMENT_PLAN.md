@@ -2556,6 +2556,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [ ] Accueil (Souvenirs récents, carte à confirmer)
 - [ ] Paramètres › Identification et « Tout supprimer »
 - [ ] Foyer, Importer, Vos données, barre latérale web
+- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (passe ciblée en fin de R11) ; aucune case cochée, aucune mesure à 390 px (budgets UX-L2). Livré : Accueil : bande « Souvenirs récents » (six photos locales les plus récentes, ouvrant la fiche photo ; « Tout voir » mène à Recherche › Photos) et carte « N photos à confirmer » (build d'évaluation seulement, jamais sans proposition en attente) ; Paramètres › Identification : texte réduit (≤ 150 mots, vérifié par test), interrupteur « Identifier automatiquement » et « Tout supprimer » avec confirmation chiffrée (build d'évaluation, déplacés depuis le hub), lien vers Famille ; Foyer : ligne « Profil et famille » retirée (le profil reste atteint par Paramètres) ; Importer : « autres façons » et « formats » réunis dans une rubrique repliée ; Vos données : bilan, Sources et Inventaire en blocs distincts (identifiants conservés) ; barre latérale web : « Foyer » et « Rappels » ; Paramètres › Données et confidentialité : textes resserrés (≤ 150 mots, vérifié par test). Tests : `tests/e2e/home-settings-cleanup.spec.js`, `settings-structure.spec.js` et `application.spec.js` adaptés. Hors périmètre non modifié : la rubrique Mémoire familiale et la visite guidée (R10).
 
 #### R10 — Démonstration, documentation et tests
 - [ ] Validé
