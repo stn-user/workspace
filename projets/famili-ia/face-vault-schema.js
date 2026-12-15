@@ -145,6 +145,34 @@ export function validateAssociationRecord(record, documentId, faceNumber, profil
   return record;
 }
 
+// Photos déjà analysées (D-R6) : empreintes SHA-256 hexadécimales seulement, aucun nom, aucune photo, aucun score.
+export const ANALYZED_CONTEXT = "analyzed-photos";
+const ANALYZED_RECORD_VERSION = 1;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+function assertAnalyzedHashes(hashes) {
+  if (!Array.isArray(hashes) || !hashes.every(hash => typeof hash === "string" && SHA256_HEX.test(hash))) {
+    throw new FaceVaultError("invalid-analyzed", "Une empreinte de photo analysée est invalide.");
+  }
+  return [...new Set(hashes)].sort();
+}
+
+export function createAnalyzedRecord(hashes) {
+  return { schemaVersion: ANALYZED_RECORD_VERSION, hashes: assertAnalyzedHashes(hashes) };
+}
+
+export function validateAnalyzedRecord(record) {
+  const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
+  if (keys !== "hashes,schemaVersion" || record.schemaVersion !== ANALYZED_RECORD_VERSION) {
+    throw new FaceVaultError("corrupted", "La liste des photos analysées est invalide.");
+  }
+  try {
+    return assertAnalyzedHashes(record.hashes);
+  } catch {
+    throw new FaceVaultError("corrupted", "La liste des photos analysées est invalide.");
+  }
+}
+
 export function createEmptySnapshot() {
   return { schemaVersion: FACE_VAULT_SCHEMA_VERSION, entries: {}, associations: {} };
 }

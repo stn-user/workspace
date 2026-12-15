@@ -56,6 +56,14 @@ Le diagramme en anneau conserve les proportions de tout l’inventaire. Toucher 
 - **Rappels :** après les propositions, une ligne menthe avec `i-folder` mène à l’inventaire « Vos données ». Depuis la phase 7ter (UX-L1), le dock mobile contient Accueil, Recherche, **Famille**, Foyer et Rappels ; « Vos données » est une tuile de l’Accueil et n’est plus une destination du dock (aucun item du dock n’est actif sur cette vue).
 - **Indicateur du dock :** sur le bouton de la destination active, poser `aria-current="page"`. Famille est une destination principale ; le détail d’équipement reste rattaché à Foyer. Dans Paramètres et Vos données, aucune destination du dock n’est active. La barre latérale web ne répète pas Profil et famille ; Paramètres reste accessible par la roue dentée.
 
+### Composants communs de Famille et Identification (phase 7quater, R1)
+
+Modules de l'application, pas du kit exporté : styles dans `styles.css`, jamais dans `assets/prisme/aurore-kit.css`. Tout contenu variable est inséré en texte.
+
+- **`ui-components.js` :** `createActionCard` (une action principale ; l'état `busy` est un `role="status"` sans bouton), `createProvenancePill` (`manual` « Saisie par vous », `identified` « Identifiée par Famili-IA », `corrected` « Corrigée » ; mêmes libellés que `describeFaceProvenance`), `createThumbnailGrid` (vignettes de 48 px minimum ; en mode sélectionnable, `aria-pressed="true"` signifie « écartée »), `createPhotoTabs` (boutons à bascule, un seul actif), `formatCount`.
+- **`ui-sheets.js` :** `confirmDestructiveSheet` : `dialog.ui-dialog` à décompte, focus initial sur « Annuler », Échap et Annuler valent refus.
+- **Routes (`family-routes.js`) :** `#/famille` (alias conservé), `#/famille/membre/<id>`, `#/famille/identification`, `#/famille/identification/a-confirmer`, `#/famille/groupes`. L'écran est porté par le chemin ; une route inconnue ouvre l'accueil de Famille. Le dock reste sur Famille, le titre de l'écran reçoit le focus et `data-family-back` ramène à l'écran parent.
+
 Les classes décrivent la présentation, pas le comportement. Raccorder les actions, états accessibles, preuves et erreurs aux mécanismes de l’application. Ne pas importer le script du prototype, ses identifiants DOM ni ses données fictives. L’application conserve la route `plus` pour Paramètres et traite `profil` comme un alias d’accès à la rubrique Profil et famille. Adapter le dock et les dialogues de production plutôt que les dupliquer.
 
 ## Actualiser les ressources

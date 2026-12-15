@@ -291,3 +291,43 @@ test("la provenance, l'analyse et le niveau de confiance sont scellés ; écritu
   assert.equal(await vault.removeAssociations([{ documentId: first, faceNumber: 1 }, { documentId: second, faceNumber: 1 }]), 2);
   assert.deepEqual(await read(), []);
 });
+
+test("D-R6 : les empreintes des photos analysées sont scellées, idempotentes, invalides refusées et purgées avec la dernière référence", async () => {
+  const { adapter, vault } = setup();
+  const first = "a".repeat(64);
+  const second = "b".repeat(64);
+  assert.equal(await vault.addAnalyzedPhotos([first]), 0, "sans référence, rien n'est conservé");
+  await vault.putReference("u-a", "r1", template());
+  await vault.putReference("u-b", "r1", template(2));
+  assert.equal(await vault.addAnalyzedPhotos([first, second]), 2);
+  assert.equal(await vault.addAnalyzedPhotos([first]), 0);
+  assert.deepEqual((await vault.readAnalyzedPhotos()).sort(), [first, second]);
+  assert.equal(JSON.stringify(adapter.raw()).includes(first), false);
+  await assert.rejects(vault.addAnalyzedPhotos(["photo.jpg"]), error => error.code === "invalid-analyzed");
+
+  await vault.removeProfile("u-a");
+  assert.equal((await vault.readAnalyzedPhotos()).length, 2);
+  await vault.removeReference("u-b", "r1");
+  assert.deepEqual(await vault.readAnalyzedPhotos(), []);
+  assert.equal("analyzed" in adapter.raw(), false);
+});
+
+test("D-R6 : la réanalyse globale et « Tout supprimer » effacent les empreintes ; une liste altérée échoue fermée", async () => {
+  const { adapter, vault } = setup();
+  const hash = "c".repeat(64);
+  await vault.putReference("u-a", "r1", template());
+  await vault.addAnalyzedPhotos([hash]);
+  assert.equal(await vault.clearAnalyzedPhotos(), true);
+  assert.equal(await vault.clearAnalyzedPhotos(), false);
+
+  await vault.addAnalyzedPhotos([hash]);
+  assert.deepEqual(await vault.clear(), { removedTemplates: 1, removedAssociations: 0 });
+  assert.equal("analyzed" in adapter.raw(), false);
+
+  await vault.putReference("u-a", "r1", template());
+  await vault.addAnalyzedPhotos([hash]);
+  adapter.tamper(snapshot => { snapshot.analyzed.sealed.payload = Buffer.from("altéré").toString("base64"); });
+  const fresh = createFaceVault({ adapter, sealer: createInsecureTestSealer() });
+  await assert.rejects(fresh.readAnalyzedPhotos(), error => error.code === "corrupted");
+  assert.deepEqual(await createDisabledFaceVault().readAnalyzedPhotos(), []);
+});

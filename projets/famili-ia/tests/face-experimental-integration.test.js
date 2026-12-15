@@ -152,7 +152,22 @@ function createMockVault(state = { templates: [], associations: [] }) {
       const removedAssociations = state.associations.length;
       state.templates = [];
       state.associations = [];
+      state.analyzed = [];
       return { removedTemplates, removedAssociations };
+    },
+    async addAnalyzedPhotos(hashes) {
+      state.analyzed ??= [];
+      const added = hashes.filter(hash => !state.analyzed.includes(hash));
+      state.analyzed.push(...added);
+      return added.length;
+    },
+    async readAnalyzedPhotos() {
+      return [...(state.analyzed ?? [])];
+    },
+    async clearAnalyzedPhotos() {
+      const had = (state.analyzed ?? []).length > 0;
+      state.analyzed = [];
+      return had;
     }
   };
 }
@@ -563,6 +578,30 @@ test("refuser une proposition n'écrit aucune association et n'est plus proposé
 });
 
 const photoWith = (id, marker) => photoDescriptor(id, async () => fixtureFile(marker));
+
+test("D-R6 : les photos analysées sont mémorisées par empreinte, même après annulation, et oubliées à la réanalyse globale", async () => {
+  const { session, vault } = await enrolled({ automatic: false });
+  await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  const hashes = await session.getAnalyzedPhotoHashes();
+  assert.equal(hashes.length, 2);
+  assert.ok(hashes.every(hash => /^[0-9a-f]{64}$/.test(hash)));
+  assert.equal(session.getLastAnalysis().analyzedPhotosRecorded, true);
+  assert.equal(/p1|p2/.test(JSON.stringify(vault.state.analyzed)), false);
+
+  await session.startSuggestions([photoWith("p1-reimport", 11)], { noMinorsConfirmed: true });
+  assert.equal((await session.getAnalyzedPhotoHashes()).length, 2);
+
+  assert.equal(await session.forgetAnalyzedPhotos(), true);
+  assert.deepEqual(await session.getAnalyzedPhotoHashes(), []);
+});
+
+test("D-R6 : « Tout supprimer » purge aussi les empreintes des photos analysées", async () => {
+  const { session } = await enrolled({ automatic: false });
+  await session.startSuggestions([photoWith("p1", 11)], { noMinorsConfirmed: true });
+  assert.equal((await session.getAnalyzedPhotoHashes()).length, 1);
+  await session.purge();
+  assert.deepEqual(await session.getAnalyzedPhotoHashes(), []);
+});
 
 test("palier 1 : association automatique écrite avec provenance, confiance et analyse ; sans accord l'écriture est désactivée", async () => {
   const scores = { value: [{ profileId: "adult-a", score: 0.7 }, { profileId: "adult-b", score: 0.5 }] };

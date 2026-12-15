@@ -1,11 +1,14 @@
 import {
+  ANALYZED_CONTEXT,
   assertVaultId,
   associationKey,
+  createAnalyzedRecord,
   createAssociationRecord,
   createRecord,
   entryKey,
   FaceVaultError,
   migrateSnapshot,
+  validateAnalyzedRecord,
   validateAssociationRecord,
   validateRecord
 } from "./face-vault-schema.js";
@@ -73,6 +76,36 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
 
   function cloneAssociations() {
     return { ...snapshot.associations };
+  }
+
+  // Empreintes SHA-256 des photos déjà analysées : un seul bloc scellé, sans nom ni score (D-R6).
+  // Champ facultatif de l'instantané : les coffres antérieurs restent valides sans migration.
+  async function readAnalyzedSet() {
+    const stored = snapshot.analyzed;
+    if (!stored) return new Set();
+    try {
+      const bytes = await sealer.open(stored.sealed, ANALYZED_CONTEXT);
+      return new Set(validateAnalyzedRecord(JSON.parse(decoder.decode(bytes))));
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
+      throw new FaceVaultError("corrupted", "La liste des photos analysées est altérée ou illisible.");
+    }
+  }
+
+  async function sealAnalyzedSet(hashes) {
+    try {
+      return await sealer.seal(encoder.encode(JSON.stringify(createAnalyzedRecord([...hashes]))), ANALYZED_CONTEXT);
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
+      throw new FaceVaultError("seal-failed", "Impossible de protéger la liste des photos analysées ; rien n'a été enregistré.");
+    }
+  }
+
+  // Sans aucune référence, l'historique des photos analysées n'a plus de raison d'être.
+  function withoutAnalyzedIfNoReference(next) {
+    if (Object.keys(next.entries).length > 0 || !next.analyzed) return next;
+    const { analyzed, ...rest } = next;
+    return rest;
   }
 
   async function unseal(key, entry) {
@@ -257,6 +290,39 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
       });
     },
 
+    // Photos déjà analysées par le moteur : ajout idempotent, empreintes SHA-256 hexadécimales seulement.
+    addAnalyzedPhotos(hashes) {
+      return serialize(async () => {
+        const incoming = createAnalyzedRecord(hashes).hashes;
+        await ensureLoaded();
+        if (Object.keys(snapshot.entries).length === 0 || incoming.length === 0) return 0;
+        const known = await readAnalyzedSet();
+        const added = incoming.filter(hash => !known.has(hash)).length;
+        if (added === 0) return 0;
+        const sealed = await sealAnalyzedSet([...known, ...incoming]);
+        await commit({ ...snapshot, analyzed: { sealed } });
+        return added;
+      });
+    },
+
+    readAnalyzedPhotos() {
+      return serialize(async () => {
+        await ensureLoaded();
+        return [...await readAnalyzedSet()];
+      });
+    },
+
+    // Idempotent : « Relancer l'analyse » sur toutes les photos oublie les empreintes.
+    clearAnalyzedPhotos() {
+      return serialize(async () => {
+        await ensureLoaded();
+        if (!snapshot.analyzed) return false;
+        const { analyzed, ...rest } = snapshot;
+        await commit(rest);
+        return true;
+      });
+    },
+
     removeReference(profileId, referenceId) {
       return serialize(async () => {
         const key = entryKey(profileId, referenceId);
@@ -264,7 +330,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         if (!(key in snapshot.entries)) return false;
         const entries = cloneEntries();
         delete entries[key];
-        await commit({ ...snapshot, entries });
+        await commit(withoutAnalyzedIfNoReference({ ...snapshot, entries }));
         return true;
       });
     },
@@ -299,7 +365,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
           }
         }
         if (removed || removedAssociations) {
-          await commit({ ...snapshot, entries, associations });
+          await commit(withoutAnalyzedIfNoReference({ ...snapshot, entries, associations }));
         }
         return removed;
       });
@@ -310,7 +376,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         await ensureLoaded();
         const removedTemplates = Object.keys(snapshot.entries).length;
         const removedAssociations = Object.keys(snapshot.associations).length;
-        if (removedTemplates || removedAssociations) {
+        if (removedTemplates || removedAssociations || snapshot.analyzed) {
           await commit({ schemaVersion: snapshot.schemaVersion, entries: {}, associations: {} });
         }
         return { removedTemplates, removedAssociations };
@@ -339,6 +405,15 @@ export function createDisabledFaceVault() {
     },
     async countReferences() {
       return 0;
+    },
+    async addAnalyzedPhotos() {
+      return 0;
+    },
+    async readAnalyzedPhotos() {
+      return [];
+    },
+    async clearAnalyzedPhotos() {
+      return false;
     },
     async listProfileIds() {
       return [];

@@ -2360,7 +2360,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [x] Décision sur la notion de « nouvelles photos » (D-R6, voir R2) et sur la persistance de « Plus tard » (D-R7, voir R6)
 
 #### R1 — Socle : routes, composants et accessibilité
-- [ ] Validé
+- [x] Validé (tests ciblés réussis ; vérification multi-largeurs et thèmes reportée à la fin de R11 par décision du responsable)
 
 - **Objectif :** disposer des routes et des composants communs avant les écrans.
 - **Description :** ajouter les routes `#/famille/membre/<id>`, `#/famille/identification`, `#/famille/identification/a-confirmer`
@@ -2375,9 +2375,10 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** routes atteignables au clavier et par le dock, retour et focus corrects, anciens liens valides,
   composants documentés dans le kit ; aucune requête réseau ni permission ajoutée.
-- [ ] Routes et alias, avec tests Playwright
-- [ ] Composants communs (carte d'action, provenance, grille de vignettes, onglets, feuille destructive)
-- [ ] Vérification 320 / 390 / 820 px, clair et sombre
+- [x] Routes et alias, avec tests Playwright (`tests/e2e/family-routes.spec.js`, `tests/family-routes.test.js` : 3 + 5 tests ciblés réussis le 15 décembre 2026)
+- [x] Composants communs (carte d'action, provenance, grille de vignettes, onglets, feuille destructive) : `ui-components.js`, `ui-sheets.js`, documentés dans `docs/guide/kit-aurore.md`
+- [ ] Vérification 320 / 390 / 820 px, clair et sombre : **reportée à la passe de tests ciblés de fin de R11** (décision du responsable, 15 décembre 2026 ; seuls 320 et 390 px ont été exercés par les tests de R1)
+- **Décision de pilotage (15 décembre 2026) :** aucune exécution de test pendant R2 à R10 ; une passe de tests ciblés a lieu à la fin de R11. Les tests de ces lots sont écrits mais non exécutés tant que cette passe n'a pas eu lieu ; aucun de leurs critères ne doit être présenté comme vérifié avant elle.
 
 #### R2 — Couche de présentation de l'identification (sans interface)
 - [ ] Validé
@@ -2402,6 +2403,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [ ] Module d'état et textes, avec tests
 - [ ] « Nouvelles photos » (D-R6 : jamais analysées, réimport sans effet, réanalyse globale explicite) : stockage minimal, purge, tests coffre
 - [ ] Périmètre d'analyse (nouvelles / un import / sélection) sans cases par photo par défaut
+- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (décision de pilotage : passe ciblée en fin de R11), donc aucune case cochée. `identification-state.js` (état, compteurs, textes, périmètre), empreintes SHA-256 scellées dans le coffre (`face-vault.js`, champ facultatif `analyzed`, schéma inchangé), session (`getAnalyzedPhotoHashes`, `forgetAnalyzedPhotos`), tests dans `tests/identification-state.test.js`, `tests/face-vault.test.js`, `tests/face-experimental-integration.test.js`. Les empreintes sont aussi purgées quand la dernière référence disparaît. Limite : une personne enregistrée après une analyse n'a pas vu les photos déjà analysées, qui restent « non nouvelles » ; la réanalyse globale (action « Analyser de nouveau », périmètre `all`, après `forgetAnalyzedPhotos`) les reprend.
 
 #### R3 — Famille et fiche membre en écran plein
 - [ ] Validé

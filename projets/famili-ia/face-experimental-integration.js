@@ -448,6 +448,7 @@ export function createFaceExperimentalSession({
       const existingByDocument = new Map();
       const pendingWrites = [];
       const pendingDrops = [];
+      const analyzedHashes = new Set();
       const counts = { photos: 0, faces: 0, automatic: 0, review: 0, unknown: 0, preserved: 0, replaced: 0 };
       const controller = createFaceIndexingController({
         consent,
@@ -497,6 +498,7 @@ export function createFaceExperimentalSession({
           emit({ type: "photo", photoId: itemId, status: "analyzed", faceCount: faces.length });
           const documentHash = documentIdByPhotoId.get(itemId);
           counts.photos += 1;
+          if (documentHash) analyzedHashes.add(documentHash);
           const entries = faces.map((face, index) => {
             const faceNumber = index + 1;
             counts.faces += 1;
@@ -631,12 +633,23 @@ export function createFaceExperimentalSession({
         counts.review += counts.automatic;
         counts.automatic = 0;
       }
+      // Les photos analysées (même si la tâche est annulée ensuite) ne redeviennent pas « nouvelles » (D-R6).
+      // Un échec d'enregistrement n'invalide pas l'analyse : ces photos seront simplement reproposées.
+      let analyzedPhotosRecorded = true;
+      if (analyzedHashes.size > 0 && typeof vault.addAnalyzedPhotos === "function") {
+        try {
+          await vault.addAnalyzedPhotos([...analyzedHashes]);
+        } catch {
+          analyzedPhotosRecorded = false;
+        }
+      }
       lastAnalysis = {
         analysisId,
         completedAt: nowIso(),
         cancelled: taskFailure?.code === "cancelled",
         automaticEnabled,
         skipped: summary?.skipped ?? 0,
+        analyzedPhotosRecorded,
         ...counts
       };
       if (taskFailure) throw taskFailure;
@@ -648,6 +661,15 @@ export function createFaceExperimentalSession({
     },
     getLastAnalysis() {
       return lastAnalysis ? { ...lastAnalysis } : null;
+    },
+    // Empreintes SHA-256 des photos déjà analysées (lecture seule) ; vide si le coffre ne les conserve pas.
+    async getAnalyzedPhotoHashes() {
+      return typeof vault.readAnalyzedPhotos === "function" ? vault.readAnalyzedPhotos() : [];
+    },
+    // Réanalyse globale explicite (D-R6) : les photos déjà analysées redeviennent « nouvelles ».
+    async forgetAnalyzedPhotos() {
+      if (activeTask) throw new FaceExperimentalError("task-active", "Une tâche faciale est déjà en cours.");
+      return typeof vault.clearAnalyzedPhotos === "function" ? vault.clearAnalyzedPhotos() : false;
     },
     getSuggestions() {
       return suggestions.map(photo => ({
