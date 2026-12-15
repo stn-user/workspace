@@ -4,6 +4,7 @@ import { createFaceExperimentalSession } from "./face-experimental-integration.j
 import { createFaceTaskPanel } from "./face-task-panel.js";
 import { createAndroidFaceVault } from "./face-vault-android.js";
 import { describeFaceProvenance } from "./family-memory-presentation.js";
+import { describeMemberState } from "./identification-state.js";
 import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
 import {
   NON_INDEXABLE_REASONS,
@@ -550,7 +551,7 @@ export async function mountFaceExperimental({
         line.dataset.memberIdentification = "";
         card.querySelector(".member-card-actions")?.before(line);
       }
-      line.textContent = `Identification : ${describe(entry)}`;
+      line.textContent = describeMemberState(entry).label;
     }
   }
 
@@ -904,5 +905,5 @@ export async function mountFaceExperimental({
     });
   };
   window.addEventListener("pagehide", onPageHide, { once: true });
-  return { session, dispose: onPageHide };
+  return { session, dispose: onPageHide, refresh: () => refreshAll().catch(showError) };
 }

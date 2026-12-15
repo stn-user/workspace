@@ -371,11 +371,10 @@
             <!-- Members will be rendered dynamically by app.js -->
           </ul>
         </section>
-        <section class="ui-card members-panel household-panel" aria-labelledby="memory-groups-title" id="memory-groups-panel" data-family-home>
-          <div class="section-heading"><h2 id="memory-groups-title">Groupes</h2><span id="memory-groups-count" role="status" aria-live="polite"></span></div>
-          <p class="household-note">Regroupez des proches pour les retrouver ensemble. Supprimer un groupe ne supprime ni les personnes ni les photos.</p>
-          <ul class="member-list" id="memory-group-list" aria-labelledby="memory-groups-title"></ul>
-          <button class="ui-button ui-button--secondary" type="button" id="add-memory-group">Créer un groupe</button>
+        <section class="family-organise aurore-kit" aria-labelledby="family-organise-title" data-family-home>
+          <h2 class="section" id="family-organise-title">Organiser</h2>
+          <button class="row" type="button" id="family-open-identification" hidden><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="house-row-copy"><b>Identification</b><small>Retrouver les personnes dans vos photos · Version d'évaluation</small></span><span class="l6-badge" id="family-identification-badge" hidden></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <button class="row" type="button" id="family-open-groups" data-family-go="groupes"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="house-row-copy"><b>Groupes</b><small id="family-groups-row-count">Regrouper des membres (exemple : Parents)</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
         </section>
         <div id="face-experimental-root" hidden data-family-home></div>
         <div class="family-panels" data-family-home>
@@ -394,11 +393,12 @@
           </section>
         </div>
 
-        <!-- Sous-écrans de Famille (R1) : routes, retour et focus ; leur contenu arrive avec R3 à R6. -->
+        <!-- Sous-écrans de Famille : fiche membre (R3) et groupes (R3) ; Identification et À confirmer arrivent avec R5 et R6. -->
         <section class="family-screen aurore-kit" data-family-screen-panel="membre" aria-labelledby="family-member-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Famille</span></button>
           <h1 class="title" id="family-member-title" tabindex="-1" data-family-screen-title>Fiche membre</h1>
           <p class="household-note" data-family-member-missing hidden>Cette fiche n'existe plus sur cet appareil.</p>
+          <div class="family-member-content" data-family-member-content></div>
         </section>
         <section class="family-screen aurore-kit" data-family-screen-panel="identification" aria-labelledby="family-identification-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Famille</span></button>
@@ -411,6 +411,12 @@
         <section class="family-screen aurore-kit" data-family-screen-panel="groupes" aria-labelledby="family-groups-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Famille</span></button>
           <h1 class="title" id="family-groups-title" tabindex="-1" data-family-screen-title>Groupes</h1>
+          <section class="ui-card members-panel household-panel" aria-labelledby="memory-groups-title" id="memory-groups-panel">
+            <div class="section-heading"><h2 id="memory-groups-title">Vos groupes</h2><span id="memory-groups-count" role="status" aria-live="polite"></span></div>
+            <p class="household-note">Regroupez des proches pour les retrouver ensemble. Supprimer un groupe ne supprime ni les personnes ni les photos.</p>
+            <ul class="member-list" id="memory-group-list" aria-labelledby="memory-groups-title"></ul>
+            <button class="ui-button ui-button--secondary" type="button" id="add-memory-group">Créer un groupe</button>
+          </section>
         </section>
       </section>
 

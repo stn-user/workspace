@@ -29,6 +29,9 @@ test("Famille est une destination du dock et Vos données se trouve dans l'Accue
   await page.locator(".bottom-nav [data-nav='famille']").click();
   await expect(page).toHaveURL(/#\/famille$/);
   await expect(page.locator(".bottom-nav [data-nav='famille']")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#family-members-panel")).toBeVisible();
+  await page.locator("#family-open-groups").click();
+  await expect(page).toHaveURL(/#\/famille\/groupes$/);
   await expect(page.locator("#add-memory-group")).toBeVisible();
 });
 

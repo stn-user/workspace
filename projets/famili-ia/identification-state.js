@@ -191,3 +191,52 @@ function describeCard({ state, scope, toConfirm, groupCount, progress, photoCoun
       };
   }
 }
+
+/**
+ * État d'identification d'un membre pour sa carte et sa fiche (R3), à partir d'une entrée de `getMemberStatuses`.
+ * « configured » : autorisation active et référence présente ; sinon la personne reste « À configurer ».
+ */
+export function describeMemberState(entry) {
+  if (!entry || entry.authorization !== "active" || !(entry.references > 0)) {
+    return { configured: false, label: "À configurer", detail: "Famili-IA ne reconnaît pas encore cette personne." };
+  }
+  const identified = entry.identified > 0 ? plural(entry.identified, "photo reconnue", "photos reconnues") : null;
+  return {
+    configured: true,
+    label: identified ?? "Prêt à retrouver dans vos photos",
+    detail: identified ? `${identified} · photo de référence prête` : "Prêt à retrouver dans vos photos · photo de référence prête"
+  };
+}
+
+/**
+ * Photos d'un membre par origine, sans lire d'octets : « auto » (reconnues, automatiques ou confirmées),
+ * « manual » (saisies par l'utilisateur), « corrected » (corrigées). Une association dont la photo n'est plus dans
+ * l'inventaire reste comptée, sans aperçu. Une photo n'apparaît qu'une fois par origine.
+ */
+export function selectMemberPhotos({ memberId, documents = [], associations = [] }) {
+  const byHash = new Map();
+  for (const document of documents) {
+    const hash = normalizePhotoHash(document?.sourceContentHash);
+    if (hash) byHash.set(hash, document);
+  }
+  const label = document => document?.name || document?.originalName || "Photo hors de cette session";
+  const fromAssociations = predicate => {
+    const seen = new Set();
+    const items = [];
+    for (const association of associations) {
+      if (association.profileId !== memberId || !predicate(association) || seen.has(association.documentId)) continue;
+      seen.add(association.documentId);
+      const document = byHash.get(association.documentId) ?? null;
+      items.push({ id: `face:${association.documentId}`, label: label(document), document });
+    }
+    return items;
+  };
+  const manual = documents
+    .filter(document => Array.isArray(document?.photoAnnotations?.personIds) && document.photoAnnotations.personIds.includes(memberId))
+    .map(document => ({ id: `doc:${document.id}`, label: label(document), document }));
+  return {
+    auto: fromAssociations(association => association.source !== "corrected"),
+    manual,
+    corrected: fromAssociations(association => association.source === "corrected")
+  };
+}

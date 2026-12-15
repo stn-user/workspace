@@ -5736,6 +5736,20 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .ui-sheet__list { margin: 0.5rem 0; padding-left: 1.25rem; line-height: 1.6; }
 .ui-sheet__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 .ui-sheet__actions .ui-button { min-height: 48px; }
+.family-view .family-member-link { min-height: 48px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.family-view .family-member-link:hover { text-decoration: underline; }
+.family-view .family-member-link:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.family-view .family-organise { display: grid; gap: 0.5rem; margin: 1rem 0; }
+.family-view .family-organise .row { min-height: 56px; }
+.family-view .l6-badge { min-width: 1.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--ui-brand); color: #fff; font-size: 0.8rem; font-weight: 800; text-align: center; }
+.family-view .family-member-content { display: grid; gap: 0.75rem; align-content: start; }
+.family-view .family-member-head { display: flex; align-items: center; gap: 0.75rem; }
+.family-view .family-member-head .member-avatar { width: 72px; height: 72px; flex: none; }
+.family-view .family-member-head__text { display: grid; gap: 0.25rem; }
+.family-view .family-member-groups { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.family-view .family-member-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; text-align: left; }
+.family-view .family-member-row__copy { display: grid; gap: 0.1rem; }
+.family-view .family-member-row__copy small { color: var(--ui-muted); font-weight: 400; }
 .face-experimental__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .face-experimental__person summary { min-height: 48px; display: flex; align-items: center; color: var(--ui-ink); font-weight: 700; cursor: pointer; }
 .memory-provenance { display: inline-block; margin-inline-start: 0.4rem; padding: 0.15rem 0.55rem; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 0.8rem; font-style: normal; font-weight: 600; }

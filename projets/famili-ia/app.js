@@ -30,6 +30,9 @@ import {
 } from "./state.js";
 import { previewMemberMerge } from "./family-member-merge.js";
 import { FAMILY_SCREENS, buildFamilyPath, familyBackTarget, parseFamilyRoute } from "./family-routes.js";
+import { describeMemberState, selectMemberPhotos } from "./identification-state.js";
+import { renderMemberView } from "./family-member-view.js";
+import { confirmDestructiveSheet, formatCount } from "./ui-sheets.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
 import { isPhotoDocument, normalizePhotoAnnotations } from "./photo-annotations.js";
@@ -3553,6 +3556,10 @@ let importReturnContext = null;
 let settingsReturnContext = null;
 let settingsSection = null;
 let familyScreen = 'home';
+let familyMemberId = null;
+let faceMounted = null;
+// Tant que le hub Identification (R5) n'existe pas, la ligne « Identification » de Famille mène au panneau actuel.
+const IDENTIFICATION_HUB_READY = false;
 const SETTINGS_SECTIONS = Object.freeze({
   profile: 'Profil et famille',
   memory: 'Mémoire familiale',
@@ -5459,7 +5466,7 @@ function renderFamilyMembers() {
       return `
         <li class="ui-card member-card" data-family-member="${escapeHtml(member.id)}">
           <div class="member-avatar" aria-hidden="true"></div>
-          <h3>${escapeHtml(member.name)}</h3>
+          <h3><button type="button" class="family-member-link" data-open-family-member="${escapeHtml(member.id)}">${escapeHtml(member.name)}</button></h3>
           ${isCurrentUser ? '<span class="member-you">Vous</span>' : ''}
           <div class="member-card-actions">
             <button type="button" class="ui-button ui-button--secondary" data-edit-family-member="${escapeHtml(member.id)}" aria-label="Modifier le profil de ${escapeHtml(member.name)}">Modifier</button>
@@ -5471,11 +5478,13 @@ function renderFamilyMembers() {
     memberList.querySelectorAll('[data-family-member]').forEach(card => {
       const member = members.find(entry => entry.id === card.dataset.familyMember);
       renderMemberAvatarContent(card.querySelector('.member-avatar'), member);
+      card.querySelector('[data-open-family-member]').addEventListener('click', () => showView('famille', { params: { screen: 'membre', id: member.id } }));
       card.querySelector('[data-edit-family-member]').addEventListener('click', () => openMemberForm(member));
       card.querySelector('[data-merge-family-member]')?.addEventListener('click', () => openMergeMemberDialog(member.id));
     });
   }
   renderMemoryGroups();
+  refreshFamilyOrganiser();
 }
 
 function renderMemoryGroups() {
@@ -5678,7 +5687,7 @@ function openMergeMemberDialog(sourceId) {
   submitButton.type = 'submit';
   const actions = create('div', 'household-form-actions');
   actions.append(cancelButton, submitButton);
-  form.append(targetField, conflictsBox, impact, faceNote, status, actions);
+  form.append(targetField, faceNote, conflictsBox, impact, status, actions);
   dialog.append(header, form);
   document.body.append(dialog);
 
@@ -6070,22 +6079,130 @@ function renderFamilyScreen(params = {}) {
     panel.hidden = panel.dataset.familyScreenPanel !== screen;
   });
   if (screen === 'home') {
+    familyMemberId = null;
+    refreshFamilyOrganiser();
     if (previous !== 'home') document.querySelector('#family-title')?.focus({ preventScroll: true });
     return;
   }
   const panel = view.querySelector(`[data-family-screen-panel="${screen}"]`);
   const title = panel.querySelector('[data-family-screen-title]');
   let heading = FAMILY_SCREENS[screen].title;
+  familyMemberId = null;
   if (screen === 'membre') {
     const member = getFamilyMembers().find(entry => entry.id === params.id);
     heading = member?.name || heading;
     panel.querySelector('[data-family-member-missing]').hidden = Boolean(member);
+    panel.querySelector('[data-family-member-content]').replaceChildren();
+    if (member) {
+      familyMemberId = member.id;
+      void renderFamilyMemberScreen(member.id);
+    }
   }
   title.textContent = heading;
   panel.querySelector('[data-family-back] span').textContent = FAMILY_SCREENS[FAMILY_SCREENS[screen].back].title;
   document.title = `${heading} | Famili-IA`;
   title.focus({ preventScroll: true });
 }
+
+/** Ligne Identification (build d'évaluation seulement) et décompte des groupes de l'accueil de Famille. */
+function refreshFamilyOrganiser() {
+  const groupCount = getMemoryGroups().length;
+  const groupsLine = document.querySelector('#family-groups-row-count');
+  if (groupsLine) groupsLine.textContent = groupCount ? formatCount(groupCount, 'groupe', 'groupes') : 'Regrouper des membres (exemple : Parents)';
+  const row = document.querySelector('#family-open-identification');
+  if (!row) return;
+  row.hidden = !faceMounted?.session;
+  const badge = document.querySelector('#family-identification-badge');
+  badge.hidden = true;
+  if (!faceMounted?.session) return;
+  const session = faceMounted.session;
+  void Promise.resolve(session.getReviewGroups()).then(groups => {
+    const count = groups.reduce((sum, group) => sum + group.items.length, 0);
+    badge.hidden = count === 0;
+    badge.textContent = String(count);
+    badge.setAttribute('aria-label', `${formatCount(count, 'photo à confirmer', 'photos à confirmer')}`);
+  }).catch(() => {});
+}
+
+/** Rend la fiche d'un membre : photos par origine et actions ; l'identification n'est proposée qu'aux profils admissibles. */
+async function renderFamilyMemberScreen(memberId) {
+  const container = document.querySelector('[data-family-member-content]');
+  const member = getFamilyMembers().find(entry => entry.id === memberId);
+  if (!container || !member) return;
+  const session = faceMounted?.session ?? null;
+  let identification = null;
+  let associations = [];
+  if (session) {
+    try {
+      const entry = (await session.getMemberStatuses()).find(status => status.id === memberId);
+      if (entry) identification = { ...describeMemberState(entry), authorization: entry.authorization, references: entry.references };
+      associations = await session.listAssociations();
+    } catch (error) {
+      console.error("Impossible de lire l'état d'identification.", error);
+    }
+  }
+  if (familyScreen !== 'membre' || familyMemberId !== memberId) return;
+  const documents = getDocuments().filter(isPhotoDocument);
+  renderMemberView(container, {
+    member,
+    groupNames: getMemoryGroups().filter(group => group.memberIds.includes(memberId)).map(group => group.label),
+    identification,
+    photos: selectMemberPhotos({ memberId, documents, associations }),
+    thumbnailFor: item => getPhotoThumbnailDataUrl(item.document?.photoThumbnail) || null,
+    renderAvatar: element => renderMemberAvatarContent(element, member),
+    onOpenPhoto: item => openPhotoDetailsDialog(item.document),
+    onEdit: () => openMemberForm(member),
+    onRecognize: () => openIdentificationPanelFor(memberId),
+    onReplace: () => openIdentificationPanelFor(memberId),
+    onStop: () => void stopRecognizingMember(member)
+  });
+}
+
+// Le panneau d'identification actuel (retiré avec R5) reste le lieu de création et de remplacement d'une référence.
+function openIdentificationPanelFor(memberId) {
+  showView('famille');
+  document.querySelector('#face-experimental-root')?.scrollIntoView({ block: 'start' });
+  document.querySelector(`[data-face-member="${CSS.escape(memberId)}"] button`)?.click();
+}
+
+// « Arrêter de reconnaître » : retire l'autorisation et supprime références, identifications et corrections (FACE-028).
+async function stopRecognizingMember(member) {
+  const session = faceMounted?.session;
+  if (!session) return;
+  try {
+    const impact = await session.describeWithdrawal(member.id);
+    const confirmed = await confirmDestructiveSheet({
+      title: `Arrêter de reconnaître ${member.name} ?`,
+      items: [
+        formatCount(impact.references, 'photo de référence', 'photos de référence'),
+        formatCount(impact.identifications, 'photo reconnue (automatique ou confirmée)', 'photos reconnues (automatiques ou confirmées)'),
+        `${formatCount(impact.corrections, 'correction faite par vous', 'corrections faites par vous')} : ces photos pourront être reproposées par une analyse future`,
+        "L'autorisation de la personne : elle devra être donnée à nouveau pour recommencer"
+      ],
+      keep: "Ne sont pas supprimés : vos photos, vos annotations manuelles et l'image de la fiche.",
+      confirmLabel: 'Supprimer'
+    });
+    if (!confirmed) return;
+    const { errors } = await session.withdrawProfile(member.id);
+    await faceMounted.refresh?.();
+    showDemoNotice(errors.length
+      ? 'La reconnaissance est arrêtée, mais la purge a échoué en partie : recommencez pour la reprendre.'
+      : `Famili-IA ne reconnaît plus ${member.name}.`);
+  } catch (error) {
+    console.error("Impossible d'arrêter la reconnaissance.", error);
+    showDemoNotice(error instanceof Error ? error.message : "L'arrêt de la reconnaissance a échoué.");
+  }
+  if (familyScreen === 'membre' && familyMemberId === member.id) void renderFamilyMemberScreen(member.id);
+}
+
+document.querySelector('#family-open-identification')?.addEventListener('click', () => {
+  if (IDENTIFICATION_HUB_READY) showView('famille', { params: { screen: 'identification' } });
+  else document.querySelector('#face-experimental-root')?.scrollIntoView({ block: 'start' });
+});
+document.addEventListener('click', event => {
+  const target = event.target.closest('[data-family-go]');
+  if (target) showView('famille', { params: { screen: target.dataset.familyGo } });
+});
 
 document.querySelectorAll('[data-family-back]').forEach(button => {
   button.addEventListener('click', () => {
@@ -6332,6 +6449,8 @@ if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY ===
       // Enrichissement facultatif de la mémoire familiale : lecture seule des associations confirmées.
       if (!mounted?.session) return;
       faceFeatureMounted = true;
+      faceMounted = mounted;
+      refreshFamilyOrganiser();
       faceAssociationsReader = () => mounted.session.listAssociations();
       void probeFaceVault();
       familyMemoryService = null;

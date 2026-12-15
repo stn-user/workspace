@@ -65,7 +65,8 @@ test("la fiche membre et les groupes s'ouvrent par leur route, la fiche inconnue
 
   await dockFamille(page).click();
   await expect(page).toHaveURL(/#\/famille$/);
-  await expect(page.locator("#add-memory-group")).toBeVisible();
+  await expect(page.locator("#add-memory-group")).toBeHidden();
+  await expect(page.locator("#family-open-groups")).toBeVisible();
 
   await page.goBack();
   await expect(page.locator("#family-groups-title")).toBeVisible();

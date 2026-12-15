@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  describeMemberState,
   deriveIdentificationState,
   normalizePhotoHash,
   plural,
   readIdentificationInputs,
-  selectAnalysisScope
+  selectAnalysisScope,
+  selectMemberPhotos
 } from "../identification-state.js";
 
 const hash = char => char.repeat(64);
@@ -114,4 +116,33 @@ test("la lecture de la session n'écrit rien et ne retient ni score ni nom de ph
   assert.equal(derived.state, "done");
   assert.deepEqual(derived.deleteAllImpact, { references: 1, identifications: 0, corrections: 0 });
   assert.equal(/score|gabarit|\.jpg/i.test(JSON.stringify(derived)), false);
+});
+
+test("R3 : état d'un membre « À configurer » ou « N photos reconnues »", () => {
+  assert.deepEqual(describeMemberState(undefined), { configured: false, label: "À configurer", detail: "Famili-IA ne reconnaît pas encore cette personne." });
+  assert.equal(describeMemberState(person("u-a", { authorization: "withdrawn" })).label, "À configurer");
+  assert.equal(describeMemberState(person("u-a", { references: 0 })).label, "À configurer");
+  assert.equal(describeMemberState(person("u-a")).label, "Prêt à retrouver dans vos photos");
+  assert.equal(describeMemberState(person("u-a", { identified: 1 })).label, "1 photo reconnue");
+  assert.equal(describeMemberState(person("u-a", { identified: 9 })).detail, "9 photos reconnues · photo de référence prête");
+});
+
+test("R3 : photos d'un membre par origine, sans doublon et sans exposer l'empreinte", () => {
+  const documents = [
+    { id: "d1", name: "plage.jpg", sourceContentHash: `sha256:${hash("a")}`, photoAnnotations: { personIds: ["u-a", "u-b"] } },
+    { id: "d2", name: "noel.jpg", sourceContentHash: `sha256:${hash("b")}`, photoAnnotations: { personIds: ["u-b"] } }
+  ];
+  const associations = [
+    { documentId: hash("a"), faceNumber: 1, profileId: "u-a", source: "auto" },
+    { documentId: hash("a"), faceNumber: 2, profileId: "u-a", source: "confirmed" },
+    { documentId: hash("b"), faceNumber: 1, profileId: "u-a", source: "corrected" },
+    { documentId: hash("c"), faceNumber: 1, profileId: "u-a", source: "confirmed" },
+    { documentId: hash("a"), faceNumber: 1, profileId: "u-b", source: "auto" }
+  ];
+  const photos = selectMemberPhotos({ memberId: "u-a", documents, associations });
+  assert.deepEqual(photos.auto.map(item => item.label), ["plage.jpg", "Photo hors de cette session"]);
+  assert.deepEqual(photos.manual.map(item => item.label), ["plage.jpg"]);
+  assert.deepEqual(photos.corrected.map(item => item.label), ["noel.jpg"]);
+  assert.equal(photos.auto[1].document, null);
+  assert.equal(photos.auto.length, 2, "une photo n'apparaît qu'une fois par origine");
 });

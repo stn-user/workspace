@@ -77,7 +77,7 @@ test("la fusion exige de résoudre les conflits, puis remappe chaque référence
 
 test("les groupes se créent, se modifient et se suppriment sans toucher aux personnes ni aux photos", async ({ page }) => {
   await seed(page);
-  await page.goto("/#/famille");
+  await page.goto("/#/famille/groupes");
   const panel = page.locator("#memory-groups-panel");
   await expect(panel).toContainText("1 groupe");
 
