@@ -2,7 +2,7 @@
 
 **Date : 15 décembre 2026.** Phase 7ter. Lots UX-L5A (Famille), UX-L5B (portraits et références), UX-L5C (Recherche). Complète [Face-L1](./face-l1-rapport.md) (positionnement, démonstration, automatisation, correction, diffusion). S'appuie sur [U-05](./u05-audit-verite-identification.md), [U-06](./u06-activation-controlee-identification.md), le [rapport d'activation contrôlée](../validation/face-activation-controlee-rapport.md) et [Face-L0](../validation/face-l0-rapport.md).
 
-**Périmètre de ce lot :** conception du parcours, vocabulaire définitif et correction des textes inexacts déjà en place. La refonte de l'écran Famille décrite ici n'est **pas implémentée** ; elle constitue le lot suivant. Aucun modèle, seuil, RevenueCat, Google Play ni C-03B n'a été touché.
+**Périmètre de ce lot :** conception du parcours, vocabulaire définitif et correction des textes inexacts déjà en place. La refonte de l'écran Famille décrite ici a été implémentée au lot suivant : voir le [rapport d'implémentation](./ux-l5-implementation-rapport.md). Aucun modèle, seuil, RevenueCat, Google Play ni C-03B n'a été touché.
 
 ## UX-L5A — Famille, point d'entrée de l'identification
 

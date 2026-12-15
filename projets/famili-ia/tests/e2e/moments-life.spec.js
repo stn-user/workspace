@@ -56,7 +56,7 @@ test("question, résultat expliqué, photo, annotation et retour à la mémoire 
   await expect(card.locator(".memory-result-badge")).toHaveCount(0);
   const summary = page.locator("#moments-life-memory-summary");
   await expect(summary).toContainText("annotations manuelles");
-  await expect(summary).toContainText("Associations faciales non utilisées");
+  await expect(summary).toContainText("Identifications de personnes non utilisées");
   await expect(summary).toContainText("1 photo sur 4 n'a aucune personne annotée");
   await expect(summary).not.toContainText(/score|gabarit/i);
 

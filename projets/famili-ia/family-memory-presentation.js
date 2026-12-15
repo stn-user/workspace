@@ -51,18 +51,45 @@ export function describeMemoryLock(result) {
 
 const personName = (members, id) => members.find(member => member.id === id)?.name ?? 'Personne';
 
+const formatDay = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '') ? iso.split('-').reverse().join('/') : null);
+
+/** Provenance d'une identification : libellé, historique (date) et niveau de confiance lorsque pertinent. */
+export function describeFaceProvenance(face) {
+  const day = formatDay(face?.date);
+  const on = day ? ` le ${day}` : '';
+  if (face?.source === 'corrected') {
+    return { kind: 'corrected', label: 'Corrigée', text: `Corrigée par vous${on} ; cette correction prime sur toute nouvelle analyse` };
+  }
+  if (face?.source === 'auto') {
+    const confidence = face.confidence === 'medium' ? 'moyenne' : 'élevée';
+    return {
+      kind: 'identified',
+      label: 'Identifiée par Famili-IA',
+      text: `Identifiée automatiquement par Famili-IA${on} (confiance ${confidence}), non revue par vous ; vous pouvez la corriger`
+    };
+  }
+  return {
+    kind: 'identified',
+    label: 'Identifiée par Famili-IA',
+    text: `Identifiée par Famili-IA, confirmée par vous${on}${face?.confidence === 'medium' ? ' (confiance moyenne)' : ''}`
+  };
+}
+
 function describePersonLine(match, members) {
   const name = personName(members, match.personId);
   const manual = match.provenance.includes('manual');
   const face = match.provenance.includes('face-match');
+  const faceInfo = face ? describeFaceProvenance(match.face) : null;
   let text;
-  if (manual && face) text = `${name} — annotation manuelle, confirmée aussi par une association faciale`;
+  if (manual && face) text = `${name} — annotation manuelle (Saisie par vous) ; ${faceInfo.text.charAt(0).toLowerCase()}${faceInfo.text.slice(1)}`;
   else if (manual) text = `${name} — annotation manuelle de cette photo`;
-  else text = `${name} — enrichissement : association faciale confirmée par vous, sans annotation manuelle de cette personne`;
+  else text = `${name} — ${faceInfo.text} ; aucune annotation manuelle de cette personne sur cette photo`;
   return {
     kind: 'person',
     text,
     provenance: match.provenance,
+    provenanceKind: manual ? 'entered' : faceInfo.kind,
+    provenanceLabel: manual ? 'Saisie par vous' : faceInfo.label,
     faceOnly: !manual && face,
     action: { type: 'person', id: match.personId, label: name, query: `Photos de ${name}` }
   };
@@ -128,11 +155,11 @@ export function describeMemoryCoverage(result) {
   const has = predicate => result.results.some(entry => entry.matches.some(predicate));
   if (has(match => match.provenance.includes('manual'))) used.push('annotations manuelles (personnes, événements, lieux, dates corrigées)');
   if (has(match => match.provenance.includes('metadata'))) used.push('dates des métadonnées des photos');
-  if (has(match => match.provenance.includes('face-match'))) used.push('associations faciales confirmées (enrichissement)');
+  if (has(match => match.provenance.includes('face-match'))) used.push('identifications de personnes par Famili-IA (automatiques, confirmées ou corrigées)');
   const faceState = {
-    enabled: `Associations faciales lues : ${coverage.withFaceMatch} photo${coverage.withFaceMatch === 1 ? '' : 's'} concernée${coverage.withFaceMatch === 1 ? '' : 's'}.`,
-    error: `Associations faciales illisibles (${describeVaultFailure(coverage.faceMatchCode).replace(/\.$/, '')}) : seules les annotations manuelles ont été utilisées.`,
-    unavailable: 'Associations faciales non utilisées (fonction désactivée ou indisponible).',
+    enabled: `Identifications de personnes lues : ${coverage.withFaceMatch} photo${coverage.withFaceMatch === 1 ? '' : 's'} concernée${coverage.withFaceMatch === 1 ? '' : 's'}.`,
+    error: `Identifications de personnes illisibles (${describeVaultFailure(coverage.faceMatchCode).replace(/\.$/, '')}) : seules les annotations manuelles ont été utilisées.`,
+    unavailable: 'Identifications de personnes non utilisées (fonction désactivée ou indisponible).',
     unused: ''
   }[coverage.faceMatch] ?? '';
   const total = result.totalMatches ?? result.results.length;
@@ -142,7 +169,7 @@ export function describeMemoryCoverage(result) {
     usedData: used,
     faceNote: faceState,
     faceOnlyNote: faceOnlyCount
-      ? `${faceOnlyCount} photo${faceOnlyCount === 1 ? '' : 's'} trouvée${faceOnlyCount === 1 ? '' : 's'} uniquement grâce à une association faciale : aucune annotation manuelle de cette personne.`
+      ? `${faceOnlyCount} photo${faceOnlyCount === 1 ? '' : 's'} trouvée${faceOnlyCount === 1 ? '' : 's'} uniquement grâce à une identification de Famili-IA : aucune annotation manuelle de cette personne.`
       : '',
     limits: result.limits
   };

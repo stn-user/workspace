@@ -1,5 +1,9 @@
 # [Non publié] - Recherche multi-sources : socle expérimental
 
+### Phase 7ter — UX-L5, intégration de l'identification des membres (build d'évaluation)
+- Paliers provisoires FACE-011 (FACE-037) : association automatique (similarité ≥ 0,60, marge ≥ 0,10), validation groupée par personne (≥ 0,35, ≥ 0,05), inconnu sinon. Identification automatique désactivable ; build standard inchangé.
+- Famille : état par personne, résultats par personne avec provenance, correction individuelle ou groupée, résumé, annulation et relance d'analyse ; Recherche et Assistant affichent « Saisie par vous », « Corrigée », « Identifiée par Famili-IA ». Seuils non qualifiés ; essai sur appareil et seconde campagne restent à faire.
+
 ### Lot C — coordonnées photo des fournisseurs
 - Google Drive et OneDrive récupèrent les coordonnées fournisseur valides uniquement avec consentement GPS, sans télécharger les images ; le consentement est recontrôlé à la réponse. L'altitude n'est pas conservée. La révocation retire coordonnées, faits dépendants et champs d'index dans l'onglet actif.
 - Tests unitaires et navigateur avec réponses synthétiques ; disponibilité réelle des champs et comportement multi-onglets restent à vérifier. Les photos déjà indexées ne sont pas automatiquement relues ; voir les études des connecteurs avant de retirer une copie pour la réimporter.

@@ -101,6 +101,40 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
     }
   }
 
+  function putAssociations(inputs) {
+    return serialize(async () => {
+      if (!Array.isArray(inputs) || inputs.length === 0) throw new TypeError("Aucune association à enregistrer.");
+      const prepared = inputs.map(input => ({
+        key: associationKey(input.documentId, input.faceNumber),
+        record: createAssociationRecord(input)
+      }));
+      await ensureLoaded();
+      const associations = cloneAssociations();
+      for (const { key, record } of prepared) {
+        let sealed;
+        try {
+          sealed = await sealer.seal(encoder.encode(JSON.stringify(record)), `association:${key}`);
+        } catch (error) {
+          if (error instanceof FaceVaultError) throw error;
+          throw new FaceVaultError("seal-failed", "Impossible de protéger l'association ; rien n'a été enregistré.");
+        }
+        associations[key] = {
+          documentId: record.documentId,
+          faceNumber: record.faceNumber,
+          profileId: record.profileId,
+          sealed
+        };
+      }
+      await commit({ ...snapshot, associations });
+      return prepared.map(({ record }) => ({
+        documentId: record.documentId,
+        faceNumber: record.faceNumber,
+        profileId: record.profileId,
+        ...(record.state === undefined ? {} : { state: record.state })
+      }));
+    });
+  }
+
   return {
     putReference(profileId, referenceId, template) {
       return serialize(async () => {
@@ -121,23 +155,13 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
       });
     },
 
-    putAssociation({ documentId, faceNumber, profileId, createdAt, state }) {
-      return serialize(async () => {
-        const key = associationKey(documentId, faceNumber);
-        const record = createAssociationRecord({ documentId, faceNumber, profileId, createdAt, state });
-        await ensureLoaded();
-        let sealed;
-        try {
-          sealed = await sealer.seal(encoder.encode(JSON.stringify(record)), `association:${key}`);
-        } catch (error) {
-          if (error instanceof FaceVaultError) throw error;
-          throw new FaceVaultError("seal-failed", "Impossible de protéger l'association ; rien n'a été enregistré.");
-        }
-        const associations = cloneAssociations();
-        associations[key] = { documentId, faceNumber, profileId, sealed };
-        await commit({ ...snapshot, associations });
-        return { documentId, faceNumber, profileId, ...(state === undefined ? {} : { state }) };
-      });
+    putAssociation(input) {
+      return putAssociations([input]).then(([written]) => written);
+    },
+
+    // Écriture groupée en un seul enregistrement atomique du coffre (analyses de plusieurs centaines de photos).
+    putAssociations(inputs) {
+      return putAssociations(inputs);
     },
 
     readAssociations({ profileIds, isAuthorized }) {
@@ -176,6 +200,24 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         delete associations[key];
         await commit({ ...snapshot, associations });
         return true;
+      });
+    },
+
+    // Retrait groupé en un seul enregistrement ; retourne le nombre d'associations retirées.
+    removeAssociations(items) {
+      return serialize(async () => {
+        const keys = items.map(({ documentId, faceNumber }) => associationKey(documentId, faceNumber));
+        await ensureLoaded();
+        const associations = cloneAssociations();
+        let removed = 0;
+        for (const key of keys) {
+          if (key in associations) {
+            delete associations[key];
+            removed += 1;
+          }
+        }
+        if (removed) await commit({ ...snapshot, associations });
+        return removed;
       });
     },
 
@@ -222,7 +264,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         if (!(key in snapshot.entries)) return false;
         const entries = cloneEntries();
         delete entries[key];
-        await commit({ schemaVersion: snapshot.schemaVersion, entries });
+        await commit({ ...snapshot, entries });
         return true;
       });
     },

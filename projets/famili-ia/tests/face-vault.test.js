@@ -272,3 +272,22 @@ test("un rejet d'association est scellé, remplace l'association du visage et pa
   assert.equal(await vault.removeProfile("u-a"), 0);
   assert.deepEqual(await read(), []);
 });
+
+test("la provenance, l'analyse et le niveau de confiance sont scellés ; écriture et retrait groupés ; valeurs invalides refusées", async () => {
+  const { adapter, vault } = setup();
+  const base = { faceNumber: 1, profileId: "u-a", createdAt: "2026-12-12T12:00:00.000Z" };
+  const first = "c".repeat(64);
+  const second = "d".repeat(64);
+  await vault.putAssociations([
+    { ...base, documentId: first, source: "auto", analysisId: "analysis-1", confidence: "high" },
+    { ...base, documentId: second, source: "auto", analysisId: "analysis-1", confidence: "high" }
+  ]);
+  const read = () => vault.readAssociations({ profileIds: ["u-a"], isAuthorized: () => true });
+  assert.deepEqual((await read()).map(record => [record.source, record.analysisId, record.confidence]),
+    [["auto", "analysis-1", "high"], ["auto", "analysis-1", "high"]]);
+  assert.equal(JSON.stringify(adapter.raw()).includes("analysis-1"), false);
+  await assert.rejects(vault.putAssociation({ ...base, documentId: first, source: "manual" }), error => error.code === "invalid-association");
+  await assert.rejects(vault.putAssociation({ ...base, documentId: first, confidence: 0.9 }), error => error.code === "invalid-association");
+  assert.equal(await vault.removeAssociations([{ documentId: first, faceNumber: 1 }, { documentId: second, faceNumber: 1 }]), 2);
+  assert.deepEqual(await read(), []);
+});

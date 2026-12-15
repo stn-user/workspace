@@ -37,15 +37,16 @@ export function planMemoryQuestion(question, { memory, getLegacyRequest }) {
 }
 
 const PROVENANCE_LABELS = Object.freeze({
-  manual: 'Annotation manuelle',
+  manual: 'Saisie par vous',
   metadata: 'Métadonnée de la photo',
-  'face-match': 'Association faciale confirmée (enrichissement)'
+  'face-match': 'Identifiée par Famili-IA'
 });
 
 const plural = (count, one, many) => (count === 1 ? one : many);
 
 function provenanceLabel(line) {
-  return line.provenance.map(entry => PROVENANCE_LABELS[entry]).filter(Boolean).join(' + ') || 'Annotation manuelle';
+  if (line.provenanceKind === 'corrected' && !line.provenance.includes('manual')) return line.provenanceLabel;
+  return line.provenance.map(entry => PROVENANCE_LABELS[entry]).filter(Boolean).join(' + ') || 'Saisie par vous';
 }
 
 export function createFamilyMemoryAnswerPort({
@@ -155,14 +156,20 @@ export function createFamilyMemoryAnswerPort({
       total > shown.length
         ? `Voici les ${shown.length} plus récentes ; ouvrez-les dans Recherche pour toutes les voir.`
         : 'Les voici.',
-      "Je ne décris pas le contenu des photos : je m'appuie sur vos annotations, les dates enregistrées et les associations confirmées."
+      "Je ne décris pas le contenu des photos : je m'appuie sur vos annotations, les dates enregistrées et les identifications de personnes (automatiques, confirmées ou corrigées)."
     ];
     if (coverage.faceOnlyNote) parts.push(coverage.faceOnlyNote);
     const items = shown.map(({ photo, memory: described }) => ({
       photoId: photo.id,
       name: photo.name || photo.originalName || 'Photo',
       dateLabel: getTimelineDateLabel(getPhotoTimelineDateInfo(photo)),
-      lines: described.lines.map(line => ({ text: line.text, provenance: line.provenance, faceOnly: line.faceOnly })),
+      lines: described.lines.map(line => ({
+        text: line.text,
+        provenance: line.provenance,
+        provenanceKind: line.provenanceKind,
+        provenanceLabel: line.provenanceLabel,
+        faceOnly: line.faceOnly
+      })),
       faceOnly: described.faceOnly,
       confidence: described.confidence
     }));

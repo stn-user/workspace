@@ -86,9 +86,17 @@ export function associationKey(documentId, faceNumber) {
 }
 
 export const FACE_VAULT_ASSOCIATION_STATES = ["rejected"];
+// Provenance d'une association : automatique (palier 1), confirmée (palier 2) ou corrigée par l'utilisateur.
+// Un enregistrement sans `source` (antérieur) vaut « confirmée ».
+export const FACE_VAULT_ASSOCIATION_SOURCES = ["auto", "confirmed", "corrected"];
+export const FACE_VAULT_ASSOCIATION_CONFIDENCES = ["high", "medium"];
 
-// `state` n'est écrit que pour un rejet : un enregistrement actif garde exactement son format antérieur.
-export function createAssociationRecord({ documentId, faceNumber, profileId, createdAt, state }) {
+const REQUIRED_ASSOCIATION_KEYS = ["createdAt", "documentId", "faceNumber", "origin", "profileId", "schemaVersion"];
+const OPTIONAL_ASSOCIATION_KEYS = ["analysisId", "confidence", "source", "state"];
+
+// Les champs facultatifs ne sont écrits que s'ils sont fournis : un enregistrement simple garde son format antérieur.
+// Aucun score ni gabarit : seul un niveau de confiance (`high` ou `medium`) est conservé.
+export function createAssociationRecord({ documentId, faceNumber, profileId, createdAt, state, source, analysisId, confidence }) {
   associationKey(documentId, faceNumber);
   assertVaultId(profileId, "Identifiant de profil");
   if (typeof createdAt !== "string" || !Number.isFinite(Date.parse(createdAt))) {
@@ -97,6 +105,13 @@ export function createAssociationRecord({ documentId, faceNumber, profileId, cre
   if (state !== undefined && !FACE_VAULT_ASSOCIATION_STATES.includes(state)) {
     throw new FaceVaultError("invalid-association", "L'état de l'association est invalide.");
   }
+  if (source !== undefined && !FACE_VAULT_ASSOCIATION_SOURCES.includes(source)) {
+    throw new FaceVaultError("invalid-association", "La provenance de l'association est invalide.");
+  }
+  if (confidence !== undefined && !FACE_VAULT_ASSOCIATION_CONFIDENCES.includes(confidence)) {
+    throw new FaceVaultError("invalid-association", "Le niveau de confiance de l'association est invalide.");
+  }
+  if (analysisId !== undefined) assertVaultId(analysisId, "Identifiant d'analyse");
   return {
     schemaVersion: 1,
     documentId,
@@ -104,14 +119,17 @@ export function createAssociationRecord({ documentId, faceNumber, profileId, cre
     profileId,
     origin: FACE_VAULT_ASSOCIATION_ORIGIN,
     createdAt,
-    ...(state === undefined ? {} : { state })
+    ...(state === undefined ? {} : { state }),
+    ...(source === undefined ? {} : { source }),
+    ...(analysisId === undefined ? {} : { analysisId }),
+    ...(confidence === undefined ? {} : { confidence })
   };
 }
 
 export function validateAssociationRecord(record, documentId, faceNumber, profileId) {
-  const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
-  if (!["createdAt,documentId,faceNumber,origin,profileId,schemaVersion",
-    "createdAt,documentId,faceNumber,origin,profileId,schemaVersion,state"].includes(keys)
+  const keyList = record && typeof record === "object" ? Object.keys(record) : [];
+  if (!REQUIRED_ASSOCIATION_KEYS.every(key => keyList.includes(key))
+    || !keyList.every(key => REQUIRED_ASSOCIATION_KEYS.includes(key) || OPTIONAL_ASSOCIATION_KEYS.includes(key))
     || record.schemaVersion !== 1
     || record.documentId !== documentId
     || record.faceNumber !== faceNumber

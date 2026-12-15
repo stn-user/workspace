@@ -91,7 +91,13 @@ test("une même question donne les mêmes résultats, preuves et limites dans la
       photoId: item.photo.id,
       name: item.photo.name,
       dateLabel: getTimelineDateLabel(getPhotoTimelineDateInfo(item.photo)),
-      lines: item.memory.lines.map(line => ({ text: line.text, provenance: line.provenance, faceOnly: line.faceOnly })),
+      lines: item.memory.lines.map(line => ({
+        text: line.text,
+        provenance: line.provenance,
+        provenanceKind: line.provenanceKind,
+        provenanceLabel: line.provenanceLabel,
+        faceOnly: line.faceOnly
+      })),
       faceOnly: item.memory.faceOnly,
       confidence: item.memory.confidence
     }));
@@ -153,10 +159,11 @@ test("une association faciale seule est un enrichissement signalé, jamais une a
   const { response } = await service.ask("Les photos d'Alex");
   const faceOnly = response.memory.items.find(item => item.photoId === "p4");
   assert.equal(faceOnly.faceOnly, true);
-  assert.match(faceOnly.lines[0].text, /enrichissement : association faciale confirmée par vous, sans annotation manuelle/);
-  assert.match(response.answer, /1 photo trouvée uniquement grâce à une association faciale/);
+  assert.match(faceOnly.lines[0].text, /Identifiée par Famili-IA, confirmée par vous ; aucune annotation manuelle de cette personne/);
+  assert.equal(faceOnly.lines[0].provenanceKind, "identified");
+  assert.match(response.answer, /1 photo trouvée uniquement grâce à une identification de Famili-IA/);
   const proof = response.assistant.evidence.find(item => item.itemId === "p4");
-  assert.deepEqual([proof.kind, proof.provenance], ["enrichment", "Association faciale confirmée (enrichissement)"]);
+  assert.deepEqual([proof.kind, proof.provenance], ["enrichment", "Identifiée par Famili-IA"]);
   assert.equal(response.memory.items.filter(item => item.faceOnly).length, 1);
   assert.equal(JSON.stringify(response).includes("0.97") || JSON.stringify(response).includes(HASH), false);
   assert.equal(modelCalls.length, 0);

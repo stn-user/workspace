@@ -64,6 +64,11 @@ résultat, `{ photoId, photo, rank, matches[{ criterion, provenance[], … }], c
   (profil révoqué ou supprimé : absent) et si la photo est connue par son empreinte.
 - Une personne trouvée uniquement par association faciale abaisse la confiance à
   « Modéré » ; une annotation manuelle de même personne garde les deux provenances.
+- Depuis UX-L5, chaque correspondance de personne porte `face: { source, confidence, date }`
+  (`auto`, `confirmed`, `corrected` ; un enregistrement ancien vaut `confirmed`). Textes et
+  pastilles : « Saisie par vous » > « Corrigée » > « Identifiée par Famili-IA », avec historique
+  et niveau de confiance (`describeFaceProvenance`). Aucun score n'est exposé. Voir
+  [le rapport d'implémentation UX-L5](../ux/ux-l5-implementation-rapport.md).
 
 ## Assistant enrichi (D-01, état livré)
 

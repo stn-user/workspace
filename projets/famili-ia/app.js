@@ -6801,13 +6801,14 @@ function initUnifiedPhotoResults() {
     }
     if (item.memory) {
       if (item.memory.faceOnly) {
-        addTextElement(row, 'span', 'memory-result-badge', "Identifiée par Famili-IA et confirmée par vous, sans annotation manuelle de cette personne");
+        addTextElement(row, 'span', 'memory-result-badge', "Identifiée par Famili-IA, sans annotation manuelle de cette personne");
       }
       const why = addTextElement(row, 'ul', 'memory-result-reasons', '');
       why.setAttribute('aria-label', 'Pourquoi cette photo correspond');
       for (const line of item.memory.lines) {
         const reason = addTextElement(why, 'li', `memory-result-reason memory-result-reason--${line.kind}`, '');
         addTextElement(reason, 'span', '', line.text);
+        if (line.provenanceLabel) addTextElement(reason, 'em', `memory-provenance memory-provenance--${line.provenanceKind}`, line.provenanceLabel);
         if (line.action) {
           const follow = addTextElement(reason, 'button', 'ui-button ui-button--text', `Voir : ${line.action.label}`);
           follow.type = 'button';
@@ -7984,7 +7985,7 @@ function addMemoryAnswerDetails(bubble, memory) {
       addTextElement(entry, "strong", "", item.name);
       addTextElement(entry, "span", "household-note", ` · ${item.dateLabel}`);
       if (item.faceOnly) {
-        addTextElement(entry, "span", "memory-result-badge", "Identifiée par Famili-IA et confirmée par vous, sans annotation manuelle");
+        addTextElement(entry, "span", "memory-result-badge", "Identifiée par Famili-IA, sans annotation manuelle");
       }
       const reasons = addTextElement(entry, "ul", "memory-result-reasons", "");
       for (const line of item.lines) addTextElement(reasons, "li", "", line.text);

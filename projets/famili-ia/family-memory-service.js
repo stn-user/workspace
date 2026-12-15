@@ -206,12 +206,21 @@ export function createFamilyMemoryService({
       if (hash) photoByHash.set(hash, photo.id);
     }
     const activeProfiles = new Set(members.filter(isFaceAuthorizationActive).map(member => member.id));
+    // Provenance retenue par personne et par photo : corrigée > confirmée > automatique.
+    const rank = { corrected: 3, confirmed: 2, auto: 1 };
     const links = new Map();
     for (const record of Array.isArray(records) ? records : []) {
       const photoId = photoByHash.get(stripHashPrefix(record?.documentId));
       if (!photoId || !activeProfiles.has(record?.profileId)) continue;
-      if (!links.has(photoId)) links.set(photoId, new Set());
-      links.get(photoId).add(record.profileId);
+      if (!links.has(photoId)) links.set(photoId, new Map());
+      const source = rank[record.source] ? record.source : 'confirmed';
+      const known = links.get(photoId).get(record.profileId);
+      if (known && rank[known.source] >= rank[source]) continue;
+      links.get(photoId).set(record.profileId, {
+        source,
+        confidence: record.confidence === 'high' || record.confidence === 'medium' ? record.confidence : null,
+        date: typeof record.createdAt === 'string' ? record.createdAt.slice(0, 10) : null
+      });
     }
     return { status: 'enabled', links };
   }
@@ -341,13 +350,22 @@ export function createFamilyMemoryService({
       let faceOnly = false;
 
       if (query.personIds.length) {
-        const perPerson = query.personIds.map(personId => ({ personId, provenance: personProvenance(photo, personId, faceState.links) }));
+        const perPerson = query.personIds.map(personId => ({
+          personId,
+          provenance: personProvenance(photo, personId, faceState.links),
+          face: faceState.links.get(photo.id)?.get(personId) ?? null
+        }));
         const present = perPerson.filter(entry => entry.provenance.length > 0);
         const accepted = query.personMatch === 'all' ? present.length === perPerson.length : present.length > 0;
         if (!accepted) continue;
         if (!matchesBirth(query, memberById)) continue;
         for (const entry of present) {
-          matches.push({ criterion: 'person', personId: entry.personId, provenance: entry.provenance });
+          matches.push({
+            criterion: 'person',
+            personId: entry.personId,
+            provenance: entry.provenance,
+            ...(entry.face ? { face: { ...entry.face } } : {})
+          });
         }
         faceOnly = present.some(entry => !entry.provenance.includes(MEMORY_PROVENANCE.MANUAL));
         if (query.group) matches.push({ criterion: 'group', groupId: query.group.id, provenance: [MEMORY_PROVENANCE.MANUAL] });

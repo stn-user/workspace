@@ -18,7 +18,7 @@ function fixtureFile(marker) {
   return new Blob([Uint8Array.of(marker)], { type: "image/jpeg" });
 }
 
-function setup({ beforeExtract = async () => {}, beforeAnalyze = async () => {}, onTaskEvent, vault: suppliedVault } = {}) {
+function setup({ beforeExtract = async () => {}, beforeAnalyze = async () => {}, onTaskEvent, vault: suppliedVault, automatic = false, candidatesFor = null } = {}) {
   const members = [
     { id: "adult-a", name: "Synthetic adult", ageStatus: "adult" },
     { id: "adult-b", name: "Synthetic adult B", adultStatus: "adult" },
@@ -38,6 +38,8 @@ function setup({ beforeExtract = async () => {}, beforeAnalyze = async () => {},
     config,
     now,
     onTaskEvent,
+    isAutomaticEnabled: () => automatic,
+    createAnalysisId: (() => { let analysis = 0; return () => `analysis-${++analysis}`; })(),
     createTaskId: (() => { let task = 0; return () => `synthetic-task-${++task}`; })(),
     createReferenceId: () => "synthetic-reference",
     ask: async ({ scopeLabel }) => {
@@ -66,13 +68,14 @@ function setup({ beforeExtract = async () => {}, beforeAnalyze = async () => {},
         async analyzeItem(item) {
           await beforeAnalyze(item);
           matchingVectors.push(...item.profiles.flatMap(profile => profile.embeddings));
+          const scored = candidatesFor?.();
           return {
             faces: [{
               faceId: "synthetic-worker-id",
               match: {
                 status: "unknown",
                 reason: "below-threshold",
-                candidates: [
+                candidates: scored ?? [
                   { profileId: "adult-a", score: 0.99 },
                   { profileId: "adult-b", score: 0.74 },
                   { profileId: "adult-c", score: 0.71 },
@@ -246,6 +249,7 @@ test("les trois meilleurs scores bruts sont proposés; seule la confirmation per
   assert.deepEqual(photo.faces, [{
     faceNumber: 1,
     status: "suggestion",
+    tier: "automatic",
     candidates: [
       { profileId: "adult-a", score: 0.99 },
       { profileId: "adult-b", score: 0.74 },
@@ -502,7 +506,8 @@ test("une association confirmée est consultable, retirable et corrigeable ; un 
   await session.confirmSuggestion("doc-1", 1, "adult-a");
 
   const [association] = await session.listAssociations();
-  assert.deepEqual(Object.keys(association).sort(), ["createdAt", "documentId", "faceNumber", "profileId"]);
+  assert.deepEqual(Object.keys(association).sort(), ["analysisId", "confidence", "createdAt", "documentId", "faceNumber", "profileId", "source"]);
+  assert.equal(association.source, "confirmed");
   assert.equal(association.profileId, "adult-a");
   assert.equal(/^[0-9a-f]{64}$/.test(association.documentId), true);
 
@@ -515,13 +520,15 @@ test("une association confirmée est consultable, retirable et corrigeable ; un 
     documentId: association.documentId, faceNumber: 1, wrongProfileId: "adult-a"
   }), error => error.code === "association-unavailable");
 
+  // Correction prioritaire : un visage rejeté n'est plus proposé du tout par une réanalyse.
   await run();
-  const candidates = session.getSuggestions().at(-1).faces[0].candidates.map(candidate => candidate.profileId);
-  assert.equal(candidates.includes("adult-a"), false);
-  assert.equal(candidates.includes("adult-b"), true);
+  const [rerun] = session.getSuggestions().filter(photo => photo.photoId === "doc-1");
+  assert.equal(rerun.faces[0].status, "unknown");
+  assert.deepEqual(rerun.faces[0].candidates, []);
   assert.equal(vault.state.associations.some(item => item.state === "rejected" && item.profileId === "adult-a"), true);
 
-  await session.confirmSuggestion("doc-1", 1, "adult-b");
+  await session.startSuggestions([photoDescriptor("doc-2", async () => fixtureFile(3))], { noMinorsConfirmed: true });
+  await session.confirmSuggestion("doc-2", 1, "adult-b");
   const [second] = await session.listAssociations();
   assert.deepEqual(await session.correctAssociation({
     documentId: second.documentId, faceNumber: 1, wrongProfileId: "adult-b", rightProfileId: "adult-a"
@@ -549,6 +556,110 @@ test("refuser une proposition n'écrit aucune association et n'est plus proposé
   await assert.rejects(session.rejectSuggestion(photo.photoId, 1), error => error.code === "suggestion-unavailable");
 
   await run();
-  const candidates = session.getSuggestions().at(-1).faces[0].candidates.map(candidate => candidate.profileId);
-  assert.equal(candidates.includes(best), false);
+  const [rerun] = session.getSuggestions();
+  assert.equal(rerun.faces[0].status, "unknown");
+  assert.deepEqual(rerun.faces[0].candidates, []);
+  assert.equal(vault.state.associations.some(item => item.state === "rejected" && item.profileId === best), true);
+});
+
+const photoWith = (id, marker) => photoDescriptor(id, async () => fixtureFile(marker));
+
+test("palier 1 : association automatique écrite avec provenance, confiance et analyse ; sans accord l'écriture est désactivée", async () => {
+  const scores = { value: [{ profileId: "adult-a", score: 0.7 }, { profileId: "adult-b", score: 0.5 }] };
+  const { session, vault } = await enrolled({ automatic: true, candidatesFor: () => scores.value }, ["adult-a", "adult-b"]);
+  const summary = await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  assert.equal(summary.analysis.automatic, 2);
+  assert.equal(vault.state.associations.length, 2);
+  assert.ok(vault.state.associations.every(item => item.source === "auto" && item.confidence === "high" && item.analysisId === "analysis-1"));
+  assert.equal(session.getSuggestions()[0].faces[0].status, "identified");
+  assert.equal("score" in vault.state.associations[0], false);
+  assert.deepEqual((await session.listAnalyses()).map(item => [item.analysisId, item.automatic]), [["analysis-1", 2]]);
+
+  const off = await enrolled({ automatic: false, candidatesFor: () => scores.value }, ["adult-a", "adult-b"]);
+  await off.session.startSuggestions([photoWith("p1", 11)], { noMinorsConfirmed: true });
+  assert.equal(off.vault.state.associations.length, 0);
+  assert.equal(off.session.getSuggestions()[0].faces[0].status, "suggestion");
+});
+
+test("palier 2 : propositions regroupées par personne, validation groupée avec exclusion ; palier 3 : inconnu", async () => {
+  let current = [{ profileId: "adult-a", score: 0.5 }, { profileId: "adult-b", score: 0.4 }];
+  const { session, vault } = await enrolled({ automatic: true, candidatesFor: () => current }, ["adult-a", "adult-b"]);
+  const summary = await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12), photoWith("p3", 13)], { noMinorsConfirmed: true });
+  assert.equal(summary.analysis.review, 3);
+  assert.equal(vault.state.associations.length, 0);
+  const [group] = session.getReviewGroups();
+  assert.equal(group.profileId, "adult-a");
+  assert.equal(group.items.length, 3);
+
+  const result = await session.confirmGroup("adult-a", { exclude: [{ photoId: "p3", faceNumber: 1 }] });
+  assert.deepEqual(result, { confirmed: 2, rejected: 1 });
+  assert.deepEqual(vault.state.associations.map(item => [item.state ?? "active", item.source]).sort(),
+    [["active", "confirmed"], ["active", "confirmed"], ["rejected", "corrected"]]);
+  assert.deepEqual(session.getReviewGroups(), []);
+
+  current = [{ profileId: "adult-a", score: 0.3 }, { profileId: "adult-b", score: 0.1 }];
+  const unknown = await session.startSuggestions([photoWith("p4", 14)], { noMinorsConfirmed: true });
+  assert.equal(unknown.analysis.unknown, 1);
+  assert.equal(session.getSuggestions().find(photo => photo.photoId === "p4").faces[0].status, "unknown");
+});
+
+test("une marge insuffisante empêche le palier 1 et les corrections priment sur la réanalyse", async () => {
+  let current = [{ profileId: "adult-a", score: 0.7 }, { profileId: "adult-b", score: 0.65 }];
+  const { session, vault } = await enrolled({ automatic: true, candidatesFor: () => current }, ["adult-a", "adult-b"]);
+  const first = await session.startSuggestions([photoWith("p1", 11)], { noMinorsConfirmed: true });
+  assert.equal(first.analysis.automatic, 0);
+  assert.equal(first.analysis.review, 1);
+
+  current = [{ profileId: "adult-a", score: 0.8 }, { profileId: "adult-b", score: 0.2 }];
+  await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  const [mine] = (await session.listAssociations()).filter(item => item.analysisId === "analysis-2");
+  assert.ok(mine);
+  const result = await session.correctAssociations({
+    items: (await session.listAssociations()).map(({ documentId, faceNumber }) => ({ documentId, faceNumber })),
+    wrongProfileId: "adult-a"
+  });
+  assert.deepEqual(result, { corrected: 0, rejected: 2 });
+  assert.deepEqual(await session.listAssociations(), []);
+
+  const again = await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  assert.equal(again.analysis.automatic, 0);
+  assert.equal(again.analysis.preserved, 2);
+  assert.equal(vault.state.associations.every(item => item.state === "rejected"), true);
+});
+
+test("réanalyse : une identification automatique périmée est retirée, une confirmation est conservée, une analyse peut être annulée", async () => {
+  let current = [{ profileId: "adult-a", score: 0.8 }, { profileId: "adult-b", score: 0.2 }];
+  const { session, vault } = await enrolled({ automatic: true, candidatesFor: () => current }, ["adult-a", "adult-b"]);
+  await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  const [, second] = await session.listAssociations();
+  await session.correctAssociations({
+    items: [{ documentId: second.documentId, faceNumber: 1 }], wrongProfileId: "adult-a", rightProfileId: "adult-b"
+  });
+  assert.equal((await session.listAssociations()).find(item => item.documentId === second.documentId).source, "corrected");
+
+  current = [{ profileId: "adult-a", score: 0.2 }, { profileId: "adult-b", score: 0.1 }];
+  const rerun = await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  assert.equal(rerun.analysis.preserved, 1);
+  assert.equal(rerun.analysis.replaced, 1);
+  const remaining = await session.listAssociations();
+  assert.deepEqual(remaining.map(item => [item.profileId, item.source]), [["adult-b", "corrected"]]);
+
+  current = [{ profileId: "adult-a", score: 0.8 }, { profileId: "adult-b", score: 0.2 }];
+  await session.startSuggestions([photoWith("p5", 15), photoWith("p6", 16)], { noMinorsConfirmed: true });
+  assert.equal((await session.listAssociations()).length, 3);
+  assert.deepEqual(await session.cancelAnalysis("analysis-3"), { removed: 2 });
+  assert.deepEqual((await session.listAssociations()).map(item => item.source), ["corrected"]);
+  assert.equal(vault.state.associations.length, 1);
+});
+
+test("Famille : état par membre, retrait des références sans retrait de l'autorisation, remplacement de référence", async () => {
+  const { session } = await enrolled({ automatic: true }, ["adult-a"]);
+  const [status] = (await session.getMemberStatuses()).filter(item => item.id === "adult-a");
+  assert.deepEqual(status, { id: "adult-a", name: "Synthetic adult", authorization: "active", references: 1, identified: 0 });
+  const replaced = await session.replaceReference({ profileId: "adult-a", file: fixtureFile(1), noMinorsConfirmed: true });
+  assert.equal(replaced.removed, 0);
+  assert.deepEqual(await session.removeReferences("adult-a"), { removed: 1 });
+  const [after] = (await session.getMemberStatuses()).filter(item => item.id === "adult-a");
+  assert.equal(after.references, 0);
+  assert.equal(after.authorization, "active");
 });

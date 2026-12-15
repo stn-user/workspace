@@ -93,7 +93,7 @@ test("les associations faciales enrichissent la recherche sans en être le cœur
   const result = await withFaces.search({ personIds: ["u-alex"] });
   assert.deepEqual(ids(result), ["p4", "p2", "p1"]);
   const enriched = result.results.find(entry => entry.photoId === "p4");
-  assert.deepEqual(enriched.matches, [{ criterion: "person", personId: "u-alex", provenance: ["face-match"] }]);
+  assert.deepEqual(enriched.matches, [{ criterion: "person", personId: "u-alex", provenance: ["face-match"], face: { source: "confirmed", confidence: null, date: null } }]);
   assert.equal(enriched.confidence.level, "medium");
   assert.equal(result.coverage.faceMatch, "enabled");
   assert.equal(result.results.find(entry => entry.photoId === "p2").matches[0].provenance.includes("face-match"), false);

@@ -101,7 +101,7 @@ test("réponse traçable depuis l'Assistant : origine, provenance, limites, sans
   await expect(answer.locator(".assistant-memory-item")).toContainText("plage-alex-mina.jpg");
   await expect(answer.locator(".memory-result-reasons")).toContainText("Alex — annotation manuelle de cette photo");
   await expect(answer.locator(".assistant-memory")).toContainText("Données utilisées : annotations manuelles");
-  await expect(answer.locator(".assistant-memory")).toContainText("Associations faciales non utilisées");
+  await expect(answer.locator(".assistant-memory")).toContainText("Identifications de personnes non utilisées");
   await expect(answer.locator(".assistant-memory-limits")).toContainText("1 photo sur 4 n'a aucune personne annotée");
   await expect(answer.locator(".assistant-memory")).not.toContainText(/score|gabarit/i);
   expect(ollamaRequests.length - before, "aucune génération de modèle pour une question mémoire").toBe(0);

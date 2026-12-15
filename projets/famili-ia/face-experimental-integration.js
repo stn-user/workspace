@@ -15,6 +15,13 @@ import {
 } from "./face-engine-bridge.js";
 import { loadVerifiedFaceModels } from "./face-model-manifest.js";
 import {
+  FACE_TIER_AUTOMATIC,
+  FACE_TIER_REVIEW,
+  FACE_TIER_THRESHOLDS,
+  FACE_TIER_UNKNOWN,
+  classifyFaceTier
+} from "./face-tiers.js";
+import {
   FACE_EXPERIMENTAL_CONFIG,
   FACE_EXPERIMENTAL_ENABLED,
   FACE_EXPERIMENTAL_ENGINE_ID,
@@ -96,6 +103,10 @@ export function createFaceExperimentalSession({
   decodeImage = createBoundedImageDecoder(),
   createReferenceId = () => globalThis.crypto.randomUUID(),
   createTaskId = () => globalThis.crypto.randomUUID(),
+  createAnalysisId = () => `analysis-${globalThis.crypto.randomUUID()}`,
+  // Palier 1 : écriture automatique seulement si l'utilisateur ne l'a pas désactivée (réglage fourni par l'appelant).
+  isAutomaticEnabled = () => false,
+  tierThresholds = FACE_TIER_THRESHOLDS,
   onTaskEvent = () => {},
   persistAuthorization = null,
   guardNewUse = null
@@ -127,7 +138,47 @@ export function createFaceExperimentalSession({
   let activeController = null;
   let activeEnrollmentAbort = null;
   let activeTask = null;
+  let lastAnalysis = null;
 
+  const nowIso = () => new Date(now()).toISOString();
+
+  // Écritures groupées quand le coffre les propose (un seul enregistrement atomique), sinon une par une.
+  async function writeAssociations(records) {
+    if (records.length === 0) return;
+    if (typeof vault.putAssociations === "function") await vault.putAssociations(records);
+    else for (const record of records) await vault.putAssociation(record);
+  }
+
+  async function dropAssociations(items) {
+    if (items.length === 0) return 0;
+    if (typeof vault.removeAssociations === "function") return vault.removeAssociations(items);
+    let removed = 0;
+    for (const item of items) {
+      if (await vault.removeAssociation(item.documentId, item.faceNumber)) removed += 1;
+    }
+    return removed;
+  }
+
+  const findSuggestionFace = (photoId, faceNumber) =>
+    suggestions.find(photo => photo.photoId === photoId)?.faces.find(face => face.faceNumber === faceNumber);
+
+  // Les identifiants seuls sont retenus ; les valeurs des gabarits déchiffrés sont effacées aussitôt.
+  async function listReferenceIds(profileId) {
+    const templates = await vault.readCandidateTemplates({ profileIds: [profileId], isAuthorized: () => true });
+    try {
+      return templates.map(template => template.referenceId);
+    } finally {
+      for (const template of templates) template.values.fill(0);
+    }
+  }
+
+  async function removeProfileReferences(profileId) {
+    let removed = 0;
+    for (const referenceId of await listReferenceIds(profileId)) {
+      if (await vault.removeReference(profileId, referenceId)) removed += 1;
+    }
+    return { removed };
+  }
   // Événements de tâche : états, étapes, compteurs et codes d'erreur seulement, jamais de contenu.
   const emit = event => {
     try {
@@ -239,12 +290,21 @@ export function createFaceExperimentalSession({
   }
 
   // Répercute une correction ou un retrait sur les suggestions affichées de la session.
-  function syncSuggestionConfirmation(documentId, faceNumber, profileId) {
+  function syncSuggestionConfirmation(documentId, faceNumber, profileId, { rejected = false } = {}) {
     for (const [photoId, hash] of documentIdByPhotoId) {
       if (hash !== documentId) continue;
       const face = suggestions.find(photo => photo.photoId === photoId)?.faces
         .find(item => item.faceNumber === faceNumber);
-      if (face) face.confirmedProfileId = profileId;
+      if (!face) continue;
+      face.confirmedProfileId = profileId;
+      if (profileId) {
+        face.status = "identified";
+        face.source = "corrected";
+      } else if (face.status === "identified") {
+        face.status = face.candidates.length && !rejected ? "suggestion" : "unknown";
+        face.source = undefined;
+      }
+      if (rejected) face.dismissed = true;
     }
   }
 
@@ -382,7 +442,13 @@ export function createFaceExperimentalSession({
         throw new FaceExperimentalError("reference-required", "Aucune référence adulte autorisée n'est disponible dans le coffre.");
       }
       const authorizedIds = new Set(withReferences.map(member => member.id));
-      let rejectedKeys = new Set();
+      const analysisId = createAnalysisId();
+      const automaticEnabled = isAutomaticEnabled() === true;
+      const existingByFace = new Map();
+      const existingByDocument = new Map();
+      const pendingWrites = [];
+      const pendingDrops = [];
+      const counts = { photos: 0, faces: 0, automatic: 0, review: 0, unknown: 0, preserved: 0, replaced: 0 };
       const controller = createFaceIndexingController({
         consent,
         ask,
@@ -395,13 +461,18 @@ export function createFaceExperimentalSession({
         decodeImage,
         prepare: prepareAnalyzer,
         async loadProfiles() {
-          // Rejets persistés : une réindexation ne repropose pas une attribution corrigée.
+          // Associations persistées : les rejets et les corrections de l'utilisateur priment sur toute analyse.
           const records = await vault.readAssociations({
             profileIds: [...authorizedIds],
             isAuthorized: profileId => authorizedIds.has(profileId)
           });
-          rejectedKeys = new Set(records.filter(record => record.state === "rejected")
-            .map(record => `${record.documentId}/${record.faceNumber}/${record.profileId}`));
+          existingByFace.clear();
+          existingByDocument.clear();
+          for (const record of records) {
+            existingByFace.set(`${record.documentId}/${record.faceNumber}`, record);
+            if (!existingByDocument.has(record.documentId)) existingByDocument.set(record.documentId, []);
+            existingByDocument.get(record.documentId).push(record);
+          }
           const templates = await vault.readCandidateTemplates({
             profileIds: withReferences.map(member => member.id),
             isAuthorized: profileId => authorizedIds.has(profileId)
@@ -425,31 +496,75 @@ export function createFaceExperimentalSession({
           const faces = Array.isArray(result?.faces) ? result.faces : [];
           emit({ type: "photo", photoId: itemId, status: "analyzed", faceCount: faces.length });
           const documentHash = documentIdByPhotoId.get(itemId);
-          const isRejected = (index, profileId) => rejectedKeys.has(`${documentHash}/${index + 1}/${profileId}`);
-          suggestions.push({
-            photoId: itemId,
-            faces: faces.map((face, index) => {
-              const candidates = Array.isArray(face?.match?.candidates)
-                ? face.match.candidates
-                  .filter(candidate => authorizedIds.has(candidate?.profileId) && Number.isFinite(candidate?.score)
-                    && !isRejected(index, candidate.profileId))
-                  .slice(0, 3)
-                  .map(candidate => ({ profileId: candidate.profileId, score: candidate.score }))
-                : face?.match?.status === "candidate" && authorizedIds.has(face.match.profileId)
-                  && !isRejected(index, face.match.profileId)
-                  ? [{ profileId: face.match.profileId, score: face.match.score }]
-                  : [];
-              return {
-                faceNumber: index + 1,
-                status: candidates.length ? "suggestion" : "unknown",
-                candidates,
+          counts.photos += 1;
+          const entries = faces.map((face, index) => {
+            const faceNumber = index + 1;
+            counts.faces += 1;
+            const record = existingByFace.get(`${documentHash}/${faceNumber}`);
+            if (record?.state === "rejected") {
+              counts.preserved += 1;
+              return { face: { faceNumber, status: "unknown", tier: FACE_TIER_UNKNOWN, candidates: [], confirmedProfileId: null, preserved: "rejected" } };
+            }
+            if (record && record.source !== "auto") {
+              counts.preserved += 1;
+              return { face: { faceNumber, status: "identified", tier: null, candidates: [], confirmedProfileId: record.profileId, source: record.source ?? "confirmed", preserved: "kept" } };
+            }
+            const rawCandidates = Array.isArray(face?.match?.candidates)
+              ? face.match.candidates
+                .filter(candidate => authorizedIds.has(candidate?.profileId) && Number.isFinite(candidate?.score))
+                .map(candidate => ({ profileId: candidate.profileId, score: candidate.score }))
+              : face?.match?.status === "candidate" && authorizedIds.has(face.match.profileId)
+                && Number.isFinite(face.match.score)
+                ? [{ profileId: face.match.profileId, score: face.match.score }]
+                : [];
+            const verdict = classifyFaceTier(rawCandidates, tierThresholds);
+            let entry;
+            if (verdict.tier === FACE_TIER_UNKNOWN) {
+              counts.unknown += 1;
+              entry = { face: { faceNumber, status: "unknown", tier: FACE_TIER_UNKNOWN, candidates: [], confirmedProfileId: null } };
+            } else {
+              const proposal = {
+                faceNumber,
+                status: "suggestion",
+                tier: verdict.tier,
+                candidates: rawCandidates.sort((left, right) => right.score - left.score).slice(0, 3),
                 confirmedProfileId: null
               };
-            })
+              entry = { face: proposal };
+              if (verdict.tier === FACE_TIER_AUTOMATIC && automaticEnabled && documentHash
+                && isFaceAuthorizationActive(profileMap.get(verdict.profileId))) {
+                entry.write = {
+                  documentId: documentHash,
+                  faceNumber,
+                  profileId: verdict.profileId,
+                  createdAt: nowIso(),
+                  source: "auto",
+                  analysisId,
+                  confidence: "high"
+                };
+                counts.automatic += 1;
+              } else {
+                counts.review += 1;
+              }
+            }
+            if (record) {
+              // Ancienne identification automatique : remplacée par la nouvelle, ou retirée si elle n'est plus fondée.
+              counts.replaced += 1;
+              if (!entry.write) pendingDrops.push({ documentId: documentHash, faceNumber });
+            }
+            return entry;
           });
+          for (const record of existingByDocument.get(documentHash) ?? []) {
+            if (record.source === "auto" && record.state !== "rejected" && record.faceNumber > faces.length) {
+              pendingDrops.push({ documentId: documentHash, faceNumber: record.faceNumber });
+            }
+          }
+          for (const entry of entries) if (entry.write) pendingWrites.push({ face: entry.face, write: entry.write });
+          const index = suggestions.findIndex(photo => photo.photoId === itemId);
+          if (index !== -1) suggestions.splice(index, 1);
+          suggestions.push({ photoId: itemId, faces: entries.map(entry => entry.face) });
         }
       });
-      documentIdByPhotoId.clear();
       const descriptors = list
         .map((item, index) => (typeof item?.read === "function"
           ? item
@@ -479,16 +594,59 @@ export function createFaceExperimentalSession({
         scopeLabel: `${list.length} photo${list.length === 1 ? "" : "s"} sélectionnée${list.length === 1 ? "" : "s"}`
       });
       tasks.track(controller, activeTask);
+      let summary = null;
+      let taskFailure = null;
       try {
-        const summary = await activeTask;
-        if (controller.cleanupError) {
-          throw new FaceExperimentalError("cleanup-failed", "La fermeture du moteur local a échoué.");
-        }
-        return summary;
+        summary = await activeTask;
+      } catch (error) {
+        taskFailure = error;
       } finally {
         activeController = null;
         activeTask = null;
       }
+      // Les résultats déjà obtenus sont conservés même si la tâche est annulée ou échoue en cours de route.
+      let storageFailure = null;
+      try {
+        await dropAssociations(pendingDrops);
+        // Un retrait d'autorisation survenu pendant l'analyse l'emporte : rien n'est écrit pour ce profil.
+        const writable = pendingWrites.filter(({ write }) => isFaceAuthorizationActive(profileMap.get(write.profileId)));
+        for (const { face, write } of pendingWrites) {
+          if (!writable.some(item => item.write === write)) {
+            face.status = "unknown";
+            face.candidates = [];
+            counts.automatic -= 1;
+            counts.unknown += 1;
+          }
+        }
+        await writeAssociations(writable.map(({ write }) => write));
+        for (const { face, write } of writable) {
+          face.status = "identified";
+          face.confirmedProfileId = write.profileId;
+          face.source = "auto";
+        }
+      } catch {
+        storageFailure = new FaceExperimentalError("storage-failed",
+          "Les identifications automatiques n'ont pas pu être enregistrées ; elles restent à relire.");
+        counts.review += counts.automatic;
+        counts.automatic = 0;
+      }
+      lastAnalysis = {
+        analysisId,
+        completedAt: nowIso(),
+        cancelled: taskFailure?.code === "cancelled",
+        automaticEnabled,
+        skipped: summary?.skipped ?? 0,
+        ...counts
+      };
+      if (taskFailure) throw taskFailure;
+      if (storageFailure) throw storageFailure;
+      if (controller.cleanupError) {
+        throw new FaceExperimentalError("cleanup-failed", "La fermeture du moteur local a échoué.");
+      }
+      return { ...summary, analysis: { ...lastAnalysis } };
+    },
+    getLastAnalysis() {
+      return lastAnalysis ? { ...lastAnalysis } : null;
     },
     getSuggestions() {
       return suggestions.map(photo => ({
@@ -515,13 +673,17 @@ export function createFaceExperimentalSession({
         documentId,
         faceNumber,
         profileId,
-        createdAt: new Date(now()).toISOString()
+        createdAt: nowIso(),
+        source: "confirmed",
+        confidence: face.tier === FACE_TIER_AUTOMATIC ? "high" : "medium"
       });
       face.confirmedProfileId = profileId;
+      face.status = "identified";
+      face.source = "confirmed";
       return { photoId, faceNumber, profileId, confirmed: true };
     },
-    // Refus d'une suggestion : aucune association n'est écrite. Le coffre garde un seul enregistrement par
-    // visage : le meilleur candidat refusé n'est pas reproposé ; les autres peuvent réapparaître à la réindexation.
+    // Refus d'une suggestion : le coffre garde un rejet pour le meilleur candidat, et la réindexation ne
+    // touche plus à ce visage (correction prioritaire).
     async rejectSuggestion(photoId, faceNumber) {
       const photo = suggestions.find(item => item.photoId === photoId);
       const face = photo?.faces.find(item => item.faceNumber === faceNumber);
@@ -536,11 +698,134 @@ export function createFaceExperimentalSession({
         documentId,
         faceNumber,
         profileId: face.candidates[0].profileId,
-        createdAt: new Date(now()).toISOString(),
-        state: "rejected"
+        createdAt: nowIso(),
+        state: "rejected",
+        source: "corrected"
       });
       face.dismissed = true;
       return { photoId, faceNumber, dismissed: true };
+    },
+    // Palier 2 : propositions à relire, regroupées par personne (meilleur candidat), sans validation photo par photo.
+    getReviewGroups() {
+      const groups = new Map();
+      for (const photo of suggestions) {
+        for (const face of photo.faces) {
+          if (face.status !== "suggestion" || face.confirmedProfileId || face.dismissed) continue;
+          const profileId = face.candidates[0]?.profileId;
+          if (!profileId || !isFaceAuthorizationActive(profileMap.get(profileId))) continue;
+          if (!groups.has(profileId)) groups.set(profileId, []);
+          groups.get(profileId).push({
+            photoId: photo.photoId,
+            faceNumber: face.faceNumber,
+            confidence: face.tier === FACE_TIER_AUTOMATIC ? "high" : "medium"
+          });
+        }
+      }
+      return [...groups].map(([profileId, items]) => ({ profileId, items }));
+    },
+    // Validation groupée : les visages non exclus sont confirmés ; les exclus (« Ce n'est pas cette
+    // personne ») sont rejetés et ne seront plus proposés pour ce visage.
+    async confirmGroup(profileId, { exclude = [] } = {}) {
+      if (!isFaceAuthorizationActive(profileMap.get(profileId))) {
+        throw new FaceExperimentalError("profile-not-authorized", "La personne choisie n'est pas autorisée.");
+      }
+      const excluded = new Set(exclude.map(item => `${item.photoId}/${item.faceNumber}`));
+      const group = this.getReviewGroups().find(entry => entry.profileId === profileId);
+      if (!group) return { confirmed: 0, rejected: 0 };
+      const createdAt = nowIso();
+      const records = [];
+      const touched = [];
+      for (const item of group.items) {
+        const documentId = documentIdByPhotoId.get(item.photoId);
+        if (!documentId) continue;
+        const isExcluded = excluded.has(`${item.photoId}/${item.faceNumber}`);
+        records.push(isExcluded
+          ? { documentId, faceNumber: item.faceNumber, profileId, createdAt, state: "rejected", source: "corrected" }
+          : { documentId, faceNumber: item.faceNumber, profileId, createdAt, source: "confirmed", confidence: item.confidence });
+        touched.push({ item, isExcluded });
+      }
+      await writeAssociations(records);
+      for (const { item, isExcluded } of touched) {
+        const face = findSuggestionFace(item.photoId, item.faceNumber);
+        if (!face) continue;
+        if (isExcluded) {
+          face.dismissed = true;
+        } else {
+          face.confirmedProfileId = profileId;
+          face.status = "identified";
+          face.source = "confirmed";
+        }
+      }
+      return { confirmed: touched.filter(entry => !entry.isExcluded).length, rejected: touched.filter(entry => entry.isExcluded).length };
+    },
+    // « Ce n'est pas cette personne » pour tout le groupe.
+    rejectGroup(profileId) {
+      const group = this.getReviewGroups().find(entry => entry.profileId === profileId);
+      return this.confirmGroup(profileId, { exclude: group?.items ?? [] });
+    },
+    // Annule une analyse : retire ses identifications automatiques encore intactes. Les confirmations et
+    // corrections de l'utilisateur, qui ont remplacé l'enregistrement, ne sont pas touchées.
+    async cancelAnalysis(analysisId) {
+      const records = (await readVaultAssociations()).filter(record =>
+        record.source === "auto" && record.state !== "rejected" && record.analysisId === analysisId);
+      const removed = await dropAssociations(records.map(({ documentId, faceNumber }) => ({ documentId, faceNumber })));
+      for (const record of records) {
+        for (const [photoId, hash] of documentIdByPhotoId) {
+          if (hash !== record.documentId) continue;
+          const face = findSuggestionFace(photoId, record.faceNumber);
+          if (face?.source === "auto") {
+            face.status = "unknown";
+            face.confirmedProfileId = null;
+            face.source = undefined;
+          }
+        }
+      }
+      return { removed };
+    },
+    // Historique des analyses encore actives : regroupement des identifications automatiques par analyse.
+    async listAnalyses() {
+      const byAnalysis = new Map();
+      for (const record of await readVaultAssociations()) {
+        if (record.source !== "auto" || record.state === "rejected" || !record.analysisId) continue;
+        const entry = byAnalysis.get(record.analysisId) ?? { analysisId: record.analysisId, createdAt: record.createdAt, automatic: 0 };
+        entry.automatic += 1;
+        if (record.createdAt < entry.createdAt) entry.createdAt = record.createdAt;
+        byAnalysis.set(record.analysisId, entry);
+      }
+      return [...byAnalysis.values()].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    },
+    // État d'identification de chaque membre admissible, pour Famille.
+    async getMemberStatuses() {
+      const records = (await readVaultAssociations()).filter(record => record.state !== "rejected");
+      return Promise.all(eligibleMembers().map(async member => {
+        const active = isFaceAuthorizationActive(member);
+        return {
+          id: member.id,
+          name: member.name || "Profil adulte",
+          authorization: active ? "active" : member.faceAuthorization?.status === "withdrawn" ? "withdrawn" : "none",
+          references: await vault.countReferences(member.id),
+          identified: active ? records.filter(record => record.profileId === member.id).length : 0
+        };
+      }));
+    },
+    // Retire les références d'une personne sans retirer son autorisation. Les identifications existantes
+    // restent visibles et corrigeables ; les analyses suivantes n'identifient plus cette personne.
+    async removeReferences(profileId) {
+      if (activeTask) throw new FaceExperimentalError("task-active", "Une tâche faciale est déjà en cours.");
+      if (!profileMap.has(profileId)) {
+        throw new FaceExperimentalError("unknown-profile", "Le profil sélectionné n'est plus disponible.");
+      }
+      return removeProfileReferences(profileId);
+    },
+    // Remplace la référence : la nouvelle est créée d'abord, les anciennes ne sont retirées qu'en cas de succès.
+    async replaceReference({ profileId, file, noMinorsConfirmed } = {}) {
+      const previous = await listReferenceIds(profileId);
+      const created = await this.enrollReference({ profileId, file, noMinorsConfirmed });
+      let removed = 0;
+      for (const referenceId of previous) {
+        if (referenceId !== created.referenceId && await vault.removeReference(profileId, referenceId)) removed += 1;
+      }
+      return { ...created, removed };
     },
     // Annule la tâche d'indexation en cours : aucune nouvelle photo n'est lue (FACE-017).
     cancelSuggestions() {
@@ -562,12 +847,21 @@ export function createFaceExperimentalSession({
       confirmedAdultProfileIds.delete(profileId);
       return revocation.onMemberDeleted(profileId);
     },
-    // Associations face-match confirmées, lisibles et modifiables après coup (FACE-015/025/027).
-    // Elles restent dans le coffre, séparées des annotations manuelles ; aucun score ni gabarit.
+    // Associations face-match, lisibles et modifiables après coup (FACE-015/025/027). Elles restent dans le
+    // coffre, séparées des annotations manuelles ; aucun score ni gabarit, seulement la provenance
+    // (`auto`, `confirmed`, `corrected`) et un niveau de confiance.
     async listAssociations() {
       const records = await readVaultAssociations();
       return records.filter(record => record.state !== "rejected")
-        .map(({ documentId, faceNumber, profileId, createdAt }) => ({ documentId, faceNumber, profileId, createdAt }));
+        .map(({ documentId, faceNumber, profileId, createdAt, source, confidence, analysisId }) => ({
+          documentId,
+          faceNumber,
+          profileId,
+          createdAt,
+          source: source ?? "confirmed",
+          confidence: confidence ?? null,
+          analysisId: analysisId ?? null
+        }));
     },
     async removeAssociation(documentId, faceNumber) {
       const removed = await vault.removeAssociation(documentId, faceNumber);
@@ -577,24 +871,39 @@ export function createFaceExperimentalSession({
     // Corrige : l'attribution erronée est rejetée (une réindexation ne la propose plus) ; si une
     // bonne personne autorisée est fournie, elle remplace l'association du même visage.
     async correctAssociation({ documentId, faceNumber, wrongProfileId, rightProfileId } = {}) {
-      const current = (await readVaultAssociations()).find(record => record.documentId === documentId
-        && record.faceNumber === faceNumber && record.profileId === wrongProfileId && record.state !== "rejected");
-      if (!current) {
-        throw new FaceExperimentalError("association-unavailable", "Cette association n'existe plus.");
+      const { corrected } = await this.correctAssociations({
+        items: [{ documentId, faceNumber }], wrongProfileId, rightProfileId
+      });
+      return corrected ? { state: "corrected", profileId: rightProfileId } : { state: "rejected" };
+    },
+    // Correction groupée : « Ce n'est pas [personne] » pour plusieurs visages en une écriture.
+    async correctAssociations({ items, wrongProfileId, rightProfileId } = {}) {
+      if (!Array.isArray(items) || items.length === 0) {
+        throw new FaceExperimentalError("association-unavailable", "Aucune association à corriger.");
       }
       if (rightProfileId !== undefined && (rightProfileId === wrongProfileId
         || !isFaceAuthorizationActive(profileMap.get(rightProfileId)))) {
         throw new FaceExperimentalError("profile-not-authorized", "La personne choisie n'est pas autorisée.");
       }
-      const createdAt = new Date(now()).toISOString();
-      if (rightProfileId === undefined) {
-        await vault.putAssociation({ documentId, faceNumber, profileId: wrongProfileId, createdAt, state: "rejected" });
-        syncSuggestionConfirmation(documentId, faceNumber, null);
-        return { state: "rejected" };
+      const records = await readVaultAssociations();
+      const createdAt = nowIso();
+      const writes = items.map(({ documentId, faceNumber }) => {
+        const current = records.find(record => record.documentId === documentId
+          && record.faceNumber === faceNumber && record.profileId === wrongProfileId && record.state !== "rejected");
+        if (!current) {
+          throw new FaceExperimentalError("association-unavailable", "Cette association n'existe plus.");
+        }
+        return rightProfileId === undefined
+          ? { documentId, faceNumber, profileId: wrongProfileId, createdAt, state: "rejected", source: "corrected" }
+          : { documentId, faceNumber, profileId: rightProfileId, createdAt, source: "corrected" };
+      });
+      await writeAssociations(writes);
+      for (const { documentId, faceNumber } of items) {
+        syncSuggestionConfirmation(documentId, faceNumber, rightProfileId ?? null, { rejected: rightProfileId === undefined });
       }
-      await vault.putAssociation({ documentId, faceNumber, profileId: rightProfileId, createdAt });
-      syncSuggestionConfirmation(documentId, faceNumber, rightProfileId);
-      return { state: "corrected", profileId: rightProfileId };
+      return rightProfileId === undefined
+        ? { corrected: 0, rejected: items.length }
+        : { corrected: items.length, rejected: 0 };
     },
     async purge() {
       let taskError = null;
@@ -606,6 +915,7 @@ export function createFaceExperimentalSession({
       const { removedTemplates, removedAssociations } = await vault.clear();
       const removedSuggestions = suggestions.length;
       suggestions.length = 0;
+      lastAnalysis = null;
       documentIdByPhotoId.clear();
       confirmedAdultProfileIds.clear();
       for (const member of profileMap.values()) {

@@ -726,10 +726,10 @@
           </section>
 
           <section class="settings-screen" id="settings-identification" data-settings-screen="identification" aria-label="Identification des membres de la famille" hidden>
-            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs. Famili-IA peut vous proposer qui apparaît sur une photo ; vous confirmez ou vous refusez. <span class="status-pill status-pill--beta" data-identification-pill>Version d'évaluation</span></p>
+            <p class="lead">Retrouvez les personnes de votre famille dans vos souvenirs. Famili-IA les identifie automatiquement lorsque la confiance est suffisante, vous propose un regroupement sinon, et vous gardez la main pour corriger. <span class="status-pill status-pill--beta" data-identification-pill>Version d'évaluation</span></p>
             <ul class="benefit-list">
               <li>Rechercher une personne dans la Mémoire familiale.</li>
-              <li>Recevoir des propositions de personnes sur vos photos, sans rien associer sans votre action.</li>
+              <li>Laisser Famili-IA identifier les personnes sûres, relire les autres par groupe, et désactiver l'identification automatique.</li>
               <li>Organiser vos souvenirs par personne.</li>
             </ul>
             <p class="identification-status" id="identification-status" role="status" aria-live="polite"></p>
@@ -737,7 +737,7 @@
             <ul class="benefit-list">
               <li>Le portrait d'un proche illustre seulement sa fiche. Il n'est pas utilisé pour l'identifier : la référence d'identification est une autre photo, distincte du portrait, que vous autorisez séparément.</li>
               <li>Vous donnez votre accord avant chaque analyse, et chaque personne doit être autorisée.</li>
-              <li>Vous pouvez consulter, corriger ou supprimer un rapprochement.</li>
+              <li>Vous pouvez consulter, corriger, annuler une analyse ou supprimer une identification.</li>
             </ul>
             <button class="row" type="button" data-open-view="famille"><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="menu-label"><b>Gérer les personnes</b><small>Membres, portraits et autorisations</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
             <button class="row" type="button" data-open-view="recherche"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-search"/></svg></span><span class="menu-label"><b>Retrouver des personnes</b><small>Dans la Mémoire familiale</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
@@ -936,7 +936,7 @@
 
   <dialog class="ui-dialog face-consent-dialog" id="face-consent-dialog" aria-labelledby="face-consent-title" aria-describedby="face-consent-description">
     <div class="ui-dialog__header">
-      <div><p class="eyebrow">INDEXATION DES VISAGES</p><h2 id="face-consent-title">Autoriser cette indexation ?</h2></div>
+      <div><p class="eyebrow">ANALYSE DES PHOTOS</p><h2 id="face-consent-title">Autoriser cette indexation ?</h2></div>
       <button class="ui-dialog__close" data-face-consent-close type="button" aria-label="Fermer et refuser l'indexation des visages">×</button>
     </div>
     <div id="face-consent-description">
@@ -948,7 +948,7 @@
       <p>Cet accord est distinct de l'autorisation de chaque personne inscrite et ne la remplace pas.</p>
       <p data-face-consent-receipt>Un reçu minimal de votre décision est conservé sur cet appareil pendant 90 jours, puis supprimé automatiquement.</p>
     </div>
-    <label class="face-consent-check"><input type="checkbox" data-face-consent-acknowledge> J'ai compris et j'autorise l'indexation des visages pour cette tâche.</label>
+    <label class="face-consent-check"><input type="checkbox" data-face-consent-acknowledge> J'ai compris et j'autorise l'analyse des visages pour cette tâche.</label>
     <div class="purge-actions">
       <button class="ui-button ui-button--secondary" data-face-consent-refuse type="button" autofocus>Refuser</button>
       <button class="ui-button" data-face-consent-accept type="button" disabled>Autoriser pour cette tâche</button>

@@ -71,14 +71,27 @@ test("une personne trouvée uniquement par association faciale est signalée com
   const { result, items } = await run("Les photos d'Alex", { faces: async () => [{ documentId: HASH, faceNumber: 1, profileId: "u-alex" }] });
   const faceOnly = items.find(item => item.photo.id === "d");
   assert.equal(faceOnly.memory.faceOnly, true);
-  assert.match(faceOnly.memory.lines[0].text, /enrichissement : association faciale confirmée par vous, sans annotation manuelle/);
+  assert.match(faceOnly.memory.lines[0].text, /Identifiée par Famili-IA, confirmée par vous ; aucune annotation manuelle/);
   assert.equal(items.filter(item => item.memory.faceOnly).length, 1);
   assert.equal(items.find(item => item.photo.id === "a").memory.faceOnly, false);
 
   const coverage = describeMemoryCoverage(result);
-  assert.match(coverage.faceOnlyNote, /1 photo trouvée uniquement grâce à une association faciale/);
-  assert.match(coverage.faceNote, /Associations faciales lues : 1 photo/);
-  assert.equal(coverage.usedData.some(line => line.includes("associations faciales confirmées")), true);
+  assert.match(coverage.faceOnlyNote, /1 photo trouvée uniquement grâce à une identification de Famili-IA/);
+  assert.match(coverage.faceNote, /Identifications de personnes lues : 1 photo/);
+  assert.equal(coverage.usedData.some(line => line.includes("identifications de personnes par Famili-IA")), true);
+});
+
+test("la provenance d'une identification distingue automatique, confirmée et corrigée, avec historique et confiance", async () => {
+  const describe = source => run("Les photos d'Alex", {
+    faces: async () => [{ documentId: HASH, faceNumber: 1, profileId: "u-alex", source, confidence: "high", createdAt: "2026-12-15T10:00:00.000Z" }]
+  }).then(({ items }) => items.find(item => item.photo.id === "d").memory.lines[0]);
+  const auto = await describe("auto");
+  assert.match(auto.text, /Identifiée automatiquement par Famili-IA le 15\/12\/2026 \(confiance élevée\), non revue par vous/);
+  assert.deepEqual([auto.provenanceKind, auto.provenanceLabel], ["identified", "Identifiée par Famili-IA"]);
+  const corrected = await describe("corrected");
+  assert.match(corrected.text, /Corrigée par vous le 15\/12\/2026/);
+  assert.deepEqual([corrected.provenanceKind, corrected.provenanceLabel], ["corrected", "Corrigée"]);
+  assert.match((await describe("confirmed")).text, /confirmée par vous le 15\/12\/2026/);
 });
 
 test("la couverture annonce les données utilisées, les limites et l'absence d'enrichissement facial", async () => {

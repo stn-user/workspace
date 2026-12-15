@@ -2202,6 +2202,19 @@ non appliquée : palier 1 ≥ 0,60 et marge ≥ 0,10, palier 2 ≥ 0,35 et marge
 non qualifiée : corpus restreint (identique à Face-L0), une seule personne non enrôlée, aucun apparenté ; une
 seconde campagne plus large est requise avant toute décision d'activation.
 
+**UX-L5 (implémentation) — Intégration produit de l'identification : livrée le 15 décembre 2026**
+([rapport](./docs/ux/ux-l5-implementation-rapport.md), FACE-037). Seuils FACE-011 **provisoires** adoptés pour
+l'intégration et les essais élargis du build d'évaluation, sans qualification : palier 1 (similarité ≥ 0,60, marge
+≥ 0,10) association automatique ; palier 2 (≥ 0,35, ≥ 0,05) validation groupée par personne ; palier 3 inconnu.
+Réalisé : état d'identification sur les cartes de Famille et par personne (références, remplacement, suppression,
+révocation), résultats par personne avec provenance, correction individuelle ou groupée (« Ce n'est pas… »),
+résumé d'analyse, annulation et relance d'analyse, corrections persistantes prioritaires sur les réanalyses,
+cycle de vie documenté, provenances « Saisie par vous / Corrigée / Identifiée par Famili-IA » dans Recherche et
+Assistant, démonstration et Paramètres alignés. Coffre : champs facultatifs `source`, `analysisId`, `confidence`
+sans changement de version ; écriture et retrait groupés. Build standard inchangé. **Non fait :** essai sur
+Pixel 10a, filtre « Provenance » dans Recherche, persistance des propositions à relire, qualification des seuils
+(seconde campagne requise). La phase 7ter reste ouverte.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

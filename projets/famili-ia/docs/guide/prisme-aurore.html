@@ -2012,9 +2012,9 @@ const STEPS = {
   idn: () => ({
     main: `<span class="demochip mono">Exemple fictif</span><p class="stepcap mono">4 · Identification des membres</p>
       <h1 tabindex="-1">Retrouvez une personne dans vos souvenirs</h1>
-      <div class="dm-match">${portraitHtml({ portrait: 'v1' }, true)}<div><b>Lou</b><small>Famili-IA propose, vous confirmez ou corrigez</small></div></div>
-      <ul class="dm-checks"><li><svg class="i"><use href="#i-shield"/></svg>Sur votre appareil : aucune photo n’est transmise.</li><li><svg class="i"><use href="#i-check"/></svg>Votre accord avant chaque analyse.</li><li><svg class="i"><use href="#i-people"/></svg>Le portrait n’est pas une référence d’identification.</li></ul>
-      <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>Disponible dans la version d’évaluation ; cette version ne l’inclut pas encore : aucune photo n’est analysée. Famili-IA peut se tromper : vous gardez la main.</span></div>`,
+      <div class="dm-match">${portraitHtml({ portrait: 'v1' }, true)}<div><b>Lou</b><small>Identifiée automatiquement · vous pouvez corriger</small></div></div>
+      <ul class="dm-checks"><li><svg class="i"><use href="#i-shield"/></svg>Analyse locale : exécutée sur votre appareil, aucune photo n’est transmise.</li><li><svg class="i"><use href="#i-check"/></svg>Confiance suffisante : identifiée toute seule. Moins sûr : un groupe à valider d’un geste. Sinon : laissé inconnu.</li><li><svg class="i"><use href="#i-people"/></svg>Correction : « Ce n’est pas Lou », par photo ou par groupe, qui prime sur les analyses suivantes.</li><li><svg class="i"><use href="#i-link"/></svg>Révocation : retirez une personne ou annulez une analyse à tout moment. Le portrait n’est pas la référence.</li></ul>
+      <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>Famili-IA organise automatiquement votre mémoire familiale. Vous gardez toujours la possibilité de corriger. Exemple fictif : disponible dans la version d’évaluation ; cette version ne l’inclut pas encore et n’analyse aucune photo.</span></div>`,
     foot: nextBtn('Continuer')
   }),
   pri: () => ({

@@ -5698,6 +5698,17 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .face-experimental__photo h3,
 .face-experimental__photo p { margin: 0; color: var(--ui-ink); line-height: 1.5; }
 .face-experimental__suggestion { background: var(--ui-surface); }
+.face-experimental :is(.face-experimental__members, .face-experimental__review, .face-experimental__associations, .face-experimental__review-items, .face-experimental__association-rows, .face-experimental__summary-list) { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.face-experimental__member,
+.face-experimental__review-group,
+.face-experimental__person-item,
+.face-experimental__summary { display: grid; gap: 0.5rem; min-width: 0; padding: 0.85rem; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-page); }
+.face-experimental__review-group h4 { margin: 0; color: var(--ui-ink); }
+.face-experimental__summary h3 { margin: 0; }
+.face-experimental__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.face-experimental__person summary { min-height: 48px; display: flex; align-items: center; color: var(--ui-ink); font-weight: 700; cursor: pointer; }
+.memory-provenance { display: inline-block; margin-inline-start: 0.4rem; padding: 0.15rem 0.55rem; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 0.8rem; font-style: normal; font-weight: 600; }
+.memory-provenance--corrected { border-color: var(--ui-ink); }
 
   .data-view .data-page-header .eyebrow, .data-management > .eyebrow { color: var(--ui-accent); font-weight: 800; letter-spacing: 0.08em; }
   .data-trust { max-width: 1120px; margin: 0 auto 1rem; padding: 1.25rem; border-radius: var(--ui-card-radius); background: linear-gradient(120deg, var(--ui-surface), var(--ui-tint)); }
