@@ -67,6 +67,27 @@ test("période, événement et lieu se combinent avec la provenance de chaque cr
   assert.equal(combined.results[0].confidence.level, "high");
 });
 
+test("R8 : filtre d'origine (saisie, identifiée, corrigée), seul ou croisé avec une personne", async () => {
+  const records = [
+    { documentId: HASH_A, profileId: "u-mina", source: "auto", confidence: "high", createdAt: "2026-12-01T00:00:00Z" },
+    { documentId: HASH_B, profileId: "u-mina", source: "corrected", createdAt: "2026-12-02T00:00:00Z" },
+    { documentId: HASH_B, profileId: "u-alex", source: "confirmed", createdAt: "2026-12-02T00:00:00Z" }
+  ];
+  const memory = service({ getFaceAssociations: async () => records });
+  // p1, p2 (Alex), p3 (Mina) sont saisies ; p4 est identifiée (Mina, automatique) ; p5 : Mina corrigée, Alex confirmé.
+  assert.deepEqual(ids(await memory.search({ origin: "manual" })).sort(), ["p1", "p2", "p3"]);
+  assert.deepEqual(ids(await memory.search({ origin: "identified" })).sort(), ["p4", "p5"]);
+  assert.deepEqual(ids(await memory.search({ origin: "corrected" })), ["p5"]);
+  assert.deepEqual(ids(await memory.search({ personIds: ["u-mina"], origin: "identified" })), ["p4"]);
+  assert.deepEqual(ids(await memory.search({ personIds: ["u-mina"], origin: "corrected" })), ["p5"]);
+  assert.deepEqual(ids(await memory.search({ personIds: ["u-alex"], origin: "manual" })), ["p2", "p1"]);
+  assert.equal((await memory.search({ personIds: ["u-alex"], origin: "corrected" })).status, "not-found");
+  assert.equal((await memory.search({ origin: "inconnue" })).reason, "invalid-query");
+  assert.equal((await memory.search({ origin: "manual" })).resolved.origin, "manual");
+  // Sans port d'identification, seules les photos saisies existent.
+  assert.deepEqual(ids(await service().search({ origin: "identified" })), []);
+});
+
 test("requêtes invalides ou sans critère : aucun résultat inventé", async () => {
   const memory = service();
   assert.equal((await memory.search({})).reason, "no-criteria");

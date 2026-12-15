@@ -33,6 +33,7 @@ import { FAMILY_SCREENS, buildFamilyPath, familyBackTarget, parseFamilyRoute } f
 import { describeMemberState, selectMemberPhotos } from "./identification-state.js";
 import { renderMemberView } from "./family-member-view.js";
 import { renderPhotoPeople } from "./photo-sheet-view.js";
+import { availableOrigins, buildPhotoFilterPlan, describePhotoCoverage, mergePhotoFilters } from "./photo-search-segment.js";
 import { confirmDestructiveSheet, formatCount } from "./ui-sheets.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
@@ -908,6 +909,8 @@ function getFamilyMemoryAnswerPort() {
 
 // Délègue la recherche au service ; les réponses tardives d'une question remplacée sont ignorées.
 function runMemorySearch(plan) {
+  // Les photos trouvées par la mémoire familiale vivent dans le segment Photos.
+  if (searchMode === 'docs') setSearchMode('photos', { refresh: false });
   const token = memorySearchToken;
   renderVisualSearchSuggestions([]);
   if (plan.status === "clarification") {
@@ -1396,6 +1399,74 @@ function clearVisualSearchSuggestions() {
   }
 }
 
+// Recherche › Photos (R8) : segments Documents / Photos, filtres personne et origine, couverture.
+let searchMode = 'docs';
+const photoFilters = { personId: null, origin: null };
+
+function setSearchMode(mode, { refresh = true } = {}) {
+  if (mode === searchMode) return;
+  searchMode = mode;
+  document.querySelector('#view-recherche').dataset.searchMode = mode;
+  document.querySelectorAll('[data-search-mode]').forEach(button => {
+    if (button.tagName === 'BUTTON') button.setAttribute('aria-pressed', String(button.dataset.searchMode === mode));
+  });
+  if (mode === 'photos') renderPhotoFilterChips();
+  if (refresh) refreshExperimentalIndex();
+}
+
+function renderPhotoFilterChips() {
+  const members = getFamilyMembers();
+  const makeChip = (label, pressed, onClick, attribute) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fchip';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(pressed));
+    Object.assign(button.dataset, attribute);
+    button.addEventListener('click', onClick);
+    return button;
+  };
+  document.querySelector('#photos-people').replaceChildren(...members.map(member =>
+    makeChip(member.name, photoFilters.personId === member.id, () => {
+      photoFilters.personId = photoFilters.personId === member.id ? null : member.id;
+      renderPhotoFilterChips();
+      refreshExperimentalIndex();
+    }, { photoPerson: member.id })));
+  document.querySelector('#photos-origin').replaceChildren(
+    makeChip('Toutes', photoFilters.origin === null, () => { photoFilters.origin = null; renderPhotoFilterChips(); refreshExperimentalIndex(); }, { photoOrigin: '' }),
+    ...availableOrigins({ faceAvailable: faceFeatureMounted }).map(origin =>
+      makeChip(origin.label, photoFilters.origin === origin.id, () => {
+        photoFilters.origin = photoFilters.origin === origin.id ? null : origin.id;
+        renderPhotoFilterChips();
+        refreshExperimentalIndex();
+      }, { photoOrigin: origin.id })));
+  void updatePhotosCoverage();
+}
+
+async function updatePhotosCoverage() {
+  const photos = mergeInventoryDocuments(uploadedDocuments, getDocuments()).filter(isPhotoDocument);
+  let analyzed = null;
+  const session = faceMounted?.session;
+  if (session) {
+    try {
+      const hashes = new Set(await session.getAnalyzedPhotoHashes());
+      analyzed = photos.filter(photo => typeof photo.sourceContentHash === 'string' && hashes.has(photo.sourceContentHash.replace(/^sha256:/, ''))).length;
+    } catch {
+      analyzed = null;
+    }
+  }
+  const line = document.querySelector('#photos-coverage');
+  if (line) line.textContent = describePhotoCoverage({ total: photos.length, analyzed });
+}
+
+const currentPhotoFilterPlan = () => (searchMode === 'photos' || photoFilters.personId || photoFilters.origin
+  ? buildPhotoFilterPlan({ members: getFamilyMembers(), ...photoFilters }) : null);
+
+document.querySelectorAll('#search-mode [data-search-mode]').forEach(button => {
+  button.addEventListener('click', () => setSearchMode(button.dataset.searchMode));
+});
+document.querySelector('#search-photos-hint')?.addEventListener('click', () => setSearchMode('photos'));
+
 function refreshExperimentalIndex() {
   memorySearchToken += 1;
   const currentSemanticGeneration = ++semanticSearchGeneration;
@@ -1406,6 +1477,8 @@ function refreshExperimentalIndex() {
   semanticSearchStatus.textContent = "";
   semanticSearchResults.replaceChildren();
   document.querySelector('#reset-empty-search').hidden = true;
+  const photosHintReset = document.querySelector('#search-photos-hint');
+  if (photosHintReset) photosHintReset.hidden = true;
   try {
     experimentalIndex.syncDocuments(uploadedDocuments);
     if (searchQwenRequest &&
@@ -1429,14 +1502,21 @@ function refreshExperimentalIndex() {
     const selectedFilters = getExperimentalIndexFilters();
     const selectedFilterCount = Object.keys(selectedFilters).length + Number(contractsOnly());
     document.querySelector('#search-filter-count').textContent = selectedFilterCount ? `(${selectedFilterCount})` : '';
+    const photoFilterPlan = currentPhotoFilterPlan();
     if (!experimentalQuery.trim() && !selectedFilterCount) {
+      if (photoFilterPlan) {
+        runMemorySearch(photoFilterPlan);
+        return;
+      }
       renderUnifiedPhotoResults([], { kind: "empty" });
-      experimentalIndexStatus.textContent = "Saisissez quelques mots ou choisissez un filtre pour retrouver un fichier.";
+      experimentalIndexStatus.textContent = searchMode === 'photos'
+        ? "Choisissez une personne ou saisissez une recherche pour retrouver des photos."
+        : "Saisissez quelques mots ou choisissez un filtre pour retrouver un fichier.";
       return;
     }
     const memoryPlan = getMemoryPlan(experimentalQuery, selectedFilterCount);
     if (memoryPlan) {
-      runMemorySearch(memoryPlan);
+      runMemorySearch(mergePhotoFilters(memoryPlan, photoFilterPlan));
       return;
     }
     const request = getUnifiedIndexSearchRequest(experimentalQuery);
@@ -1504,6 +1584,13 @@ function refreshExperimentalIndex() {
       renderVisualSearchSuggestions([]);
     }
     renderUnifiedPhotoResults(photoMatches, request, documentsByMatch);
+    // Documents : les photos trouvées sont signalées ; seules des photos trouvées ouvrent directement le segment Photos.
+    const photosHint = document.querySelector('#search-photos-hint');
+    if (searchMode === 'docs' && photoMatches.length > 0 && documentMatches.length === 0) setSearchMode('photos', { refresh: false });
+    if (photosHint) {
+      photosHint.hidden = !(searchMode === 'docs' && photoMatches.length > 0);
+      photosHint.textContent = `${photoMatches.length} photo${photoMatches.length === 1 ? '' : 's'} correspondante${photoMatches.length === 1 ? '' : 's'} dans Photos`;
+    }
     const matchedKeys = new Set(documentMatches.map(matchKey));
     const duplicateDocuments = uploadedDocuments
       .map(document => ({
@@ -3716,6 +3803,7 @@ function initializeViewWithParams(viewName, params) {
       break;
 
     case 'recherche':
+      if (searchMode === 'photos') renderPhotoFilterChips();
       const searchQuery = params.q;
       if (searchQuery !== undefined) {
         input.value = searchQuery;
@@ -6538,6 +6626,7 @@ if (FACE_BUILD) {
       if (!mounted?.session) return;
       faceFeatureMounted = true;
       faceMounted = mounted;
+      if (searchMode === 'photos') renderPhotoFilterChips();
       refreshFamilyOrganiser();
       faceAssociationsReader = () => mounted.session.listAssociations();
       void probeFaceVault();

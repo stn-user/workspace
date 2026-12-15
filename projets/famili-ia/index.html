@@ -125,7 +125,7 @@
         <button id="stop-local-import" class="ui-button ui-button--secondary" type="button" hidden>Arrêter l’import</button>
       </div>
 
-      <section class="view search-view ui-prisme ui-prisme--inline" id="view-recherche" data-view="recherche" aria-labelledby="page-title" hidden>
+      <section class="view search-view ui-prisme ui-prisme--inline" id="view-recherche" data-view="recherche" data-search-mode="docs" aria-labelledby="page-title" hidden>
         <header class="household-header">
           <div class="view-titles">
             <p class="eyebrow">Sur cet appareil</p>
@@ -147,6 +147,17 @@
             </button>
           </div></div>
         </form>
+
+        <div class="aurore-kit filters search-mode" id="search-mode" role="group" aria-label="Type de résultats">
+          <button type="button" class="fchip" data-search-mode="docs" aria-pressed="true">Documents</button>
+          <button type="button" class="fchip" data-search-mode="photos" aria-pressed="false">Photos</button>
+        </div>
+        <section class="photos-search-panel aurore-kit" id="photos-search-panel" aria-label="Filtres des photos">
+          <div class="filters" id="photos-people" role="group" aria-label="Personne"></div>
+          <div class="filters" id="photos-origin" role="group" aria-label="Origine"></div>
+          <p class="household-note" id="photos-coverage" role="status" aria-live="polite"></p>
+        </section>
+        <button type="button" class="ui-button ui-button--text" id="search-photos-hint" hidden></button>
 
         <section class="ui-card photo-vision-poc" id="photo-vision-poc" aria-labelledby="photo-vision-poc-title" hidden>
           <h2 id="photo-vision-poc-title">POC de recherche visuelle locale</h2>

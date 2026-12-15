@@ -80,6 +80,15 @@ export function classifyMemoryQuery(query) {
 }
 
 const isNonEmptyString = value => typeof value === 'string' && value.trim() !== '';
+// Origine d'une identification de personne : saisie par l'utilisateur, identifiée par Famili-IA, ou corrigée.
+export const MEMORY_ORIGINS = Object.freeze(['manual', 'identified', 'corrected']);
+
+function matchesOrigin(entry, origin) {
+  if (origin === undefined) return true;
+  if (origin === 'manual') return entry.provenance.includes(MEMORY_PROVENANCE.MANUAL);
+  if (origin === 'corrected') return entry.face?.source === 'corrected';
+  return entry.provenance.includes(MEMORY_PROVENANCE.FACE_MATCH) && entry.face?.source !== 'corrected';
+}
 // Mots de liaison du langage naturel familial, sans valeur de recherche propre.
 const MEMORY_CONNECTIVES = ['ou', 'et', 'entre', 'depuis', 'apres', 'avant', 'jusqu', 'moins', 'ensemble', 'tous', 'toutes', 'deux', 'trois', 'quatre', 'cinq', 'groupe'];
 const CONFIDENCE_LABELS = { high: 'Élevé', medium: 'Modéré', low: 'À vérifier' };
@@ -243,8 +252,13 @@ export function createFamilyMemoryService({
     if (!['all', 'any'].includes(personMatch)) return { invalid: 'invalid-query' };
 
     const memberById = new Map(members.map(member => [member.id, member]));
+    const origin = rawQuery.origin;
+    if (origin !== undefined && !MEMORY_ORIGINS.includes(origin)) return { invalid: 'invalid-query' };
     const personIds = [...new Set(requestedIds)];
     if (personIds.some(id => !memberById.has(id))) return { invalid: 'unknown-person' };
+    // Une origine sans personne désigne « n'importe quelle personne » avec cette origine.
+    const originOnly = origin !== undefined && personIds.length === 0 && rawQuery.groupId === undefined;
+    if (originOnly) personIds.push(...memberById.keys());
 
     let group = null;
     if (rawQuery.groupId !== undefined) {
@@ -269,7 +283,7 @@ export function createFamilyMemoryService({
 
     if (!personIds.length && !eventTag && !placeLabel && !period) return { invalid: 'no-criteria' };
     return {
-      query: { personIds, personMatch, group, eventTag, placeLabel, period, personBirth, limit },
+      query: { personIds, personMatch: originOnly ? 'any' : personMatch, group, eventTag, placeLabel, period, personBirth, limit, origin },
       memberById
     };
   }
@@ -355,7 +369,7 @@ export function createFamilyMemoryService({
           provenance: personProvenance(photo, personId, faceState.links),
           face: faceState.links.get(photo.id)?.get(personId) ?? null
         }));
-        const present = perPerson.filter(entry => entry.provenance.length > 0);
+        const present = perPerson.filter(entry => entry.provenance.length > 0 && matchesOrigin(entry, query.origin));
         const accepted = query.personMatch === 'all' ? present.length === perPerson.length : present.length > 0;
         if (!accepted) continue;
         if (!matchesBirth(query, memberById)) continue;
@@ -402,6 +416,7 @@ export function createFamilyMemoryService({
       resolved: {
         persons: query.personIds.map(id => ({ id, name: memberById.get(id).name ?? memberById.get(id).displayName ?? '' })),
         personMatch: query.personMatch,
+        origin: query.origin ?? null,
         group: query.group ? { id: query.group.id, label: query.group.label, memberIds: [...query.group.memberIds] } : null
       },
       results: limited.map((entry, index) => ({
