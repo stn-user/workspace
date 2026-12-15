@@ -153,7 +153,20 @@ function createMockVault(state = { templates: [], associations: [] }) {
       state.templates = [];
       state.associations = [];
       state.analyzed = [];
+      state.pending = [];
       return { removedTemplates, removedAssociations };
+    },
+    async setPendingProposals({ documentIds, proposals }) {
+      state.pending = (state.pending ?? []).filter(item => !documentIds.includes(item.documentId)).concat(proposals.map(item => ({ ...item })));
+      return proposals.length;
+    },
+    async readPendingProposals({ profileIds, isAuthorized }) {
+      return (state.pending ?? []).filter(item => profileIds.includes(item.profileId) && isAuthorized(item.profileId)).map(item => ({ ...item }));
+    },
+    async removePendingProposals(items) {
+      const before = (state.pending ?? []).length;
+      state.pending = (state.pending ?? []).filter(item => !items.some(entry => entry.documentId === item.documentId && entry.faceNumber === item.faceNumber));
+      return before - state.pending.length;
     },
     async addAnalyzedPhotos(hashes) {
       state.analyzed ??= [];
@@ -618,6 +631,43 @@ test("palier 1 : association automatique écrite avec provenance, confiance et a
   await off.session.startSuggestions([photoWith("p1", 11)], { noMinorsConfirmed: true });
   assert.equal(off.vault.state.associations.length, 0);
   assert.equal(off.session.getSuggestions()[0].faces[0].status, "suggestion");
+});
+
+test("D-R7 : les propositions « Plus tard » sont conservées sans score, restaurées après redémarrage et retirées une fois traitées", async () => {
+  const scores = [{ profileId: "adult-a", score: 0.5 }, { profileId: "adult-b", score: 0.4 }];
+  const first = await enrolled({ automatic: true, candidatesFor: () => scores }, ["adult-a", "adult-b"]);
+  const { vault } = first;
+  await first.session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  assert.equal(first.session.getLastAnalysis().pendingPersisted, true);
+  assert.equal(vault.state.pending.length, 2);
+  assert.ok(vault.state.pending.every(item => /^[0-9a-f]{64}$/.test(item.documentId) && item.profileId === "adult-a" && item.confidence === "medium"));
+  assert.equal(/score|0\.5/.test(JSON.stringify(vault.state.pending)), false);
+
+  // Redémarrage : nouvelle session sur le même coffre ; une photo est encore dans l'inventaire, l'autre non.
+  const second = setup({ vault });
+  await second.session.authorizeProfile("adult-a", { individuallyAuthorized: true });
+  const knownHash = vault.state.pending[0].documentId;
+  const restored = await second.session.restorePending({ resolvePhotoId: hash => (hash === knownHash ? "doc-known" : null) });
+  assert.equal(restored, 2);
+  const [group] = second.session.getReviewGroups();
+  assert.equal(group.profileId, "adult-a");
+  assert.deepEqual(group.items.map(item => item.photoId).sort(), ["doc-known", `hash:${vault.state.pending[1].documentId}`].sort());
+  assert.deepEqual(group.items.map(item => item.confidence), ["medium", "medium"]);
+
+  // « Plus tard » : fermer l'écran ne retire rien ; confirmer avec une exclusion retire les deux propositions.
+  assert.equal(vault.state.pending.length, 2);
+  const excluded = group.items.slice(0, 1);
+  const { confirmed, rejected } = await second.session.confirmGroup("adult-a", { exclude: excluded });
+  assert.deepEqual([confirmed, rejected], [1, 1]);
+  assert.deepEqual(vault.state.pending, []);
+  assert.deepEqual(second.session.getReviewGroups(), []);
+
+  // Une proposition déjà décidée n'est pas restaurée.
+  vault.state.pending.push({ documentId: knownHash, faceNumber: 1, profileId: "adult-a", confidence: "medium" });
+  const third = setup({ vault });
+  await third.session.authorizeProfile("adult-a", { individuallyAuthorized: true });
+  assert.equal(await third.session.restorePending(), 0);
+  assert.deepEqual(vault.state.pending, []);
 });
 
 test("palier 2 : propositions regroupées par personne, validation groupée avec exclusion ; palier 3 : inconnu", async () => {

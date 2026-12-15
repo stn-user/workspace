@@ -6097,8 +6097,8 @@ function renderFamilyScreen(params = {}) {
       void renderFamilyMemberScreen(member.id);
     }
   }
-  if (screen === 'identification') {
-    panel.querySelector('[data-family-identification-unavailable]').hidden = FACE_BUILD;
+  if (screen === 'identification' || screen === 'a-confirmer') {
+    if (screen === 'identification') panel.querySelector('[data-family-identification-unavailable]').hidden = FACE_BUILD;
     void faceMounted?.refresh?.();
   }
   title.textContent = heading;
@@ -6437,6 +6437,9 @@ if (FACE_BUILD) {
       getMembers: getFamilyMembers,
       openMember: id => showView('famille', { params: { screen: 'membre', id } }),
       onChange: () => refreshFamilyOrganiser(),
+      reviewRoot: document.querySelector('[data-family-review-content]'),
+      onReview: () => showView('famille', { params: { screen: 'a-confirmer' } }),
+      onLater: () => showView('famille', { params: { screen: 'identification' } }),
       persistAuthorization: setFaceAuthorization,
       guardNewUse: () => {
         const access = checkPremiumAccess("enrichment-person-suggestions", { rolloutEnabled: true });

@@ -67,6 +67,54 @@ test("le hub affiche une seule action principale par état, les trois chiffres e
   expect(rendered.clicks).toContainEqual(["done", "person:u-a"]);
 });
 
+test("« À confirmer » : grille par personne, toutes bonnes par défaut, vignette touchée = écartée, bouton chiffré, Plus tard et état vide", async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const { renderReviewScreen } = await import("/identification-review-view.js");
+    const host = document.createElement("div");
+    host.id = "r6-host";
+    document.body.append(host);
+    const calls = [];
+    const groups = [{ profileId: "u-a", name: "Nora", items: ["1", "2", "3"].map(key => ({ key: `p${key}/1`, label: `Photo ${key}`, src: null })) }];
+    const handlers = {
+      onConfirm: async (profileId, excluded) => { calls.push(["confirm", profileId, excluded]); },
+      onReject: async profileId => { calls.push(["reject", profileId]); },
+      onLater: () => calls.push(["later"]),
+      onBack: () => calls.push(["back"])
+    };
+    renderReviewScreen(host, { groups, ...handlers });
+    window.__r6 = { calls, host, handlers, renderEmpty: () => renderReviewScreen(host, { groups: [], ...handlers }) };
+    return true;
+  });
+  expect(result).toBe(true);
+  const host = page.locator("#r6-host");
+  const confirm = host.locator("[data-review-confirm]");
+  await expect(confirm).toHaveText("Confirmer 3 photos");
+  await expect(host.locator("[data-review-reject]")).toBeVisible();
+  await expect(host.locator(".ui-thumb[aria-pressed='true']")).toHaveCount(0);
+
+  await host.locator(".ui-thumb").nth(1).click();
+  await expect(confirm).toHaveText("Confirmer 2 photos · 1 écartée");
+  await confirm.click();
+  expect(await page.evaluate(() => window.__r6.calls)).toEqual([["confirm", "u-a", ["p2/1"]]]);
+
+  await host.locator(".ui-thumb").nth(0).click();
+  await host.locator(".ui-thumb").nth(2).click();
+  await expect(confirm).toHaveText("Aucune de ces photos n'est Nora");
+  await expect(host.locator("[data-review-reject]")).toBeHidden();
+  await host.locator(".ui-thumb").nth(0).click();
+  await host.locator("[data-review-reject]").click();
+  expect((await page.evaluate(() => window.__r6.calls)).at(-1)).toEqual(["reject", "u-a"]);
+
+  await host.locator("[data-review-later]").click();
+  expect((await page.evaluate(() => window.__r6.calls)).at(-1)).toEqual(["later"]);
+
+  await page.evaluate(() => window.__r6.renderEmpty());
+  await expect(host).toContainText("Rien à confirmer");
+  await host.getByRole("button", { name: "Retour à Identification" }).click();
+  expect((await page.evaluate(() => window.__r6.calls)).at(-1)).toEqual(["back"]);
+});
+
 async function prepareAnalyzeSheet(page) {
   await open(page);
   await page.evaluate(async () => {

@@ -331,3 +331,33 @@ test("D-R6 : la réanalyse globale et « Tout supprimer » effacent les empreint
   await assert.rejects(fresh.readAnalyzedPhotos(), error => error.code === "corrupted");
   assert.deepEqual(await createDisabledFaceVault().readAnalyzedPhotos(), []);
 });
+
+test("D-R7 : propositions en attente scellées, sans score, filtrées par autorisation, remplacées par photo et purgées avec le profil", async () => {
+  const { adapter, vault } = setup();
+  const a = "a".repeat(64);
+  const b = "b".repeat(64);
+  const item = (documentId, faceNumber, profileId = "u-a", confidence = "medium") => ({ documentId, faceNumber, profileId, confidence });
+  assert.equal(await vault.setPendingProposals({ documentIds: [a], proposals: [item(a, 1)] }), 0, "sans référence, rien n'est conservé");
+  await vault.putReference("u-a", "r1", template());
+  await vault.putReference("u-b", "r1", template(2));
+  assert.equal(await vault.setPendingProposals({ documentIds: [a, b], proposals: [item(a, 1), item(a, 2, "u-b"), item(b, 1)] }), 3);
+  assert.equal(JSON.stringify(adapter.raw()).includes(a), false);
+  const read = ids => vault.readPendingProposals({ profileIds: ["u-a", "u-b"], isAuthorized: id => ids.includes(id) });
+  assert.equal((await read(["u-a", "u-b"])).length, 3);
+  assert.deepEqual((await read(["u-b"])).map(entry => entry.profileId), ["u-b"]);
+
+  assert.equal(await vault.setPendingProposals({ documentIds: [a], proposals: [item(a, 1, "u-b", "high")] }), 1);
+  assert.deepEqual((await read(["u-a", "u-b"])).map(entry => `${entry.documentId[0]}${entry.faceNumber}${entry.profileId}${entry.confidence}`).sort(),
+    ["a1u-bhigh", "b1u-amedium"]);
+  await assert.rejects(vault.setPendingProposals({ documentIds: [a], proposals: [{ ...item(a, 1), score: 0.9 }] }), error => error.code === "invalid-pending");
+  await assert.rejects(vault.setPendingProposals({ documentIds: [a], proposals: [item("photo.jpg", 1)] }), error => error.code === "invalid-pending");
+
+  assert.equal(await vault.removePendingProposals([{ documentId: a, faceNumber: 1 }]), 1);
+  assert.equal(await vault.removePendingProposals([{ documentId: a, faceNumber: 1 }]), 0);
+  await vault.setPendingProposals({ documentIds: [a], proposals: [item(a, 1, "u-b")] });
+  await vault.removeProfile("u-b");
+  assert.deepEqual((await read(["u-a", "u-b"])).map(entry => entry.profileId), ["u-a"]);
+  await vault.removeProfile("u-a");
+  assert.equal("pending" in adapter.raw(), false);
+  assert.deepEqual(await createDisabledFaceVault().readPendingProposals({ profileIds: [], isAuthorized: () => true }), []);
+});

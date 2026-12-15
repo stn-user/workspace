@@ -162,6 +162,16 @@ export function createFaceExperimentalSession({
   const findSuggestionFace = (photoId, faceNumber) =>
     suggestions.find(photo => photo.photoId === photoId)?.faces.find(face => face.faceNumber === faceNumber);
 
+  // Une proposition traitée (confirmée, corrigée ou rejetée) n'est plus conservée ; un échec n'invalide pas l'action.
+  async function dropPending(items) {
+    if (items.length === 0 || typeof vault.removePendingProposals !== "function") return;
+    try {
+      await vault.removePendingProposals(items);
+    } catch {
+      // La proposition restera listée jusqu'à la prochaine lecture ; l'association écrite fait foi.
+    }
+  }
+
   // Les identifiants seuls sont retenus ; les valeurs des gabarits déchiffrés sont effacées aussitôt.
   async function listReferenceIds(profileId) {
     const templates = await vault.readCandidateTemplates({ profileIds: [profileId], isAuthorized: () => true });
@@ -449,6 +459,7 @@ export function createFaceExperimentalSession({
       const pendingWrites = [];
       const pendingDrops = [];
       const analyzedHashes = new Set();
+      const processedPhotoIds = new Set();
       const counts = { photos: 0, faces: 0, automatic: 0, review: 0, unknown: 0, preserved: 0, replaced: 0 };
       const controller = createFaceIndexingController({
         consent,
@@ -499,6 +510,7 @@ export function createFaceExperimentalSession({
           const documentHash = documentIdByPhotoId.get(itemId);
           counts.photos += 1;
           if (documentHash) analyzedHashes.add(documentHash);
+          if (documentHash) processedPhotoIds.add(itemId);
           const entries = faces.map((face, index) => {
             const faceNumber = index + 1;
             counts.faces += 1;
@@ -643,6 +655,31 @@ export function createFaceExperimentalSession({
           analyzedPhotosRecorded = false;
         }
       }
+      // Propositions à relire conservées (D-R7) : elles survivent au changement d'écran et au redémarrage, sans score.
+      let pendingPersisted = true;
+      if (processedPhotoIds.size > 0 && typeof vault.setPendingProposals === "function") {
+        const documentIds = [];
+        const proposals = [];
+        for (const photoId of processedPhotoIds) {
+          const documentId = documentIdByPhotoId.get(photoId);
+          documentIds.push(documentId);
+          const photo = suggestions.find(entry => entry.photoId === photoId);
+          for (const face of photo?.faces ?? []) {
+            if (face.status !== "suggestion" || face.confirmedProfileId || face.dismissed || !face.candidates[0]) continue;
+            proposals.push({
+              documentId,
+              faceNumber: face.faceNumber,
+              profileId: face.candidates[0].profileId,
+              confidence: face.tier === FACE_TIER_AUTOMATIC ? "high" : "medium"
+            });
+          }
+        }
+        try {
+          await vault.setPendingProposals({ documentIds, proposals });
+        } catch {
+          pendingPersisted = false;
+        }
+      }
       lastAnalysis = {
         analysisId,
         completedAt: nowIso(),
@@ -650,6 +687,7 @@ export function createFaceExperimentalSession({
         automaticEnabled,
         skipped: summary?.skipped ?? 0,
         analyzedPhotosRecorded,
+        pendingPersisted,
         ...counts
       };
       if (taskFailure) throw taskFailure;
@@ -658,6 +696,45 @@ export function createFaceExperimentalSession({
         throw new FaceExperimentalError("cleanup-failed", "La fermeture du moteur local a échoué.");
       }
       return { ...summary, analysis: { ...lastAnalysis } };
+    },
+    // Relit les propositions « Plus tard » conservées dans le coffre (D-R7) : elles redeviennent des groupes à confirmer.
+    // `resolvePhotoId(empreinte)` renvoie l'identifiant de la photo dans l'inventaire, ou null (photo hors de cette session).
+    async restorePending({ resolvePhotoId = () => null } = {}) {
+      if (typeof vault.readPendingProposals !== "function") return 0;
+      const authorizedIds = eligibleMembers().filter(isFaceAuthorizationActive).map(member => member.id);
+      if (authorizedIds.length === 0) return 0;
+      const allowed = new Set(authorizedIds);
+      const items = await vault.readPendingProposals({ profileIds: authorizedIds, isAuthorized: id => allowed.has(id) });
+      const decided = new Set((await readVaultAssociations()).map(record => `${record.documentId}/${record.faceNumber}`));
+      await dropPending(items.filter(item => decided.has(`${item.documentId}/${item.faceNumber}`)));
+      const pending = items.filter(item => !decided.has(`${item.documentId}/${item.faceNumber}`));
+      const byDocument = new Map();
+      for (const item of pending) {
+        if (!byDocument.has(item.documentId)) byDocument.set(item.documentId, []);
+        byDocument.get(item.documentId).push(item);
+      }
+      let restored = 0;
+      for (const [documentId, entries] of byDocument) {
+        const photoId = resolvePhotoId(documentId) ?? `hash:${documentId}`;
+        documentIdByPhotoId.set(photoId, documentId);
+        let photo = suggestions.find(entry => entry.photoId === photoId);
+        if (!photo) {
+          photo = { photoId, faces: [] };
+          suggestions.push(photo);
+        }
+        for (const entry of entries) {
+          if (photo.faces.some(face => face.faceNumber === entry.faceNumber)) continue;
+          photo.faces.push({
+            faceNumber: entry.faceNumber,
+            status: "suggestion",
+            tier: entry.confidence === "high" ? FACE_TIER_AUTOMATIC : FACE_TIER_REVIEW,
+            candidates: [{ profileId: entry.profileId, score: null }],
+            confirmedProfileId: null
+          });
+          restored += 1;
+        }
+      }
+      return restored;
     },
     getLastAnalysis() {
       return lastAnalysis ? { ...lastAnalysis } : null;
@@ -700,6 +777,7 @@ export function createFaceExperimentalSession({
         source: "confirmed",
         confidence: face.tier === FACE_TIER_AUTOMATIC ? "high" : "medium"
       });
+      await dropPending([{ documentId, faceNumber }]);
       face.confirmedProfileId = profileId;
       face.status = "identified";
       face.source = "confirmed";
@@ -725,6 +803,7 @@ export function createFaceExperimentalSession({
         state: "rejected",
         source: "corrected"
       });
+      await dropPending([{ documentId, faceNumber }]);
       face.dismissed = true;
       return { photoId, faceNumber, dismissed: true };
     },
@@ -768,6 +847,7 @@ export function createFaceExperimentalSession({
         touched.push({ item, isExcluded });
       }
       await writeAssociations(records);
+      await dropPending(records.map(({ documentId, faceNumber }) => ({ documentId, faceNumber })));
       for (const { item, isExcluded } of touched) {
         const face = findSuggestionFace(item.photoId, item.faceNumber);
         if (!face) continue;

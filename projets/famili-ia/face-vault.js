@@ -1,15 +1,18 @@
 import {
   ANALYZED_CONTEXT,
+  PENDING_CONTEXT,
   assertVaultId,
   associationKey,
   createAnalyzedRecord,
   createAssociationRecord,
+  createPendingRecord,
   createRecord,
   entryKey,
   FaceVaultError,
   migrateSnapshot,
   validateAnalyzedRecord,
   validateAssociationRecord,
+  validatePendingRecord,
   validateRecord
 } from "./face-vault-schema.js";
 
@@ -101,11 +104,41 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
     }
   }
 
-  // Sans aucune référence, l'historique des photos analysées n'a plus de raison d'être.
+  // Sans aucune référence, les empreintes analysées et les propositions en attente n'ont plus de raison d'être.
   function withoutAnalyzedIfNoReference(next) {
-    if (Object.keys(next.entries).length > 0 || !next.analyzed) return next;
-    const { analyzed, ...rest } = next;
+    if (Object.keys(next.entries).length > 0 || (!next.analyzed && !next.pending)) return next;
+    const { analyzed, pending, ...rest } = next;
     return rest;
+  }
+
+  async function readPendingItems() {
+    const stored = snapshot.pending;
+    if (!stored) return [];
+    try {
+      const bytes = await sealer.open(stored.sealed, PENDING_CONTEXT);
+      return validatePendingRecord(JSON.parse(decoder.decode(bytes)));
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
+      throw new FaceVaultError("corrupted", "La liste des propositions en attente est altérée ou illisible.");
+    }
+  }
+
+  async function sealPending(items) {
+    try {
+      return await sealer.seal(encoder.encode(JSON.stringify(createPendingRecord(items))), PENDING_CONTEXT);
+    } catch (error) {
+      if (error instanceof FaceVaultError) throw error;
+      throw new FaceVaultError("seal-failed", "Impossible de protéger les propositions en attente ; rien n'a été enregistré.");
+    }
+  }
+
+  async function commitPending(items) {
+    if (items.length === 0) {
+      const { pending, ...rest } = snapshot;
+      await commit(rest);
+      return;
+    }
+    await commit({ ...snapshot, pending: { sealed: await sealPending(items) } });
   }
 
   async function unseal(key, entry) {
@@ -323,6 +356,45 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
       });
     },
 
+    // Propositions « Plus tard » (D-R7) : remplace celles des photos indiquées ; sans référence, rien n'est conservé.
+    setPendingProposals({ documentIds, proposals }) {
+      return serialize(async () => {
+        if (!Array.isArray(documentIds) || !Array.isArray(proposals)) throw new TypeError("Propositions en attente invalides.");
+        const incoming = createPendingRecord(proposals).items;
+        const replaced = new Set(documentIds);
+        await ensureLoaded();
+        if (Object.keys(snapshot.entries).length === 0) return 0;
+        const kept = (await readPendingItems()).filter(item => !replaced.has(item.documentId));
+        await commitPending([...kept, ...incoming]);
+        return incoming.length;
+      });
+    },
+
+    readPendingProposals({ profileIds, isAuthorized }) {
+      return serialize(async () => {
+        if (!Array.isArray(profileIds) || typeof isAuthorized !== "function") {
+          throw new TypeError("Les profils et le contrôle d'autorisation sont requis.");
+        }
+        await ensureLoaded();
+        const allowed = new Set(profileIds.filter(profileId => isAuthorized(profileId) === true));
+        return (await readPendingItems()).filter(item => allowed.has(item.profileId)).map(item => ({ ...item }));
+      });
+    },
+
+    // Validation, correction ou rejet : retire les propositions traitées ; retourne le nombre retiré.
+    removePendingProposals(items) {
+      return serialize(async () => {
+        const keys = new Set(items.map(({ documentId, faceNumber }) => `${documentId}/${faceNumber}`));
+        await ensureLoaded();
+        if (!snapshot.pending) return 0;
+        const current = await readPendingItems();
+        const kept = current.filter(item => !keys.has(`${item.documentId}/${item.faceNumber}`));
+        if (kept.length === current.length) return 0;
+        await commitPending(kept);
+        return current.length - kept.length;
+      });
+    },
+
     removeReference(profileId, referenceId) {
       return serialize(async () => {
         const key = entryKey(profileId, referenceId);
@@ -365,7 +437,20 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
           }
         }
         if (removed || removedAssociations) {
-          await commit(withoutAnalyzedIfNoReference({ ...snapshot, entries, associations }));
+          let next = { ...snapshot, entries, associations };
+          if (snapshot.pending) {
+            const current = await readPendingItems();
+            const kept = current.filter(item => item.profileId !== profileId);
+            if (kept.length !== current.length) {
+              if (kept.length === 0) {
+                const { pending, ...rest } = next;
+                next = rest;
+              } else {
+                next = { ...next, pending: { sealed: await sealPending(kept) } };
+              }
+            }
+          }
+          await commit(withoutAnalyzedIfNoReference(next));
         }
         return removed;
       });
@@ -376,7 +461,7 @@ export function createFaceVault({ adapter, sealer, migrations = {} }) {
         await ensureLoaded();
         const removedTemplates = Object.keys(snapshot.entries).length;
         const removedAssociations = Object.keys(snapshot.associations).length;
-        if (removedTemplates || removedAssociations || snapshot.analyzed) {
+        if (removedTemplates || removedAssociations || snapshot.analyzed || snapshot.pending) {
           await commit({ schemaVersion: snapshot.schemaVersion, entries: {}, associations: {} });
         }
         return { removedTemplates, removedAssociations };
@@ -414,6 +499,15 @@ export function createDisabledFaceVault() {
     },
     async clearAnalyzedPhotos() {
       return false;
+    },
+    async setPendingProposals() {
+      return 0;
+    },
+    async readPendingProposals() {
+      return [];
+    },
+    async removePendingProposals() {
+      return 0;
     },
     async listProfileIds() {
       return [];

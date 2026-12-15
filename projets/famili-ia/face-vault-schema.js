@@ -173,6 +173,43 @@ export function validateAnalyzedRecord(record) {
   }
 }
 
+// Propositions « Plus tard » (D-R7) : empreinte SHA-256 de la photo, numéro de visage, personne et niveau de confiance ;
+// jamais de score, de nom de photo ni de gabarit. Un bloc scellé distinct, facultatif.
+export const PENDING_CONTEXT = "pending-proposals";
+const PENDING_RECORD_VERSION = 1;
+
+export function createPendingRecord(items) {
+  if (!Array.isArray(items)) throw new FaceVaultError("invalid-pending", "Une proposition en attente est invalide.");
+  const byKey = new Map();
+  for (const item of items) {
+    const keys = item && typeof item === "object" ? Object.keys(item).sort().join(",") : "";
+    if (keys !== "confidence,documentId,faceNumber,profileId"
+      || typeof item.documentId !== "string" || !SHA256_HEX.test(item.documentId)
+      || !Number.isSafeInteger(item.faceNumber) || item.faceNumber < 1
+      || !FACE_VAULT_ASSOCIATION_CONFIDENCES.includes(item.confidence)) {
+      throw new FaceVaultError("invalid-pending", "Une proposition en attente est invalide.");
+    }
+    assertVaultId(item.profileId, "Identifiant de profil");
+    byKey.set(`${item.documentId}/${item.faceNumber}`, {
+      documentId: item.documentId, faceNumber: item.faceNumber, profileId: item.profileId, confidence: item.confidence
+    });
+  }
+  return { schemaVersion: PENDING_RECORD_VERSION, items: [...byKey.values()].sort((left, right) =>
+    left.documentId.localeCompare(right.documentId) || left.faceNumber - right.faceNumber) };
+}
+
+export function validatePendingRecord(record) {
+  const keys = record && typeof record === "object" ? Object.keys(record).sort().join(",") : "";
+  if (keys !== "items,schemaVersion" || record.schemaVersion !== PENDING_RECORD_VERSION) {
+    throw new FaceVaultError("corrupted", "La liste des propositions en attente est invalide.");
+  }
+  try {
+    return createPendingRecord(record.items).items;
+  } catch {
+    throw new FaceVaultError("corrupted", "La liste des propositions en attente est invalide.");
+  }
+}
+
 export function createEmptySnapshot() {
   return { schemaVersion: FACE_VAULT_SCHEMA_VERSION, entries: {}, associations: {} };
 }

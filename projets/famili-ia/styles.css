@@ -5721,6 +5721,11 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .identification-links .ui-button { min-height: 48px; }
 .identification-people { display: grid; gap: 0.5rem; }
 .ui-progress { width: 100%; height: 0.75rem; accent-color: var(--ui-brand); }
+.family-view .family-review-content { display: grid; gap: 1rem; align-content: start; }
+.review-group { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--ui-border); border-radius: var(--ui-card-radius); background: var(--ui-surface); }
+.review-group__head { display: grid; gap: 0.15rem; }
+.review-group__head small { color: var(--ui-muted); }
+.review-group__confirm { min-height: 48px; width: 100%; }
 .face-analyze { max-width: min(34rem, calc(100vw - 2rem)); }
 .face-analyze__scopes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
 .face-analyze__detail { margin: 0.5rem 0; }

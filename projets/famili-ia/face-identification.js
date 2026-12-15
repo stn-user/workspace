@@ -13,6 +13,7 @@ import {
   readIdentificationInputs
 } from "./identification-state.js";
 import { renderIdentificationHub, updateHubProgress } from "./identification-view.js";
+import { renderReviewScreen } from "./identification-review-view.js";
 import { createRecognizeSheet } from "./face-recognize-sheet.js";
 import { createAnalyzeSheet, importKey } from "./face-analyze-sheet.js";
 import { confirmDestructiveSheet, formatCount } from "./ui-sheets.js";
@@ -105,7 +106,8 @@ const photoErrorLabel = reason => PHOTO_ERROR_LABELS[reason] ?? `photo illisible
  */
 export async function mountFaceExperimental({
   root, members = [], getMembers = null, persistAuthorization = null, guardNewUse = null,
-  getInventoryDocuments = () => [], assetProviders, subscribeMemberDeleted, openMember = () => {}, onChange = () => {}
+  getInventoryDocuments = () => [], assetProviders, subscribeMemberDeleted, openMember = () => {}, onChange = () => {},
+  reviewRoot = null, onReview = () => {}, onLater = () => {}
 } = {}) {
   if (!FACE_EXPERIMENTAL_ENABLED || !root) return null;
   if (typeof assetProviders?.describe !== "function") {
@@ -218,13 +220,6 @@ export async function mountFaceExperimental({
   purgeButton.dataset.facePurge = "";
   settings.append(automaticLabel, purgeButton);
 
-  const reviewHeading = makeElement("h2", "section", "À relire, par personne");
-  const reviewHint = makeElement("p", "face-experimental__hint",
-    "Famili-IA n'est pas assez sûr pour identifier seul : les visages sont regroupés par personne. Parcourez les aperçus, cochez uniquement les photos qui ne montrent pas cette personne, puis confirmez le groupe d'un geste.");
-  const reviewList = makeElement("ul", "face-experimental__review");
-  reviewList.dataset.faceReview = "";
-  reviewList.setAttribute("aria-label", "Propositions à relire, regroupées par personne");
-
   const associationsHeading = makeElement("h2", "section", "Photos identifiées, par personne");
   const associationsStatus = makeElement("p", "face-experimental__status");
   associationsStatus.setAttribute("role", "status");
@@ -239,7 +234,7 @@ export async function mountFaceExperimental({
   resultList.setAttribute("aria-label", "Visages non identifiés");
   unknownDetails.append(resultList);
 
-  panel.append(hubRoot, taskPanelElement, status, reviewHeading, reviewHint, reviewList,
+  panel.append(hubRoot, taskPanelElement, status,
     associationsHeading, associationsStatus, associationList, unknownDetails, settings);
   root.append(panel);
 
@@ -261,9 +256,6 @@ export async function mountFaceExperimental({
   const photoLabel = photoId => photoNames.get(photoId)
     ?? getInventoryDocuments().find(document => document.id === photoId)?.name
     ?? "Photo";
-  const selectedKeys = container => [...container.querySelectorAll("input[data-face-key]:checked")]
-    .map(input => ({ photoId: input.dataset.photoId, faceNumber: Number(input.dataset.faceNumber) }));
-
   // Palier 3 : visages sans correspondance, laissés non identifiés ; une nouvelle analyse peut les retraiter.
   function renderUnknownFaces() {
     resultList.replaceChildren();
@@ -275,74 +267,53 @@ export async function mountFaceExperimental({
     if (!resultList.children.length) resultList.append(makeElement("li", "", "Aucun visage non identifié dans la dernière analyse."));
   }
 
-  // Aperçu local de la photo (vignette déjà conservée sur l'appareil) : jamais de recadrage ni de pixel issu du moteur.
-  function reviewPreview(photoId) {
-    const document_ = getInventoryDocuments().find(entry => entry.id === photoId);
-    const dataUrl = getPhotoThumbnailDataUrl(document_?.photoThumbnail);
-    if (!dataUrl) return makeElement("span", "face-experimental__review-nopreview household-note", "Aperçu indisponible");
-    const image = document.createElement("img");
-    image.className = "face-experimental__review-preview";
-    image.src = dataUrl;
-    image.alt = `Aperçu de ${photoLabel(photoId)}`;
-    image.loading = "lazy";
-    image.decoding = "async";
-    return image;
-  }
-
-  // Palier 2 : validation groupée par personne, jamais photo par photo (relecture en grille : R6).
+  // Palier 2 : « À confirmer » en grille de vignettes par personne (R6) ; toutes les photos sont bonnes par défaut.
   function renderReviewGroups() {
+    if (!reviewRoot) return;
     const names = new Map(session.getEligibleProfiles().map(profile => [profile.id, profile.name]));
-    const groups = session.getReviewGroups();
-    reviewHeading.hidden = reviewHint.hidden = groups.length === 0;
-    reviewList.replaceChildren(...groups.map(group => {
-      const person = names.get(group.profileId) || "cette personne";
-      const item = makeElement("li", "face-experimental__review-group");
-      item.dataset.faceReviewGroup = group.profileId;
-      item.append(makeElement("h3", "", `${person} — ${group.items.length} visage${group.items.length === 1 ? "" : "s"} à relire`));
-      const photos = makeElement("ul", "face-experimental__review-items");
-      for (const entry of group.items) {
-        const row = makeElement("li", "face-experimental__review-item");
-        const preview = reviewPreview(entry.photoId);
-        const label = makeElement("label", "face-experimental__check face-experimental__review-label");
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.dataset.faceKey = "";
-        box.dataset.photoId = entry.photoId;
-        box.dataset.faceNumber = String(entry.faceNumber);
-        const caption = makeElement("span", "face-experimental__review-caption");
-        caption.append(
-          makeElement("strong", "", `Ce n'est pas ${person}`),
-          makeElement("span", "household-note", ` — ${photoLabel(entry.photoId)}, visage ${entry.faceNumber}`)
-        );
-        label.append(box, preview, caption);
-        row.append(label);
-        photos.append(row);
-      }
-      const confirm = makeElement("button", "ui-button", `Confirmer le groupe de ${person}`);
-      confirm.type = "button";
-      confirm.dataset.faceConfirmGroup = "";
-      confirm.setAttribute("aria-label", `Confirmer les photos non cochées comme étant ${person}`);
-      const refuse = makeElement("button", "ui-button ui-button--secondary", `Aucune de ces photos n'est ${person}`);
-      refuse.type = "button";
-      refuse.dataset.faceRejectGroup = "";
-      const run = (button, action, message) => button.addEventListener("click", async () => {
-        confirm.disabled = refuse.disabled = true;
+    const groups = session.getReviewGroups().map(group => {
+      const name = names.get(group.profileId) || "cette personne";
+      return {
+        profileId: group.profileId,
+        name,
+        items: group.items.map(entry => ({
+          key: `${entry.photoId}/${entry.faceNumber}`,
+          photoId: entry.photoId,
+          faceNumber: entry.faceNumber,
+          label: photoLabel(entry.photoId),
+          src: getPhotoThumbnailDataUrl(getInventoryDocuments().find(document => document.id === entry.photoId)?.photoThumbnail) || null
+        }))
+      };
+    });
+    const byKey = new Map(groups.flatMap(group => group.items.map(item => [item.key, item])));
+    renderReviewScreen(reviewRoot, {
+      groups,
+      onConfirm: async (profileId, excludedKeys) => {
         try {
-          const result = await action();
-          status.textContent = message(result);
+          const { confirmed, rejected } = await session.confirmGroup(profileId, {
+            exclude: excludedKeys.map(key => byKey.get(key)).filter(Boolean).map(({ photoId, faceNumber }) => ({ photoId, faceNumber }))
+          });
+          const person = names.get(profileId) || "cette personne";
+          status.textContent = confirmed
+            ? `${formatCount(confirmed, "photo confirmée", "photos confirmées")} pour ${person}${rejected ? `, ${rejected} écartée${rejected === 1 ? "" : "s"} et non reproposée${rejected === 1 ? "" : "s"}` : ""}.`
+            : `Photos écartées : elles ne seront plus proposées pour ${person}.`;
           await refreshAll();
         } catch (error) {
-          confirm.disabled = refuse.disabled = false;
           showError(error);
         }
-      });
-      run(confirm, () => session.confirmGroup(group.profileId, { exclude: selectedKeys(item) }),
-        ({ confirmed, rejected }) => `${confirmed} photo${confirmed === 1 ? "" : "s"} confirmée${confirmed === 1 ? "" : "s"} pour ${person}${rejected ? `, ${rejected} écartée${rejected === 1 ? "" : "s"} et non reproposée${rejected === 1 ? "" : "s"}` : ""}.`);
-      run(refuse, () => session.rejectGroup(group.profileId),
-        ({ rejected }) => `${rejected} photo${rejected === 1 ? "" : "s"} écartée${rejected === 1 ? "" : "s"} : ce n'est pas ${person} ; elles ne seront plus proposées pour ce visage.`);
-      item.append(photos, confirm, refuse);
-      return item;
-    }));
+      },
+      onReject: async profileId => {
+        try {
+          const { rejected } = await session.rejectGroup(profileId);
+          status.textContent = `${formatCount(rejected, "photo écartée", "photos écartées")} : ce n'est pas ${names.get(profileId) || "cette personne"} ; elles ne seront plus proposées.`;
+          await refreshAll();
+        } catch (error) {
+          showError(error);
+        }
+      },
+      onLater,
+      onBack: onLater
+    });
   }
 
   // Résultats par personne : provenance, historique et correction individuelle ou groupée (fiche photo : R7).
@@ -481,10 +452,7 @@ export async function mountFaceExperimental({
     if (action === "recognize") void openRecognize({ profileId: null });
     else if (action === "analyse") void openAnalyze("new");
     else if (action === "rerun") void openAnalyze("all");
-    else if (action === "review") {
-      reviewHeading.scrollIntoView({ block: "start" });
-      reviewList.querySelector("input, button")?.focus();
-    }
+    else if (action === "review") onReview();
   }
 
   const recognizeSheet = createRecognizeSheet({
@@ -602,8 +570,19 @@ export async function mountFaceExperimental({
     }
   });
 
+  // D-R7 : les propositions « Plus tard » conservées dans le coffre redeviennent des groupes à confirmer.
+  const inventoryIdByHash = () => new Map(getInventoryDocuments()
+    .filter(document => typeof document.sourceContentHash === "string")
+    .map(document => [document.sourceContentHash.replace(/^sha256:/, ""), document.id]));
+  try {
+    if (getMembers) session.syncMembers(getMembers());
+    const idByHash = inventoryIdByHash();
+    await session.restorePending({ resolvePhotoId: hash => idByHash.get(hash) ?? null });
+  } catch (error) {
+    status.textContent = "Les propositions conservées n'ont pas pu être relues ; une nouvelle analyse les reproduira.";
+    console.error("Impossible de relire les propositions en attente.", error);
+  }
   refreshProfiles();
-  // Les fiches ajoutées, renommées ou supprimées dans Famille mettent le hub à jour.
   const memberListElement = document.querySelector("#member-list");
   if (memberListElement) new MutationObserver(() => refreshProfiles()).observe(memberListElement, { childList: true });
   const unsubscribeMemberDeleted = subscribeMemberDeleted?.(async profileId => {
