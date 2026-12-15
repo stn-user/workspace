@@ -2275,9 +2275,10 @@ UX-L5R-FIX. **Aucun lot n'est commencé avant la validation de R0.**
 
 - Aucun seuil, modèle ni moteur n'est modifié (FACE-011, FACE-037/038 inchangés). Le build standard reste sans poids ni worker
   (`npm run check:face-isolation`).
-- **Les enfants ne sont pas pris en charge** : FACE-009/018 restent appliquées (case « aucune personne mineure », exclusion des
-  profils mineurs) jusqu'à la levée décrite dans la section finale de cette phase. L'interface livrée ne propose ni statut
-  « Enfant » ni accord parental avant cette levée.
+- **Enfants (FACE-039) :** la refonte conçoit et intègre tous les éléments de la maquette, y compris statut Adulte/Enfant,
+  pastille « Enfant » et accord du titulaire de l'autorité parentale (décision D-R8 de R0). Les garde-fous FACE-009/018 sont
+  levés **après** la refonte, selon la section finale de cette phase : ils ne limitent pas le design, mais le traitement
+  effectif d'un enfant (accord conçu, revue juridique, FACE-040) n'est activé et annoncé qu'à cette levée.
 - Garder les repères `data-face-*` (ou les mapper explicitement) pour que le pilote `scripts/face-device-l5r.mjs` reste rejouable.
 - Réutiliser le kit Aurore ; ne pas modifier les exports générés à la main (`assets/prisme/aurore-kit.css`, `aurore-icones.svg`) ;
   styles propres à l'application dans `styles.css`. Toute évolution du kit passe par `prisme-aurore.html` puis `export-aurore-kit.js`.
@@ -2291,21 +2292,72 @@ ensemble**, car il est aujourd'hui le seul moyen de créer une référence et de
 R8 peut démarrer après R2 ; R9 après R3.
 
 #### R0 — Valider la maquette et trancher les décisions préalables
-- [ ] Validé
+- [x] Validé
 
 - **Objectif :** figer la cible avant d'écrire du code.
-- **Description :** faire valider par le responsable produit (1) la fiche membre en **écran plein**, (2) Identification comme
-  **sous-écran de Famille** avec fiche par personne, (3) le vocabulaire (Reconnues / À confirmer / Non reconnues, « Reconnaître »,
-  « Arrêter de reconnaître », « photo de référence », « image de la fiche »), (4) la recherche visuelle **conservée dans
-  Recherche**, (5) l'accord d'analyse **avant chaque analyse** (pas d'accord par lot, FACE-003). Trancher la notion de
-  « nouvelles photos » (R2) et la persistance des propositions « Plus tard » (R6), toutes deux sans équivalent actuel.
+- **Description :** consigner comme **cible de la refonte** l'ensemble des éléments présentés par la maquette
+  [prisme-aurore.html](./docs/guide/prisme-aurore.html) et sa fiche [UX-L6](./docs/ux/ux-l6-maquette-identification.md), tels que
+  définis, et les faire valider par le responsable produit. La refonte visuelle et fonctionnelle de l'interface porte sur la
+  totalité de ces éléments ; les garde-fous (FACE-009/018, section « Levée du blocage ») sont levés **après** la refonte et ne
+  restreignent pas le design livré.
+  - **Famille :** « Ma famille » avec cartes de membres (portrait facultatif, pastille « Enfant », état d'identification
+    « N photos reconnues » / « À configurer ») ; une carte ouvre la fiche membre ; section « Organiser » : Identification (badge
+    du nombre à confirmer, pastille « Version d'évaluation »), Groupes, Fusionner des membres ; bouton d'ajout de membre.
+  - **Fiche membre (écran plein) :** portrait, nom, Adulte/Enfant, groupes ; carte d'état (« Famili-IA reconnaît X » /
+    « ne reconnaît pas encore X » avec action « Reconnaître X ») ; photos en trois onglets (Reconnues, Saisies par vous,
+    Corrigées) en grille de vignettes, ouvrant la fiche photo ; Modifier la fiche ; Remplacer la photo de référence ;
+    « Arrêter de reconnaître X » avec confirmation chiffrée ; rappel que le portrait n'est jamais utilisé pour reconnaître.
+  - **Identification (sous-écran de Famille) :** une seule action principale selon l'état (Aucune référence → « Reconnaître une
+    personne » ; Prêt à analyser → « Analyser N nouvelles photos » ; À confirmer → « Confirmer le groupe / les groupes » ; Tout
+    est à jour → « Analyser de nouveau ») ; progression avec annulation ; trois chiffres (Reconnues / À confirmer / Non
+    reconnues) ; « Relancer l'analyse » et « Annuler cette analyse » ; liste des personnes renvoyant aux fiches ; lien vers les
+    réglages. Le sélecteur « Maquette · afficher l'état » est un outil de démonstration, hors produit.
+  - **Feuille « Reconnaître » :** choix de la personne, **deux accords distincts** (celui de la personne ou, pour un enfant, du
+    titulaire de l'autorité parentale ; puis celui de l'analyse de la photo de référence), choix de la photo de référence,
+    « Terminer » désactivé tant que les accords et la photo manquent ; textes adaptés adulte/enfant ; la photo n'est pas copiée,
+    seule une empreinte chiffrée reste sur l'appareil.
+  - **Feuille « Autoriser cette analyse » :** périmètre (« Les nouvelles », « Un import… », « Ma sélection… »), quatre rappels
+    (analyse sur l'appareil ; seules les personnes enregistrées sont reconnues ; photos d'enfants analysées avec l'autorisation
+    du représentant ; correction, annulation et arrêt possibles), une case « J'autorise cette analyse. Mon accord ne vaut que
+    pour cette fois » (FACE-003), bouton « Analyser N photos ».
+  - **« À confirmer » :** regroupement par personne ; grille de vignettes, toutes les photos bonnes par défaut, on touche celles
+    qui ne montrent pas la personne ; « Confirmer N photos · M écartées » ; « Aucune de ces photos n'est X » ; « Plus tard » ;
+    état vide « Rien à confirmer ».
+  - **Fiche photo et correction :** personnes avec provenance (Saisie par vous / Identifiée par Famili-IA / Corrigée) ;
+    correction en un geste (« Ce n'est pas X » puis « C'est qui ? », autre membre ou « Une autre personne ») ; événement et lieu ;
+    la correction prime sur les analyses futures.
+  - **Recherche › Photos :** segments Documents / Photos ; filtres par personne et par origine ; recherche visuelle (Bêta)
+    **conservée dans Recherche**, résultats présentés comme suggestions de classement ; couverture dite honnêtement (« N photos
+    analysées sur M ») ; « Pourquoi cette photo ? » ouvre la fiche photo ; état vide explicite.
+  - **Accueil :** bande « Souvenirs récents » et carte « N photos à confirmer » (build d'évaluation).
+  - **Paramètres › Identification :** texte court, interrupteur « Identifier automatiquement » (désactivé : tout passe par
+    « À confirmer »), « Tout supprimer » avec confirmation chiffrée, lien vers Famille, rappel de l'accord avant chaque analyse
+    et de l'accord parental, état de disponibilité.
+  - **Groupes et fusion :** écran Groupes (liste, création/modification par feuille, suppression sans effet sur personnes ni
+    photos) ; feuille de fusion annonçant que photo de référence et autorisation ne sont pas reprises.
+  - **Enfants (FACE-039) :** inclus dans la cible : statut Adulte/Enfant sur la fiche (son changement annule l'autorisation),
+    pastille « Enfant », accord du titulaire de l'autorité parentale distinct de l'accord de chaque analyse, retrait avec même
+    purge, disparition de la case « aucune photo ne montre de mineur ». Le design est livré avec la refonte ; la levée effective
+    de FACE-009/018 (accord conçu, revue juridique, décision FACE-040) intervient ensuite, selon la section finale de la phase.
+  - **Vocabulaire :** Reconnues / À confirmer / Non reconnues ; « Reconnaître » ; « Arrêter de reconnaître » ; « photo de
+    référence » ; « image de la fiche » (le portrait).
+- **Décisions à consigner :** D-R1 fiche membre en écran plein ; D-R2 Identification en sous-écran de Famille avec fiche par
+  personne ; D-R3 vocabulaire ci-dessus ; D-R4 recherche visuelle conservée dans Recherche ; D-R5 accord d'analyse avant chaque
+  analyse (pas d'accord par lot) ; **D-R6** « nouvelles photos » = photos jamais analysées par le moteur d'identification : une
+  photo déjà analysée ne redevient pas nouvelle lorsqu'elle est réimportée, et une réanalyse globale reste possible par action
+  explicite de l'utilisateur (R2) ; **D-R7** les propositions « Plus tard » sont persistantes : elles survivent au changement
+  d'écran, à la fermeture et au redémarrage de l'application, et leurs groupes restent visibles dans l'espace Identification
+  jusqu'à validation, correction ou rejet (R6) ; D-R8 enfants inclus dans le design de la refonte, garde-fous levés après elle.
+  Les décisions D-R6 et D-R7 n'élargissent ni permission ni source ; leur stockage reste local, dans le coffre scellé, sans nom,
+  photo ni score (R2, R6).
 - **Fichiers impactés :** `docs/ux/ux-l6-maquette-identification.md`, `DEVELOPPEMENT_PLAN.md`.
 - **Dépendances :** aucune.
 - **Effort estimé :** XS (< 1 j.p.).
-- **Critère d'acceptation :** décisions consignées dans la fiche UX-L6 et dans ce plan ; écarts « maquette / produit » de la
-  fiche tous traités (réalisés dans un lot ou reportés explicitement).
-- [ ] Décisions D-R1 à D-R5 consignées (fiche plein écran ; hub sous Famille ; vocabulaire ; recherche visuelle dans Recherche ; accord avant chaque analyse)
-- [ ] Décision sur la notion de « nouvelles photos » (voir R2) et sur la persistance de « Plus tard » (voir R6)
+- **Critère d'acceptation :** tous les éléments ci-dessus sont consignés dans la fiche UX-L6 et dans ce plan ; décisions D-R1 à
+  D-R8 explicites ; écarts « maquette / produit » de la fiche tous traités (réalisés dans un lot ou reportés explicitement).
+- [x] Éléments de la maquette consignés comme cible de la refonte (Famille, fiche, Identification, feuilles, À confirmer, fiche photo, Recherche, Accueil, Paramètres, groupes/fusion, enfants)
+- [x] Décisions D-R1 à D-R8 consignées (fiche plein écran ; hub sous Famille ; vocabulaire ; recherche visuelle dans Recherche ; accord avant chaque analyse ; « nouvelles photos » ; « Plus tard » persistant ; enfants dans le design)
+- [x] Décision sur la notion de « nouvelles photos » (D-R6, voir R2) et sur la persistance de « Plus tard » (D-R7, voir R6)
 
 #### R1 — Socle : routes, composants et accessibilité
 - [ ] Validé
@@ -2334,11 +2386,13 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Description :** créer un module sans DOM qui dérive l'état du hub (`none` / `ready` / `review` / `done` / `running`), les
   trois compteurs, l'action principale proposée et les textes (singulier/pluriel) à partir de la session
   (`getMemberStatuses`, `getLastAnalysis`, `getReviewGroups`, `listAssociations`, `describeWithdrawal`). Définir « nouvelles
-  photos » : proposer de conserver, **dans le coffre scellé**, uniquement l'empreinte (SHA-256) des photos déjà analysées
-  (aucun nom, aucune photo, aucun score) ; à défaut, « toutes les photos importées ». Exposer le périmètre d'analyse
+  photos » (D-R6) : les photos **jamais analysées** par le moteur d'identification ; une photo déjà analysée ne redevient pas
+    nouvelle lorsqu'elle est réimportée (reconnue par son empreinte SHA-256). Conserver pour cela, **dans le coffre scellé**,
+    uniquement l'empreinte des photos déjà analysées (aucun nom, aucune photo, aucun score). Une réanalyse globale reste possible
+    par action explicite de l'utilisateur (« Relancer l'analyse »). Exposer le périmètre d'analyse
   (nouvelles / un import / sélection) sans cases par photo par défaut. **Aucun changement du moteur ni des seuils.**
 - **Fichiers impactés :** `identification-state.js` (nouveau), `face-experimental-integration.js` (lecture seule + liste des
-  photos analysées si retenue), `face-vault.js` / `face-vault-schema.js` (champ facultatif, sans nouvelle version de schéma si
+    photos analysées), `face-vault.js` / `face-vault-schema.js` (champ facultatif, sans nouvelle version de schéma si
   possible), `tests/identification-state.test.js` (nouveau), `tests/face-vault.test.js`.
 - **Dépendances :** R0.
 - **Effort estimé :** M (3–5 j.p.).
@@ -2346,7 +2400,7 @@ R8 peut démarrer après R2 ; R9 après R3.
   d'analyse ; empreintes des photos analysées purgées par « Tout supprimer » et par la révocation de la dernière personne ;
   aucune donnée nominative ajoutée au coffre.
 - [ ] Module d'état et textes, avec tests
-- [ ] « Nouvelles photos » (si retenu) : stockage minimal, purge, tests coffre
+- [ ] « Nouvelles photos » (D-R6 : jamais analysées, réimport sans effet, réanalyse globale explicite) : stockage minimal, purge, tests coffre
 - [ ] Périmètre d'analyse (nouvelles / un import / sélection) sans cases par photo par défaut
 
 #### R3 — Famille et fiche membre en écran plein
@@ -2377,9 +2431,10 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Objectif :** ramener la création d'une référence à une feuille de quatre appuis environ.
 - **Description :** feuille unique : choix de la personne, **deux accords distincts** (accord de la personne, puis accord de la
   photo), choix de la photo de référence parmi les photos importées (vignettes) ou un fichier, « Terminer » ; remplacement de
-  la référence depuis la fiche. Conserver les contrôles existants : profil adulte déclaré, confirmation « aucune personne
-  mineure » (**inchangée jusqu'à la levée FACE-009/018**), exactement un visage détecté (FACE-021), création avant suppression
-  de l'ancienne référence. Les messages d'erreur disent quoi faire (aucun visage, plusieurs visages).
+  la référence depuis la fiche. Intégrer les textes et le statut Adulte/Enfant de la maquette (accord du titulaire de l'autorité
+    parentale pour un enfant, D-R8). Conserver les contrôles existants : exactement un visage détecté (FACE-021), création avant
+    suppression de l'ancienne référence ; les contrôles « profil adulte déclaré » et « aucune personne mineure » restent actifs
+    dans le moteur jusqu'à la levée FACE-009/018 (section finale), sans limiter le design. Les messages d'erreur disent quoi faire (aucun visage, plusieurs visages).
 - **Fichiers impactés :** `identification-view.js`, `face-experimental-view.js`, `face-experimental-integration.js`
   (inchangé sauf appels), `index.html`, `styles.css`, `tests/e2e/face-*.spec.js`.
 - **Dépendances :** R1, R2, R3.
@@ -2397,8 +2452,8 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Description :** sous-écran Identification : carte d'action selon l'état, progression avec annulation, résumé en trois
   chiffres (Reconnues / À confirmer / Non reconnues), Relancer, Annuler cette analyse (retire seulement les identifications
   automatiques de l'analyse), liste des personnes renvoyant à leur fiche, accès aux réglages. Feuille « Autoriser cette analyse »
-  (périmètre, rappels, une case, accord valable pour cette analyse seulement ; **la mention « aucune personne mineure » reste
-  tant que FACE-009/018 s'appliquent**). Les paliers 1, 2 et 3 sont réutilisés tels quels. **Retirer le panneau actuel de
+  (périmètre, rappels dont celui des enfants, une case, accord valable pour cette analyse seulement ; la case « aucune personne
+    mineure » est remplacée par le texte de la maquette, son retrait effectif dans le moteur suivant la levée FACE-009/018). Les paliers 1, 2 et 3 sont réutilisés tels quels. **Retirer le panneau actuel de
   Famille** dans ce lot, avec R3 et R4.
 - **Fichiers impactés :** `identification-view.js`, `face-experimental-view.js` (suppression du panneau), `app.js`, `index.html`,
   `styles.css`, `face-consent.js` (textes de l'accord), `index.html` (dialogue d'accord), `tests/e2e/face-consent.spec.js`.
@@ -2418,19 +2473,20 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Objectif :** valider un groupe d'un geste, en voyant les photos.
 - **Description :** écran par personne : grille de vignettes (vignette locale de la photo, comme `reviewPreview`), toutes les
   photos bonnes par défaut, on touche celles qui ne montrent pas la personne, bouton « Confirmer N photos · M écartées »,
-  « Aucune de ces photos n'est … », « Plus tard ». Si la persistance des propositions est retenue en R0 : conserver dans le
-  coffre scellé les propositions en attente (empreinte de la photo, numéro de visage, personne, niveau de confiance ; **aucun
-  score**) pour qu'elles survivent au redémarrage ; sinon, indiquer clairement qu'une nouvelle analyse les reproduit. Les
+  « Aucune de ces photos n'est … », « Plus tard » (D-R7) : les propositions « Plus tard » sont **persistantes** et conservées dans le
+    coffre scellé (empreinte de la photo, numéro de visage, personne, niveau de confiance ; **aucun score**) ; elles survivent au
+    changement d'écran, à la fermeture et au redémarrage, et leurs groupes restent visibles dans l'espace Identification jusqu'à
+    validation, correction ou rejet. Les
   écartées sont enregistrées comme rejets (priment sur les analyses futures).
 - **Fichiers impactés :** `identification-view.js`, `face-experimental-integration.js` (`getReviewGroups`, `confirmGroup`,
-  persistance éventuelle), `face-vault*.js`, `styles.css`, `tests/face-experimental-integration.test.js`, `tests/e2e/`.
+  persistance des propositions), `face-vault*.js`, `styles.css`, `tests/face-experimental-integration.test.js`, `tests/e2e/`.
 - **Dépendances :** R2, R5.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** deux appuis pour confirmer un groupe sans exception ; vignettes chargées sans débordement ; rejets
-  non reproposés après réanalyse (tests UX-L5R 6.1 à 6.4) ; comportement après redémarrage conforme à la décision de R0.
+  non reproposés après réanalyse (tests UX-L5R 6.1 à 6.4) ; comportement après fermeture et redémarrage conforme à D-R7 (groupes « Plus tard » toujours visibles dans Identification).
 - [ ] Grille de vignettes et confirmation de groupe
 - [ ] « Plus tard » et état vide
-- [ ] Persistance des propositions (si retenue) avec tests et purge
+- [ ] Persistance des propositions (D-R7, retenue) avec tests et purge
 
 #### R7 — Fiche photo et correction en un geste
 - [ ] Validé
@@ -2504,7 +2560,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Dépendances :** R3 à R9.
 - **Effort estimé :** M (3–5 j.p.).
 - **Critère d'acceptation :** `node --test tests/*.test.js *.test.js` et les specs ciblées passent ; `export-aurore-kit.js --check`
-  réussi ; aucun texte ne promet une fonction non livrée (notamment les enfants).
+  réussi ; les textes décrivent l'état réellement livré, y compris pour les enfants tant que leur levée n'est pas faite.
 - [ ] Visite guidée et textes produit
 - [ ] Documentation (kit, maquette mobile, notes de version, CLAUDE.md)
 - [ ] Specs de bout en bout et pilote Pixel adaptés
@@ -2533,7 +2589,8 @@ R8 peut démarrer après R2 ; R9 après R3.
 1. Lots R0 à R11 validés avec leurs preuves.
 2. Famille, Identification, À confirmer, fiche photo et Recherche › Photos conformes à la maquette validée ; panneau actuel supprimé.
 3. Aucun seuil, modèle ni moteur modifié ; build standard inchangé ; aucune permission ni synchronisation ajoutée.
-4. Les enfants ne sont ni annoncés ni pris en charge tant que la section suivante n'est pas close.
+4. Les éléments « enfants » de la maquette sont intégrés au design ; leur traitement effectif n'est activé et annoncé que lorsque
+   la section suivante est close.
 
 #### Levée du blocage « mineurs » (FACE-009 / FACE-018 → FACE-039)
 

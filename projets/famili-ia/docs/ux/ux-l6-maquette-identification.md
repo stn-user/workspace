@@ -39,7 +39,7 @@ Famili-IA est une application familiale : retrouver les photos d'un enfant est u
 
 | Sujet | Maquette | Produit actuel |
 |---|---|---|
-| Choix des photos à analyser | « Les nouvelles », un import, ma sélection | Cases à cocher, une par photo ; pas de notion de « nouvelles photos » |
+| Choix des photos à analyser | « Les nouvelles », un import, ma sélection | Cases à cocher, une par photo ; pas de notion de « nouvelles photos » : traité en R2 (D-R6, photos jamais analysées, empreinte dans le coffre) |
 | Persistance des photos | Supposée acquise | Photos de la session seulement (FACE-032) : il faut les re-sélectionner après un redémarrage |
 | Chiffre « 340 analysées sur 412 » | Fictif | À calculer (couverture de l'analyse) |
 | Corrections de la fiche photo | Une action | Existe dans le panneau actuel, à rattacher |
@@ -47,6 +47,8 @@ Famili-IA est une application familiale : retrouver les photos d'un enfant est u
 | Adulte / Enfant | Statut sur la fiche | Pas de champ ; majorité déclarée par cases, date de naissance facultative |
 
 La **source de photos persistante** (dossier choisi une fois) reste la vraie simplification manquante ; elle élargit une permission et exige une décision du responsable produit et une revue de sécurité.
+
+**Affectation des écarts (R0) :** photos à analyser → R2 (D-R6) ; persistance des photos → reportée (source persistante, décision et revue distinctes ; limite des vignettes après redémarrage notée ci-dessus) ; couverture « N analysées sur M » → R8 ; corrections de la fiche photo → R7 ; message de fusion → R3 ; Adulte/Enfant → design en R3/R4 (D-R8), activation à la levée FACE-009/018.
 
 ## Parcours et nombre d'appuis (prototype)
 
@@ -64,12 +66,21 @@ Estimation sur la maquette, non mesurée avec des utilisateurs.
 
 Test navigateur automatisé (33 contrôles, aucune erreur JavaScript) : navigation Famille › fiche › Identification › À confirmer, quatre états du hub, parcours « Reconnaître » avec accord enfant et boutons désactivés tant que les accords manquent, analyse simulée, confirmation de groupe avec photo écartée, correction en un geste, confirmations chiffrées, Recherche › Photos (filtres, recherche visuelle), groupes, fusion, mode sombre, kit exporté inchangé. **Non vérifié :** accessibilité au clavier et lecteur d'écran, 320 et 820 px, utilisateurs réels.
 
+## Décisions de R0 (15 décembre 2026)
+
+Consignées par le responsable produit au titre du lot R0 de la phase 7quater ([plan](../../DEVELOPPEMENT_PLAN.md)) :
+
+- **D-R1** fiche membre en écran plein ; **D-R2** Identification en sous-écran de Famille, avec fiche par personne ; **D-R3** vocabulaire de la maquette (Reconnues / À confirmer / Non reconnues, « Reconnaître », « Arrêter de reconnaître », « photo de référence », « image de la fiche ») ; **D-R4** recherche visuelle conservée dans Recherche ; **D-R5** accord avant chaque analyse, pas d'accord par lot (FACE-003).
+- **D-R6** « Nouvelles photos » = photos **jamais analysées** par le moteur d'identification. Une photo déjà analysée ne redevient pas nouvelle lorsqu'elle est réimportée. Une réanalyse globale reste possible par action explicite de l'utilisateur.
+- **D-R7** Les propositions « Plus tard » sont **persistantes** : elles restent disponibles après changement d'écran, fermeture et redémarrage de l'application ; leurs groupes restent visibles dans Identification jusqu'à validation, correction ou rejet.
+- **D-R8** Enfants inclus dans le design de la refonte (FACE-039) ; les garde-fous FACE-009/018 sont levés après la refonte, selon la section « Levée du blocage » du plan.
+
+Limite à traiter en R2/R6 : les photos ne sont conservées que pour la session (FACE-032). Après un redémarrage, un groupe « Plus tard » reste listé mais ses vignettes exigent de réimporter les photos ; la source de photos persistante n'est pas décidée ici.
+
 ## Décisions encore ouvertes
 
-1. Fiche membre en écran plein (recommandé et représenté) : confirmée ?
-2. Source de photos persistante : à instruire (permission) avant des essais sur toute la photothèque.
-3. Accord d'analyse « une fois par lot ou par session » : **non retenu** dans la maquette (FACE-003 : accord avant chaque analyse) ; à décider avec un conseil.
-4. Levée de FACE-009/018 : après mécanisme d'accord, implémentation et revue juridique.
+1. Source de photos persistante : à instruire (permission, revue de sécurité) avant des essais sur toute la photothèque.
+2. Levée de FACE-009/018 : après mécanisme d'accord, implémentation et revue juridique (D-R8 ne porte que sur le design).
 
 ## Suite proposée
 
