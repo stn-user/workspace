@@ -2215,6 +2215,17 @@ sans changement de version ; écriture et retrait groupés. Build standard incha
 Pixel 10a, filtre « Provenance » dans Recherche, persistance des propositions à relire, qualification des seuils
 (seconde campagne requise). La phase 7ter reste ouverte.
 
+**FACE-038 et UX-L5R — Harmonisation documentaire et validation réelle : réalisées le 15 décembre 2026**
+([FACE-038](./docs/architecture/face-decision-register.md), [rapport UX-L5R](./docs/ux/UX-L5R-rapport.md)). FACE-038
+consolide FACE-015/026/031/035/036/037 : build standard inchangé ; dans le build d'évaluation `faceTest`, palier 1
+(association automatique écrite dans le coffre, corrigeable, révocable, désactivable), palier 2 groupé par personne,
+palier 3 sans association ; aucune qualification. UX-L5R : parcours complet exécuté sur Pixel 10a avec le moteur réel
+(3 exécutions, 32/32 contrôles à la dernière) : paliers 16 / 9 / 8 sur 33 visages, corrections conservées à la
+réanalyse (6/6, rejets 3/3), révocation et coffre vérifiés, aucune erreur ni plantage. Aucune anomalie bloquante ;
+à traiter : relecture groupée sans vignette (A1), révocation sans confirmation (A2). Décision : **essais personnels
+élargis possibles dans le build d'évaluation, par lots progressifs** ; redémarrage de l'application, volumes
+au-delà de 26 photos et qualification des seuils non vérifiés. La phase 7ter reste ouverte.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

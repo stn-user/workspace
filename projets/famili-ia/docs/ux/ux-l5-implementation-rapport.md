@@ -75,7 +75,7 @@ Le coffre accepte trois champs facultatifs par association (`source`, `analysisI
 
 ## Limites
 
-- **Analyse réelle non rejouée** dans cette session : les poids ne sont pas servis dans le navigateur de test ; le parcours d'analyse (résumé, relecture groupée) est couvert par les tests de session, pas par un essai sur Pixel 10a. **Un essai sur appareil reste à faire.**
+- **Analyse réelle non rejouée** dans cette session : les poids ne sont pas servis dans le navigateur de test ; le parcours d'analyse (résumé, relecture groupée) est couvert par les tests de session, pas par un essai sur Pixel 10a. **Un essai sur appareil reste à faire.** *(Réalisé depuis : voir [UX-L5R](./UX-L5R-rapport.md), Pixel 10a, moteur réel.)*
 - Les propositions à relire ne sont pas persistées : après redémarrage, relancer l'analyse les reproduit (les corrections, elles, sont persistantes).
 - Avec une seule personne enrôlée, la marge ne peut pas être mesurée et est réputée satisfaite : risque d'erreur plus élevé à observer.
 - Pas de filtre « Provenance » dans Recherche ; titre de la boîte d'accord inchangé ; captures d'écran non produites.
