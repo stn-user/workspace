@@ -1,5 +1,9 @@
 # [Non publié] - Recherche multi-sources : socle expérimental
 
+### Phase 7ter — UX-L5R-FIX, finalisation avant essais élargis (build d'évaluation)
+- Relecture groupée avec vignettes ; confirmation chiffrée avant révocation et « Tout supprimer » ; provenance et résumé d'analyse sans redondance ni compteur trompeur.
+- Import : une photo déjà indexée, rechoisie après un redémarrage, retrouve sa copie de session (sans réindexation), ce qui rend la réanalyse possible. Persistance après fermeture complète vérifiée sur Pixel 10a.
+
 ### Phase 7ter — UX-L5, intégration de l'identification des membres (build d'évaluation)
 - Paliers provisoires FACE-011 (FACE-037) : association automatique (similarité ≥ 0,60, marge ≥ 0,10), validation groupée par personne (≥ 0,35, ≥ 0,05), inconnu sinon. Identification automatique désactivable ; build standard inchangé.
 - Famille : état par personne, résultats par personne avec provenance, correction individuelle ou groupée, résumé, annulation et relance d'analyse ; Recherche et Assistant affichent « Saisie par vous », « Corrigée », « Identifiée par Famili-IA ». Seuils non qualifiés ; essai sur appareil et seconde campagne restent à faire.

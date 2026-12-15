@@ -102,6 +102,8 @@ Limites de ces mesures : 3 analyses de ≈ 22 s, appareil branché ; la tenue th
 
 ## Décision
 
+> **Mise à jour UX-L5R-FIX :** les anomalies A1 (vignettes en relecture), A2 (confirmation de révocation), A3 et A4 (textes) sont corrigées ; la persistance après redémarrage, non testée ici, est vérifiée conforme. Voir [UX-L5R-FIX](./UX-L5R-FIX-rapport.md).
+
 **La fonctionnalité est-elle suffisamment mature pour permettre des essais personnels élargis sur la photothèque réelle du responsable produit ?**
 
 **Oui — dans le build d'évaluation `faceTest`, avec les conditions suivantes.**

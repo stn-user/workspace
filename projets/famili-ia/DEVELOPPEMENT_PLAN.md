@@ -2226,6 +2226,14 @@ réanalyse (6/6, rejets 3/3), révocation et coffre vérifiés, aucune erreur ni
 élargis possibles dans le build d'évaluation, par lots progressifs** ; redémarrage de l'application, volumes
 au-delà de 26 photos et qualification des seuils non vérifiés. La phase 7ter reste ouverte.
 
+**UX-L5R-FIX — Finalisation avant essais élargis : réalisée le 15 décembre 2026**
+([rapport](./docs/ux/UX-L5R-FIX-rapport.md)). Relecture groupée avec vignettes, confirmation chiffrée avant
+révocation et « Tout supprimer », textes de provenance et de résumé corrigés, persistance après fermeture complète
+vérifiée conforme sur Pixel 10a (45/45 contrôles). Anomalie corrigée : après redémarrage, réimporter une photo déjà
+indexée ne rétablissait pas sa copie de session, donc aucune réanalyse possible ; l'import la rattache désormais.
+Aucun seuil, modèle ni moteur modifié. **Décision : build d'évaluation prêt pour des essais personnels élargis, par
+lots progressifs** ; volumes au-delà de 26 photos et qualification des seuils non vérifiés. La phase 7ter reste ouverte.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 
