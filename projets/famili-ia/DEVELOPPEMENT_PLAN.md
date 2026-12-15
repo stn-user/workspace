@@ -2234,6 +2234,15 @@ indexée ne rétablissait pas sa copie de session, donc aucune réanalyse possib
 Aucun seuil, modèle ni moteur modifié. **Décision : build d'évaluation prêt pour des essais personnels élargis, par
 lots progressifs** ; volumes au-delà de 26 photos et qualification des seuils non vérifiés. La phase 7ter reste ouverte.
 
+**UX-L6 — Maquette simplifiée de l'identification : livrée le 15 décembre 2026, sans modification du code de l'application**
+([fiche de conception](./docs/ux/ux-l6-maquette-identification.md), FACE-039). `prisme-aurore.html` complété : fiche membre
+en écran plein, sous-écran Identification à une seule action principale, relecture « À confirmer » en grille de
+vignettes, feuilles « Reconnaître » et « Autoriser cette analyse », fiche photo avec correction en un geste,
+Recherche › Photos (recherche visuelle conservée dans Recherche), groupes et fusion, Accueil. **Enfants inclus dans la
+cible avec accord du titulaire de l'autorité parentale (FACE-039)** : non implémenté, FACE-009/018 restent appliquées
+dans le build d'évaluation, validation juridique requise. Prototype testé en navigateur (33 contrôles) ; kit exporté
+inchangé. À valider avant toute implémentation ; source de photos persistante à instruire. La phase 7ter reste ouverte.
+
 **Limites de l'audit :** mesures à 390 px en état vide, sans données photo ; écrans avec
 données, mode sombre et autres largeurs non relevés ; aucun appareil réel.
 

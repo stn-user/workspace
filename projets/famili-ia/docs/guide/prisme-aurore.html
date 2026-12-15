@@ -719,6 +719,88 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
+<style id="l6-identification">
+/* UX-L6 · identification simplifiée : blocs propres à cette maquette (hors export du kit) */
+.sheet.l6{max-height:90%;overflow:auto}
+.toast{top:76px;bottom:auto;white-space:normal;width:max-content;max-width:calc(100% - 36px);text-align:center;transform:translate(-50%,-12px)}
+.toast.on{transform:translate(-50%,0)}
+.sheet .sub{color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.dng{background:#b3392c;color:#fff}
+.l6-link{min-height:44px;padding:0 4px;font-weight:650;font-size:13px;color:var(--iris)}
+.l6-kid{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--peach);color:var(--on-pastel)}
+.l6-badge{min-width:24px;height:24px;padding:0 7px;border-radius:99px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;background:var(--cta);color:#fff}
+.ph{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,hsl(var(--h) 75% 84%),hsl(calc(var(--h) + 42) 60% 62%))}
+.ph::before{content:"";position:absolute;left:50%;top:26%;width:26%;height:26%;margin-left:-13%;border-radius:50%;background:#fff;opacity:.8}
+.ph::after{content:"";position:absolute;left:50%;bottom:-14%;width:58%;height:44%;margin-left:-29%;border-radius:50% 50% 0 0;background:#fff;opacity:.8}
+[data-theme=dark] .ph{filter:saturate(.8) brightness(.8)}
+.l6-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.l6-tile{position:relative;display:block;border-radius:16px;padding:0;border:2px solid transparent;background:none;text-align:left}
+.l6-tile .ph{border-radius:14px}
+.l6-tile[aria-pressed=true]{border-color:#b3392c}
+.l6-tile[aria-pressed=true] .ph{opacity:.4}
+.l6-tile .x{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;display:none;place-items:center;background:#b3392c;color:#fff}
+.l6-tile[aria-pressed=true] .x{display:grid}
+.l6-tile .x .i{width:14px;height:14px}
+.l6-tile .tag{position:absolute;left:6px;bottom:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:700;background:color-mix(in srgb,#fff 82%,transparent);color:#2a2c6b}
+.l6-card{display:grid;gap:8px;padding:16px;border-radius:26px;background:linear-gradient(140deg,var(--lilac),color-mix(in srgb,var(--lilac) 35%,var(--glass2)));border:1px solid var(--stroke);color:var(--on-pastel);box-shadow:var(--shadow)}
+.l6-card.ok{background:linear-gradient(140deg,var(--mint),color-mix(in srgb,var(--mint) 35%,var(--glass2)))}
+.l6-card b{font:760 18px/1.2 system-ui,sans-serif;letter-spacing:-.04em}
+.l6-card p,.l6-card small{margin:0;font-size:13px;color:var(--on-pastel-soft)}
+.l6-card .btn{min-height:52px;width:100%}
+.l6-card .i.big{width:30px;height:30px;color:var(--iris)}
+.l6-bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--iris) 18%,transparent);overflow:hidden}
+.l6-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--cta);transition:width .2s}
+.l6-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.l6-stat{padding:10px 8px;border-radius:20px;text-align:center;background:var(--glass);border:1px solid var(--stroke)}
+.l6-stat b{display:block;font:760 22px system-ui;letter-spacing:-.05em}
+.l6-stat small{display:block;font-size:11px;color:var(--muted);line-height:1.25}
+.l6-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.l6-fhead{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.l6-fhead h1{margin:0}
+.l6-fhead small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.l6-check{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px 12px;border-radius:18px;border:1px solid var(--stroke);background:var(--glass);font-size:13px;font-weight:600}
+.l6-check input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:#4a4fc9}
+.l6-list{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.55}
+.l6-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.l6-ghead{display:flex;align-items:center;gap:10px;margin:18px 0 10px}
+.l6-ghead .dm-portrait{width:44px;height:44px}
+.l6-ghead b{display:block;font-size:15px}
+.l6-ghead small{color:var(--muted);font-size:12px}
+.l6-wide{width:100%;margin-top:10px}
+.l6-prov{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--lilac);color:var(--on-pastel)}
+.l6-prov.manual{background:var(--sky)}
+.l6-prov.fixed{background:var(--butter)}
+.l6-person{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--stroke)}
+.l6-person .dm-portrait{width:36px;height:36px;font-size:15px}
+.l6-person>span{flex:1;min-width:0}
+.l6-person b{display:block;font-size:14px}
+.l6-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.l6-photo{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:10px;border-radius:22px;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(12px)}
+.l6-photo .ph{width:72px;flex:none}
+.l6-photo>div{flex:1;min-width:0}
+.l6-photo b{display:block;font-size:14px}
+.l6-photo small{display:block;color:var(--muted);font-size:12px;margin:2px 0 4px}
+.l6-pills{display:flex;gap:6px;flex-wrap:wrap}
+.l6-mock{margin-top:18px;padding:12px;border-radius:20px;border:1px dashed color-mix(in srgb,var(--iris) 45%,transparent)}
+.l6-mock .grp{margin:0 0 6px;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.l6-banner{margin:8px 0;padding:10px 12px;border-radius:18px;font-size:12px;font-weight:600;background:var(--butter);color:var(--on-pastel)}
+.l6-chiprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.l6-seg{margin:10px 0 4px}
+.l6-groups .row{margin-bottom:10px}
+.l6-avs{display:flex}
+.l6-avs .dm-portrait{width:28px;height:28px;font-size:12px;margin-left:-8px;border:2px solid var(--glass2)}
+.l6-avs .dm-portrait:first-child{margin-left:0}
+.l6-rowav{flex:none;display:inline-flex}
+.l6-rowav .dm-portrait{width:44px;height:44px;font-size:18px}
+.l6-pick .l6-tile[aria-pressed=true]{border-color:var(--iris)}
+.l6-pick .l6-tile[aria-pressed=true] .ph{opacity:1}
+.l6-pick .l6-tile .x{background:var(--ok)}
+#s13photos .l6-tile[aria-pressed=true]{border-color:var(--iris)}
+#s13photos .l6-tile[aria-pressed=true] .ph{opacity:1}
+#s13photos .l6-tile .x{background:var(--ok)}
+.l6-photo .ph{width:72px;flex:none}
+</style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -802,23 +884,27 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
       <ul class="list"><li>Moins arc-en-ciel : dégradés limités au violet et au bleu, un seul rose discret.</li><li>Logo B dans l’en-tête, bouton de thème conservé.</li><li>Tuiles « Ma famille » et « Vos données » : Famille est un point d’entrée de premier niveau ; Vos données quitte le dock.</li></ul>
     </section>
     <section class="panel" data-for="8" hidden aria-label="Notes Famille">
-      <h2>Famille · nouveau</h2>
+      <h2>Famille · simplifiée (UX-L6)</h2>
       <ul class="list">
-        <li>Cinquième entrée du dock : Accueil · Recherche · Famille · Foyer · Rappels.</li>
-        <li>Cartes de membres avec portrait facultatif (illustration fictive) ou initiale si aucun portrait.</li>
-        <li>Ajouter, modifier, supprimer ; Groupes et Fusionner des membres visibles sur l’écran.</li>
-        <li>Rappel permanent : fiches locales, aucun compte ni partage ; le portrait n’est pas une référence d’identification.</li>
-        <li>Essayez : ajouter un membre, lui donner un portrait, puis le supprimer.</li>
+        <li>Cartes de membres avec portrait facultatif, pastille « Enfant » et état d’identification (« 9 photos reconnues », « À configurer »). Une carte ouvre la <b>fiche membre en écran plein</b>.</li>
+        <li><b>Identification</b> est un sous-écran de Famille : une seule action principale selon l’état (choisir une personne, analyser, confirmer, tout est à jour). Le sélecteur « Maquette · état » en bas de l’écran montre les quatre cas.</li>
+        <li><b>Reconnaître Lou</b> : une feuille, deux accords distincts (celui de la personne ou, pour un enfant, du titulaire de l’autorité parentale ; puis l’accord de la photo), et le choix de la photo de référence.</li>
+        <li><b>Analyser mes photos</b> : un bouton, un accord valable une fois. <b>À confirmer</b> : grille de vignettes par personne, on touche celles qui ne montrent pas la personne puis on confirme le groupe.</li>
+        <li>Correction en un geste (« Ce n’est pas Lou », puis « C’est qui ? ») ; « Arrêter de reconnaître » demande une confirmation chiffrée.</li>
+        <li>Groupes et fusion deviennent de vrais écrans et feuilles.</li>
+        <li><b>Enfants</b> : inclus dans la cible (FACE-039), avec accord préalable. Pas encore pris en charge dans la version d’évaluation actuelle ; validation juridique requise.</li>
+        <li>Essayez : ouvrir la fiche de Lou, « Reconnaître Mamie », puis Identification › Analyser › À confirmer.</li>
       </ul>
     </section>
     <section class="panel" data-for="1" hidden aria-label="Notes Recherche">
       <h2>Recherche · nouveau</h2>
       <ul class="list">
-        <li>Champ de recherche flottant avec halo au focus, dictée et bouton d’envoi dégradé.</li>
-        <li>Filtre contrat en pastille réversible ; « Filtres » ouvre une feuille en verre.</li>
-        <li>Résultat en carte lilas : pastille de type, extrait littéral surligné, « Voir la copie », provenance repliable.</li>
-        <li>L’Assistant devient une carte d’action avec reflet animé.</li>
-        <li>Essayez : taper « chaudière », « zzz » (aucun résultat), basculer le filtre contrat.</li>
+        <li>Deux segments : <b>Documents</b> et <b>Photos</b>. Le segment Photos retrouve les souvenirs par personne, avec la provenance de chaque identification (« Saisie par vous », « Identifiée par Famili-IA », « Corrigée »).</li>
+        <li>Filtres par personne et par origine ; « Pourquoi cette photo ? » ouvre la fiche photo, où l’on corrige en un geste.</li>
+        <li>La <b>recherche visuelle</b> reste dans Recherche, comme option Bêta du segment Photos : un classement par ressemblance, présenté comme suggestion.</li>
+        <li>La couverture est dite honnêtement (« 340 photos analysées sur 412 »).</li>
+        <li>Champ de recherche flottant avec halo au focus, dictée et bouton d’envoi dégradé ; filtre contrat en pastille ; résultat en carte lilas avec extrait et provenance repliable.</li>
+        <li>Essayez : « Photos », puis la pastille Lou ; ou « chaudière », « zzz » en Documents.</li>
       </ul>
     </section>
     <section class="panel" data-for="2" hidden aria-label="Notes Foyer">
@@ -930,6 +1016,9 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
           <button class="tile sky" data-go="8"><span class="bub"><svg class="i"><use href="#i-people"/></svg></span><span><b>Ma famille</b><small>Membres, groupes</small></span></button>
           <button class="tile mint" data-go="6"><span class="bub"><svg class="i"><use href="#i-folder"/></svg></span><span><b>Vos données</b><small>Fichiers et couverture</small></span></button>
         </div>
+        <div class="section">Souvenirs récents <button class="seelink" id="home-more">Voir les photos</button></div>
+        <div class="l6-strip" id="home-memories" aria-label="Photos récentes (exemples fictifs)"></div>
+        <button class="row" id="home-nudge" data-go="18" hidden style="margin-top:12px"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b id="home-nudge-t">Photos à confirmer</b><small>Identification · Version d’évaluation</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <button class="invite" data-go="5"><svg class="i"><use href="#i-up"/></svg><span>Ajouter des fichiers</span><svg class="i"><use href="#i-go"/></svg></button>
         <div class="section">Fichiers récents <button class="seelink" data-go="6">Tout voir</button></div>
         <button class="row"><span class="ic peach"><svg class="i"><use href="#i-file"/></svg></span><div><b>Contrat habitation</b><small><span class="badge">Contrat</span> Sur cet appareil</small></div><svg class="i"><use href="#i-go"/></svg></button>
@@ -948,9 +1037,19 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
           <button type="button" class="clear" aria-label="Dicter la recherche"><svg class="i"><use href="#i-mic"/></svg></button>
           <button class="go" aria-label="Lancer la recherche"><svg class="i"><use href="#i-arr"/></svg></button>
         </form>
+        <div class="seg l6-seg" id="smode" role="group" aria-label="Type de recherche" style="--s:0"><span class="thumb" aria-hidden="true"></span><button type="button" data-mode="docs" aria-pressed="true">Documents</button><button type="button" data-mode="photos" aria-pressed="false">Photos</button></div>
         <div class="search-workspace">
         <aside class="search-facets" aria-label="Filtres de recherche"><h2>Affiner la recherche</h2></aside>
         <div class="search-column">
+        <div id="photos-panel" hidden>
+          <div class="l6-chiprow" id="ph-people" role="group" aria-label="Personne"></div>
+          <div class="l6-chiprow" id="ph-origin" role="group" aria-label="Origine de l’identification"><button type="button" class="fchip" data-o="all" aria-pressed="true">Toutes</button><button type="button" class="fchip" data-o="manual" aria-pressed="false">Saisies par vous</button><button type="button" class="fchip" data-o="auto" aria-pressed="false">Identifiées</button><button type="button" class="fchip" data-o="fixed" aria-pressed="false">Corrigées</button></div>
+          <button type="button" class="fchip" id="ph-visual" aria-pressed="false"><svg class="i"><use href="#i-spark"/></svg>Recherche visuelle <span class="status-pill status-pill--beta">Bêta</span></button>
+          <div class="l6-banner" id="ph-visual-note" hidden>Classement par ressemblance visuelle : des suggestions à vérifier, pas des preuves ni des étiquettes.</div>
+          <div class="count" id="ph-count" aria-live="polite"></div>
+          <div id="ph-results"></div>
+          <p class="note"><svg class="i"><use href="#i-shield"/></svg><span id="ph-cover">Photos analysées sur cet appareil. Les personnes sont retrouvées par vos annotations et par l’identification de Famili-IA.</span></p>
+        </div>
         <div class="filters">
           <button class="fchip" id="fcontract" aria-pressed="true"><svg class="i"><use href="#i-file"/></svg>Contrats</button>
           <button class="fchip" id="fopen" aria-haspopup="dialog"><svg class="i"><use href="#i-sliders"/></svg>Filtres <span id="fcount"></span></button>
@@ -998,9 +1097,40 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <div class="section">Membres <small id="mcount" style="color:var(--muted)"></small></div>
         <div class="dm-members" id="members" aria-live="polite"></div>
         <div class="section">Organiser</div>
-        <button class="row" id="fam-groups"><span class="ic mint"><svg class="i"><use href="#i-people"/></svg></span><div><b>Groupes</b><small>Regrouper des membres (exemple : Parents)</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" data-go="18"><span class="ic lilac"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Identification <span class="status-pill status-pill--beta">Version d’évaluation</span></b><small id="fam-idn-sub">Retrouver les personnes dans vos photos</small></div><span class="l6-badge" id="fam-idn-badge" hidden></span><svg class="i"><use href="#i-go"/></svg></button>
+        <button class="row" id="fam-groups" data-go="20"><span class="ic mint"><svg class="i"><use href="#i-people"/></svg></span><div><b>Groupes</b><small>Regrouper des membres (exemple : Parents)</small></div><svg class="i"><use href="#i-go"/></svg></button>
         <button class="row" id="fam-merge"><span class="ic peach"><svg class="i"><use href="#i-link"/></svg></span><div><b>Fusionner des membres</b><small>Réunir deux fiches pour la même personne</small></div><svg class="i"><use href="#i-go"/></svg></button>
-        <button class="row" data-go="12"><span class="ic lilac"><svg class="i"><use href="#i-spark"/></svg></span><div><b>Identification des membres</b><small>Retrouver une personne dans vos souvenirs</small></div><svg class="i"><use href="#i-go"/></svg></button>
+      </section>
+
+      <!-- Famille › Fiche membre (écran plein) -->
+      <section class="screen" data-screen="17" aria-label="Fiche membre">
+        <button class="back" data-go="8"><svg class="i"><use href="#i-go"/></svg>Famille</button>
+        <div id="fiche"></div>
+      </section>
+
+      <!-- Famille › Identification (hub) -->
+      <section class="screen" data-screen="18" aria-label="Identification">
+        <button class="back" data-go="8"><svg class="i"><use href="#i-go"/></svg>Famille</button>
+        <p class="eyebrow mono">Sur cet appareil</p>
+        <h1 class="title">Identification <span class="status-pill status-pill--beta">Version d’évaluation</span></h1>
+        <div id="idn"></div>
+      </section>
+
+      <!-- Famille › Identification › À confirmer -->
+      <section class="screen" data-screen="19" aria-label="À confirmer">
+        <button class="back" data-go="18"><svg class="i"><use href="#i-go"/></svg>Identification</button>
+        <p class="eyebrow mono">Regroupées par personne</p>
+        <h1 class="title">À confirmer</h1>
+        <div id="review"></div>
+      </section>
+
+      <!-- Famille › Groupes -->
+      <section class="screen" data-screen="20" aria-label="Groupes">
+        <button class="back" data-go="8"><svg class="i"><use href="#i-go"/></svg>Famille</button>
+        <p class="eyebrow mono">Sur cet appareil</p>
+        <div class="titlebar"><h1 class="title">Groupes</h1><button class="addbtn" id="addgroup" aria-label="Créer un groupe" aria-haspopup="dialog"><svg class="i" style="width:26px;height:26px"><use href="#i-plus"/></svg></button></div>
+        <p class="lead" style="color:var(--muted);font-size:13px">Regroupez des proches pour les retrouver ensemble. Supprimer un groupe ne supprime ni les personnes ni les photos.</p>
+        <div class="l6-groups" id="groups"></div>
       </section>
       <section class="screen" data-screen="3" aria-label="Rappels">
         <p class="eyebrow mono">Suivi local</p>
@@ -1208,15 +1338,12 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <button class="back" data-go="7"><svg class="i"><use href="#i-go"/></svg>Paramètres</button>
         <p class="eyebrow mono">Fonctions</p>
         <h1 class="title">Identification des membres <span class="status-pill status-pill--beta">Version d’évaluation</span></h1>
-        <p class="lead">Retrouvez une personne dans vos souvenirs et rapprochez les contenus qui la concernent.</p>
-        <ul class="dm-checks">
-          <li><svg class="i"><use href="#i-search"/></svg>Rechercher une personne : « photos de Lou ».</li>
-          <li><svg class="i"><use href="#i-link"/></svg>Famili-IA propose des personnes sur vos photos ; vous confirmez, corrigez ou retirez.</li>
-          <li><svg class="i"><use href="#i-shield"/></svg>Traitement sur cet appareil : aucune photo n’est transmise.</li>
-          <li><svg class="i"><use href="#i-check"/></svg>Votre accord est demandé avant chaque analyse, séparément de l’accord de chaque personne.</li>
-          <li><svg class="i"><use href="#i-people"/></svg>Le portrait d’une fiche illustre seulement la fiche : ce n’est pas une référence d’identification.</li>
-        </ul>
-        <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>État : disponible dans la version d’évaluation ; cette version ne l’inclut pas encore et n’analyse aucune photo.</span></div>
+        <p class="lead">Famili-IA retrouve les personnes de votre famille dans vos photos, adultes et enfants. Tout se passe sur cet appareil.</p>
+        <button class="row" data-go="18"><span class="ic lilac"><svg class="i"><use href="#i-people"/></svg></span><div><b>Ouvrir Identification</b><small>Personnes, analyse et photos à confirmer, dans Famille</small></div><svg class="i"><use href="#i-go"/></svg></button>
+        <div class="privcard"><div class="switchrow"><span><b>Identifier automatiquement</b><small>Quand la confiance est suffisante. Désactivé : tout passe par « À confirmer ».</small></span><button class="sw2" id="set-auto" role="switch" aria-checked="true" aria-label="Identifier automatiquement"></button></div></div>
+        <button class="dlink" id="set-delall" style="margin-top:10px">Tout supprimer : références et identifications…</button>
+        <div class="tipcard"><svg class="i"><use href="#i-shield"/></svg><span>Un accord est demandé avant chaque analyse. Pour un enfant, l’accord est celui du titulaire de l’autorité parentale, donné une fois et retirable à tout moment.</span></div>
+        <div class="tipcard"><svg class="i"><use href="#i-spark"/></svg><span>État : disponible dans la version d’évaluation, pour les adultes. Les enfants ne sont pas encore pris en charge : c’est la cible de cette maquette.</span></div>
       </section>
 
       <!-- Paramètres : Abonnement -->
@@ -1347,6 +1474,8 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <h3 id="s11title">Ajouter un membre</h3>
         <p class="sub" style="margin:0 0 4px;font-size:12px;color:var(--muted)">Un prénom ou un surnom suffit. La fiche reste sur cet appareil : aucun compte, invitation ni partage.</p>
         <label class="field2"><input id="s11name" aria-label="Nom du membre" placeholder="Prénom ou surnom" autocomplete="off"></label>
+        <div class="grp">Cette personne est</div>
+        <div class="opts" id="s11kind" role="group" aria-label="Adulte ou enfant"><button type="button" class="opt" data-kind="adult" aria-pressed="true">Adulte</button><button type="button" class="opt" data-kind="child" aria-pressed="false">Enfant (moins de 18 ans)</button></div>
         <div class="grp">Portrait (facultatif)</div>
         <div style="display:flex;align-items:center;gap:12px"><span class="dm-portrait is-initial lg" id="s11portrait" aria-hidden="true">?</span><div class="fam-actions"><button class="btn ghost" id="s11pset" type="button">Ajouter un portrait</button><button class="btn ghost" id="s11pdel" type="button" hidden>Supprimer le portrait</button></div></div>
         <small style="color:var(--muted)">Le portrait reste sur cet appareil. Ce n’est pas une référence d’identification.</small>
@@ -1359,6 +1488,85 @@ details.prov p{margin:0 0 6px;font-size:12px;color:var(--on-pastel-soft);animati
         <h3 id="s12title">Supprimer cette fiche ?</h3>
         <p class="sub" style="margin:0;font-size:13px;color:var(--muted)">La fiche est retirée de votre cercle et de ses associations avec les photos annotées. Vos photos et vos fichiers ne sont pas supprimés.</p>
         <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn dng" id="s12ok">Supprimer la fiche</button></div>
+      </div>
+
+      <!-- UX-L6 : feuilles de l'identification simplifiée -->
+      <div class="sheet l6" id="sheet13" role="dialog" aria-label="Reconnaître une personne" aria-hidden="true">
+        <div class="grab"></div>
+        <h3 id="s13title">Reconnaître une personne</h3>
+        <div id="s13pick" hidden><div class="grp">Qui ?</div><div class="opts" id="s13people"></div></div>
+        <p class="sub" id="s13intro" style="margin:6px 0 0;font-size:13px">Choisissez une photo de face, sans personne d’autre : Famili-IA la retrouvera ensuite dans vos photos.</p>
+        <div class="grp">Accords</div>
+        <label class="l6-check" id="s13alabel"><input type="checkbox" id="s13a"><span id="s13atext"></span></label>
+        <label class="l6-check"><input type="checkbox" id="s13b"><span>J’accepte que la photo choisie soit analysée sur cet appareil pour créer la photo de référence.</span></label>
+        <div class="grp">Photo de référence</div>
+        <div class="l6-pick" id="s13photos"></div>
+        <small style="color:var(--muted);display:block;margin-top:6px">La photo n’est pas copiée : seule une empreinte chiffrée reste sur cet appareil. L’image de la fiche n’est jamais utilisée pour reconnaître la personne.</small>
+        <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn main" id="s13ok" disabled>Terminer</button></div>
+      </div>
+      <div class="sheet l6" id="sheet14" role="dialog" aria-label="Autoriser cette analyse" aria-hidden="true">
+        <div class="grab"></div>
+        <h3>Autoriser cette analyse</h3>
+        <div class="grp">Photos à analyser</div>
+        <div class="opts" id="s14scope"><button type="button" class="opt" data-s="new" aria-pressed="true">Les nouvelles (120)</button><button type="button" class="opt" data-s="import" aria-pressed="false">Un import…</button><button type="button" class="opt" data-s="pick" aria-pressed="false">Ma sélection…</button></div>
+        <ul class="l6-list">
+          <li>L’analyse se fait sur cet appareil : aucune photo n’est envoyée.</li>
+          <li>Seules les personnes que vous avez enregistrées sont reconnues ; les autres visages restent non identifiés.</li>
+          <li id="s14kids" hidden>Les photos d’enfants enregistrés sont analysées avec l’autorisation de leur représentant, donnée à l’étape « Reconnaître ».</li>
+          <li>Vous pouvez corriger, annuler cette analyse ou arrêter de reconnaître quelqu’un à tout moment.</li>
+        </ul>
+        <label class="l6-check"><input type="checkbox" id="s14a"><span>J’autorise cette analyse. Mon accord ne vaut que pour cette fois.</span></label>
+        <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn main" id="s14ok" disabled>Analyser 120 photos</button></div>
+      </div>
+      <div class="sheet l6" id="sheet15" role="alertdialog" aria-label="Confirmer la suppression" aria-hidden="true">
+        <div class="grab"></div>
+        <h3 id="s15title">Arrêter de reconnaître ?</h3>
+        <p class="sub" id="s15intro" style="margin:0;font-size:13px">Cette suppression est définitive. Seront supprimés de cet appareil :</p>
+        <ul class="l6-list" id="s15list"></ul>
+        <p class="sub" id="s15keep" style="margin:0;font-size:12px">Ne sont pas supprimés : vos photos, vos annotations manuelles et l’image de la fiche.</p>
+        <div class="btns"><button class="btn ghost" data-close autofocus>Annuler</button><button class="btn dng" id="s15ok">Supprimer</button></div>
+      </div>
+      <div class="sheet l6" id="sheet16" role="dialog" aria-label="Fiche photo" aria-hidden="true">
+        <div class="grab"></div>
+        <span class="mono" style="color:var(--muted)">Fiche photo</span>
+        <h3 id="s16title">Photo</h3>
+        <div style="max-width:150px"><span class="ph" id="s16ph" style="--h:200"></span></div>
+        <div class="grp">Sur cette photo</div>
+        <div id="s16people"></div>
+        <div id="s16fix" hidden>
+          <div class="grp" id="s16fixt">C’est qui ?</div>
+          <div class="opts" id="s16who"></div>
+          <button class="btn main l6-wide" id="s16fixok" type="button">Corriger</button>
+        </div>
+        <div class="grp">Événement et lieu</div>
+        <p class="sub" id="s16meta" style="margin:0;font-size:13px"></p>
+        <p class="sub" style="margin:8px 0 0;font-size:12px">Ce n’est pas l’original : l’accès à l’original n’est pas vérifié. Une correction prime sur toute analyse future.</p>
+        <div class="btns"><button class="btn ghost" data-close>Fermer</button><button class="btn main" data-close>Voir dans Recherche</button></div>
+      </div>
+      <div class="sheet l6" id="sheet17" role="dialog" aria-label="Groupe" aria-hidden="true">
+        <div class="grab"></div>
+        <h3 id="s17title">Créer un groupe</h3>
+        <label class="field2"><input id="s17name" aria-label="Nom du groupe" placeholder="Ex. : Parents" autocomplete="off"></label>
+        <div class="grp">Membres</div>
+        <div class="opts" id="s17members"></div>
+        <p class="saved" id="s17err" role="alert" style="color:#b3392c;margin:6px 2px 0"></p>
+        <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn main" id="s17ok">Enregistrer</button></div>
+        <button class="dlink" id="s17del" hidden>Supprimer ce groupe</button>
+      </div>
+      <div class="sheet l6" id="sheet18" role="dialog" aria-label="Fusionner des membres" aria-hidden="true">
+        <div class="grab"></div>
+        <h3>Fusionner deux fiches</h3>
+        <p class="sub" style="margin:0 0 4px;font-size:13px">Réunissez deux fiches qui désignent la même personne.</p>
+        <div class="grp">Fiche à réunir</div>
+        <div class="opts" id="s18from"></div>
+        <div class="grp">Dans la fiche</div>
+        <div class="opts" id="s18to"></div>
+        <ul class="l6-list">
+          <li>Les photos annotées passent sur la fiche conservée.</li>
+          <li>La photo de référence et l’autorisation de la fiche réunie ne sont pas reprises : à refaire si besoin.</li>
+        </ul>
+        <p class="saved" id="s18err" role="alert" style="color:#b3392c;margin:6px 2px 0"></p>
+        <div class="btns"><button class="btn ghost" data-close>Annuler</button><button class="btn main" id="s18ok">Fusionner</button></div>
       </div>
       <div class="sheet" id="sheet10" role="dialog" aria-label="Localisation des photos" aria-hidden="true">
         <div class="grab"></div>
@@ -1424,17 +1632,21 @@ const asks = {
   5: '<h2>Importer validé</h2><span>Zone « Sur cet appareil », étapes avec progression et sources cloud sobres : retenus.</span>',
   6: '<h2>Vos données</h2><span>Jauge de couverture et inventaire en liste ou en galerie.</span>',
   7: '<h2>À vous de trancher · Paramètres</h2><span>Les réglages sont-ils faciles à retrouver sans les raccourcis métier ? Essayez de changer le thème, puis de revenir à votre écran.</span>',
-  8: '<h2>Famille</h2><span>Famille est un point d’entrée de premier niveau ; les membres peuvent avoir un portrait facultatif.</span>',
+  8: '<h2>À vous de trancher · Famille</h2><span><b>1.</b> Les cartes ouvrent une fiche en écran plein, avec l’état d’identification : OK ?</span><span><b>2.</b> Identification devient un sous-écran de Famille, avec une seule action proposée à la fois : OK ?</span><span><b>3.</b> Les enfants sont inclus, avec l’accord du titulaire de l’autorité parentale : OK ?</span>',
   9: '<h2>À vous de trancher · Visite guidée</h2><span><b>1.</b> Visite complète en sept scènes, de Famille à Premium : OK ?</span><span><b>2.</b> Visite courte de 60 s : Famille, Recherche, Confidentialité : OK ?</span><span><b>3.</b> Identification présentée par son bénéfice, avec son état réel : OK ?</span>'
 };
-const SUB = { 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 7, 16: 7 };
+const SUB = { 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 7, 16: 7, 17: 8, 18: 8, 19: 8, 20: 8 };
+asks[17] = '<h2>Fiche membre</h2><span>Écran plein : état d’identification, photos par origine (saisies, reconnues, corrigées), photo de référence et « Arrêter de reconnaître » avec confirmation chiffrée.</span>';
+asks[18] = '<h2>Identification</h2><span>Une seule action principale selon l’état. Changez l’état en bas de l’écran (maquette) pour voir les quatre cas.</span>';
+asks[19] = '<h2>À confirmer</h2><span>Toutes les photos sont bonnes par défaut : touchez celles qui ne montrent pas la personne, puis confirmez le groupe d’un bouton.</span>';
+asks[20] = '<h2>Groupes</h2><span>Liste, création et modification en feuille ; supprimer un groupe ne supprime ni personnes ni photos.</span>';
 let prevScreen = 0;
-const TAGS = { 0: '1 sur 9 · Accueil', 1: '2 sur 9 · Recherche', 2: '3 sur 9 · Foyer', 3: '4 sur 9 · Rappels', 4: '5 sur 9 · Assistant', 5: '6 sur 9 · Importer', 6: '7 sur 9 · Vos données', 7: '8 sur 9 · Paramètres', 8: '9 sur 9 · Famille', 9: 'bonus · Visite guidée' };
+const TAGS = { 0: '1 sur 9 · Accueil', 1: '2 sur 9 · Recherche', 2: '3 sur 9 · Foyer', 3: '4 sur 9 · Rappels', 4: '5 sur 9 · Assistant', 5: '6 sur 9 · Importer', 6: '7 sur 9 · Vos données', 7: '8 sur 9 · Paramètres', 8: '9 sur 9 · Famille', 9: 'bonus · Visite guidée', 17: '9 sur 9 · Famille › Fiche membre', 18: '9 sur 9 · Famille › Identification', 19: '9 sur 9 · Famille › À confirmer', 20: '9 sur 9 · Famille › Groupes' };
 let current = 0;
 const inSettings = n => n === 7 || SUB[n] === 7;
 function show(i) {
   if (inSettings(i) && !inSettings(current)) prevScreen = current;
-  const d = i === 4 ? 1 : (i === 5 || i === 6) ? 0 : i;
+  const d = SUB[i] === 8 ? 8 : i === 4 ? 1 : (i === 5 || i === 6) ? 0 : i;
   const key = SUB[i] || i;
   current = i;
   screens.forEach(s => s.classList.toggle('on', Number(s.dataset.screen) === i));
@@ -1444,9 +1656,10 @@ function show(i) {
   document.getElementById('composer').classList.toggle('on', i === 4);
   document.getElementById('app-settings').setAttribute('aria-pressed', String(inSettings(i)));
   document.querySelectorAll('[data-for]').forEach(p => p.hidden = Number(p.dataset.for) !== key);
-  document.getElementById('ask').innerHTML = asks[key];
-  document.getElementById('tag').textContent = 'Prototype · écran ' + TAGS[key] + ' · données fictives';
+  document.getElementById('ask').innerHTML = asks[i] || asks[key];
+  document.getElementById('tag').textContent = 'Prototype · écran ' + (TAGS[i] || TAGS[key]) + ' · données fictives';
   if (i === 1) renderResults();
+  if (typeof onShow === 'function') onShow(i);
   if (root.dataset.preview === 'web' && (i === 0 || i === 1)) {
     const ref = document.getElementById('mobile-reference');
     const src = '?vue=mobile' + (i === 1 ? '&ecran=recherche' : '');
@@ -1458,8 +1671,6 @@ function show(i) {
 dock.querySelectorAll('button').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.i))));
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(Number(b.dataset.go))));
 document.getElementById('app-settings').addEventListener('click', () => show(inSettings(current) ? prevScreen : 7));
-document.getElementById('fam-groups').addEventListener('click', () => toast('Groupes : exemple « Parents » (maquette).'));
-document.getElementById('fam-merge').addEventListener('click', () => toast('Fusion : réunir deux fiches pour la même personne (maquette).'));
 
 /* orbes */
 
@@ -1875,8 +2086,10 @@ document.getElementById('s10ok').addEventListener('click', () => {
 });
 
 /* famille : membres du cercle */
-let MEMBERS = [{ id: 1, name: 'Lou', portrait: 'v1' }, { id: 2, name: 'Camille', portrait: '' }], nextId = 3, editId = null, delId = null, draftPortrait = '';
+let MEMBERS = [{ id: 1, name: 'Lou', portrait: 'v1', kind: 'child', ref: true, photos: 9, manual: 2, fixed: 0 }, { id: 2, name: 'Camille', portrait: '', kind: 'adult', ref: true, photos: 7, manual: 2, fixed: 1 }, { id: 3, name: 'Mamie', portrait: 'v4', kind: 'adult', ref: false, photos: 0, manual: 4, fixed: 0 }], nextId = 4, editId = null, delId = null, draftPortrait = '', draftKind = 'adult';
 const PORTRAITS = ['v1', 'v2', 'v3', 'v4'];
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const memberState = m => m.ref ? (m.photos ? plural(m.photos, 'photo reconnue', 'photos reconnues') : 'Prêt à retrouver') : 'À configurer';
 const sheet11 = document.getElementById('sheet11'), sheet12 = document.getElementById('sheet12'), s11name = document.getElementById('s11name'), s11err = document.getElementById('s11err');
 const portraitHtml = (m, big) => m.portrait
   ? `<span class="dm-portrait ${m.portrait}${big ? ' lg' : ''}" aria-hidden="true"></span>`
@@ -1886,11 +2099,12 @@ function paintDraftPortrait() {
   document.getElementById('s11pset').textContent = draftPortrait ? 'Changer le portrait' : 'Ajouter un portrait';
   document.getElementById('s11pdel').hidden = !draftPortrait;
 }
+function paintKind() { document.querySelectorAll('#s11kind .opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === draftKind))); }
 function paintCircle(addedId) {
   const n = MEMBERS.length;
   document.getElementById('mcount').textContent = n ? '· ' + n : '';
   document.getElementById('members').innerHTML = n ? MEMBERS.map(m => `
-    <button class="dm-member${m.id === addedId ? ' add' : ''}" data-m="${m.id}" aria-label="Modifier la fiche de ${esc(m.name)}">${portraitHtml(m, true)}<b>${esc(m.name)}</b><small>${m.portrait ? 'Portrait ajouté' : 'Pas de portrait'}</small></button>`).join('')
+    <button class="dm-member${m.id === addedId ? ' add' : ''}" data-m="${m.id}" aria-label="Ouvrir la fiche de ${esc(m.name)}">${portraitHtml(m, true)}<b>${esc(m.name)}${m.kind === 'child' ? '<span class="l6-kid">Enfant</span>' : ''}</b><small>${memberState(m)}</small></button>`).join('')
     : '<p class="saved" style="color:var(--muted);grid-column:1/-1">Aucun membre pour l’instant. Ajoutez un prénom, et un portrait si vous le souhaitez.</p>';
 }
 function openMember(id) {
@@ -1898,21 +2112,27 @@ function openMember(id) {
   document.getElementById('s11title').textContent = m ? 'Modifier la fiche' : 'Ajouter un membre';
   document.getElementById('s11ok').textContent = m ? 'Enregistrer' : 'Ajouter';
   document.getElementById('s11del').hidden = !m; s11name.value = m ? m.name : ''; s11err.textContent = '';
-  draftPortrait = m ? m.portrait : ''; paintDraftPortrait();
+  draftPortrait = m ? m.portrait : ''; draftKind = m ? m.kind : 'adult'; paintDraftPortrait(); paintKind();
   setSheet(sheet11, true); setTimeout(() => s11name.focus(), 400);
 }
+document.getElementById('s11kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (b) { draftKind = b.dataset.kind; paintKind(); } });
 document.getElementById('s11pset').addEventListener('click', () => { draftPortrait = PORTRAITS[(PORTRAITS.indexOf(draftPortrait) + 1) % PORTRAITS.length]; paintDraftPortrait(); });
 document.getElementById('s11pdel').addEventListener('click', () => { draftPortrait = ''; paintDraftPortrait(); });
 document.getElementById('addmember').addEventListener('click', () => openMember(null));
-document.getElementById('members').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) openMember(Number(b.dataset.m)); });
+document.getElementById('members').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) openFiche(Number(b.dataset.m)); });
 document.getElementById('s11ok').addEventListener('click', () => {
   const v = s11name.value.trim().replace(/\s+/g, ' ');
   if (!v) { s11err.textContent = 'Saisissez un prénom ou un surnom.'; s11name.focus(); return; }
   if (v.length > 40) { s11err.textContent = '40 caractères au maximum.'; return; }
   if (MEMBERS.some(m => m.id !== editId && m.name.toLocaleLowerCase('fr') === v.toLocaleLowerCase('fr'))) { s11err.textContent = 'Une fiche porte déjà ce nom.'; return; }
   let addedId;
-  if (editId == null) { addedId = nextId++; MEMBERS.push({ id: addedId, name: v, portrait: draftPortrait }); } else { const m = MEMBERS.find(m => m.id === editId); m.name = v; m.portrait = draftPortrait; }
-  closeSheets(); paintCircle(addedId); toast(editId == null ? 'Fiche ajoutée à votre cercle.' : 'Fiche mise à jour.');
+  if (editId == null) { addedId = nextId++; MEMBERS.push({ id: addedId, name: v, portrait: draftPortrait, kind: draftKind, ref: false, photos: 0, manual: 0, fixed: 0 }); }
+  else {
+    const m = MEMBERS.find(m => m.id === editId);
+    if (m.kind !== draftKind && m.ref) { m.ref = false; m.photos = 0; toast('Le statut a changé : l’autorisation est à renouveler.'); }
+    m.name = v; m.portrait = draftPortrait; m.kind = draftKind;
+  }
+  closeSheets(); paintCircle(addedId); if (typeof refreshL6 === 'function') refreshL6(); toast(editId == null ? 'Fiche ajoutée à votre cercle.' : 'Fiche mise à jour.');
 });
 s11name.addEventListener('input', () => { s11err.textContent = ''; });
 s11name.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('s11ok').click(); });
@@ -1920,7 +2140,7 @@ document.getElementById('s11del').addEventListener('click', () => {
   delId = editId; document.getElementById('s12title').textContent = 'Supprimer « ' + MEMBERS.find(m => m.id === delId).name + ' » ?';
   closeSheets(); setSheet(sheet12, true);
 });
-document.getElementById('s12ok').addEventListener('click', () => { MEMBERS = MEMBERS.filter(m => m.id !== delId); closeSheets(); paintCircle(); toast('Fiche supprimée. Vos photos sont intactes.'); });
+document.getElementById('s12ok').addEventListener('click', () => { MEMBERS = MEMBERS.filter(m => m.id !== delId); closeSheets(); paintCircle(); if (typeof refreshL6 === 'function') refreshL6(); show(8); toast('Fiche supprimée. Vos photos sont intactes.'); });
 paintCircle();
 
 /* onboarding */
@@ -2103,5 +2323,415 @@ if (preview === 'web' || preview === 'mobile') {
     }
   });
 } else show(7);
+</script>
+<script>
+/* UX-L6 · identification simplifiée : comportements de la maquette (données fictives) */
+const IDN = { state: 'review', groups: [], busy: false, pct: 0, timer: 0, auto: true, unknown: 8 };
+const L6GROUPS = [{ id: 1, name: 'Parents', ids: [2, 3] }]; let l6NextGroup = 2;
+const l6mem = id => MEMBERS.find(m => m.id === id);
+const l6hue = i => (i * 47 + 18) % 360;
+const l6ph = h => `<span class="ph" style="--h:${h}" aria-hidden="true"></span>`;
+const L6PROV = { auto: ['Identifiée par Famili-IA', ''], manual: ['Saisie par vous', 'manual'], fixed: ['Corrigée', 'fixed'] };
+const l6pill = k => `<span class="l6-prov ${L6PROV[k][1]}">${L6PROV[k][0]}</span>`;
+const L6PHOTOS = [
+  { id: 1, t: 'Anniversaire de Lou', d: '12 juillet 2026', h: 20, ev: 'Anniversaire de Lou', loc: 'Jardin', p: [[1, 'auto'], [2, 'manual']] },
+  { id: 2, t: 'Vacances à la mer', d: 'Août 2026', h: 195, ev: 'Vacances', loc: 'Biarritz', p: [[1, 'auto'], [2, 'auto'], [3, 'fixed']] },
+  { id: 3, t: 'Noël chez Mamie', d: '25 décembre 2025', h: 350, ev: 'Noël', loc: 'Chez Mamie', p: [[3, 'manual'], [1, 'auto']] },
+  { id: 4, t: 'Pique-nique', d: 'Mai 2026', h: 120, ev: '', loc: '', p: [[2, 'auto'], [1, 'manual']] },
+  { id: 5, t: 'Rentrée de Lou', d: '1er septembre 2026', h: 260, ev: 'Rentrée', loc: '', p: [[1, 'auto']] },
+  { id: 6, t: 'Balade en forêt', d: 'Octobre 2026', h: 90, ev: '', loc: 'Forêt de Chantilly', p: [[2, 'fixed'], [1, 'auto']] },
+  { id: 7, t: 'Galette des rois', d: 'Janvier 2026', h: 40, ev: 'Épiphanie', loc: '', p: [[3, 'auto'], [2, 'auto']] },
+  { id: 8, t: 'Fête des voisins', d: 'Juin 2026', h: 300, ev: 'Fête des voisins', loc: '', p: [[2, 'manual']] }
+];
+const sh13 = document.getElementById('sheet13'), sh14 = document.getElementById('sheet14'), sh15 = document.getElementById('sheet15'), sh16 = document.getElementById('sheet16'), sh17 = document.getElementById('sheet17'), sh18 = document.getElementById('sheet18');
+
+/* état de démonstration */
+function applyPreset(s) {
+  IDN.state = s; IDN.busy = false; clearInterval(IDN.timer); IDN.groups = [];
+  MEMBERS.forEach(m => { m.ref = false; m.photos = 0; m.fixed = 0; });
+  const L = l6mem(1), C = l6mem(2);
+  if (s !== 'none') [L, C].forEach(m => { if (m) m.ref = true; });
+  if (s === 'review' || s === 'done') {
+    if (L) L.photos = s === 'review' ? 9 : 14;
+    if (C) { C.photos = s === 'review' ? 7 : 11; C.fixed = 1; }
+  }
+  if (s === 'review') IDN.groups = [L && { pid: 1, n: 5, off: new Set() }, C && { pid: 2, n: 4, off: new Set() }].filter(Boolean);
+  refreshL6();
+}
+const l6analysed = () => IDN.state === 'review' || IDN.state === 'done';
+function refreshL6() {
+  paintCircle(); renderFamIdn(); renderHome();
+  if ([17, 18, 19, 20].includes(current)) onShow(current);
+}
+function onShow(i) {
+  if (i === 0) renderHome();
+  if (i === 8) { paintCircle(); renderFamIdn(); }
+  if (i === 12) document.getElementById('set-auto').setAttribute('aria-checked', String(IDN.auto));
+  if (i === 17) renderFiche();
+  if (i === 18) renderIdn();
+  if (i === 19) renderReview();
+  if (i === 20) renderGroups();
+}
+function renderFamIdn() {
+  const n = IDN.groups.reduce((s, g) => s + g.n, 0);
+  const sub = { none: 'Commencez par une personne', ready: 'Prêt à analyser vos photos', review: `${plural(n, 'photo', 'photos')} à confirmer`, done: 'Tout est à jour' }[IDN.state];
+  document.getElementById('fam-idn-sub').textContent = sub;
+  const b = document.getElementById('fam-idn-badge'); b.hidden = !(IDN.state === 'review' && n); b.textContent = n;
+}
+function renderHome() {
+  document.getElementById('home-memories').innerHTML = L6PHOTOS.slice(0, 3).map(p => `<button type="button" class="l6-tile" data-ph="${p.id}" aria-label="${esc(p.t)}">${l6ph(p.h)}</button>`).join('');
+  const n = IDN.groups.reduce((s, g) => s + g.n, 0), nudge = document.getElementById('home-nudge');
+  nudge.hidden = !(IDN.state === 'review' && n);
+  document.getElementById('home-nudge-t').textContent = `${plural(n, 'photo', 'photos')} à confirmer`;
+}
+document.getElementById('home-memories').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) openPhoto(L6PHOTOS.find(p => p.id === Number(b.dataset.ph))); });
+document.getElementById('home-more').addEventListener('click', () => { show(1); setMode('photos'); });
+
+/* Identification (hub) */
+function renderIdn() {
+  const refs = MEMBERS.filter(m => m.ref);
+  const reviewN = IDN.groups.reduce((s, g) => s + g.n, 0);
+  const autoN = refs.reduce((s, m) => s + m.photos, 0);
+  let main;
+  if (IDN.busy) main = `<div class="l6-card" role="status"><b>Analyse en cours…</b><div class="l6-bar" aria-hidden="true"><i id="idn-bar" style="width:${IDN.pct}%"></i></div><small id="idn-prog">${Math.round(IDN.pct * 1.2)} sur 120 photos · sur cet appareil</small><button class="l6-link" id="idn-stop" type="button">Annuler l’analyse</button></div>`;
+  else if (!refs.length) main = `<div class="l6-card"><svg class="i big"><use href="#i-people"/></svg><b>Commencez par une personne</b><p>Choisissez une photo où elle apparaît seule : Famili-IA la retrouvera ensuite dans vos photos, adultes et enfants.</p><button class="btn main" id="idn-recog" type="button">Reconnaître une personne</button></div>`;
+  else if (!l6analysed()) main = `<div class="l6-card"><svg class="i big"><use href="#i-search"/></svg><b>Prêt à analyser vos photos</b><p>120 nouvelles photos peuvent être analysées, sur cet appareil.</p><button class="btn main" id="idn-run" type="button">Analyser 120 nouvelles photos</button></div>`;
+  else if (IDN.groups.length) main = `<div class="l6-card"><svg class="i big"><use href="#i-check"/></svg><b>${plural(reviewN, 'photo', 'photos')} à confirmer</b><p>Famili-IA hésite : confirmez en un geste, personne par personne.</p><button class="btn main" id="idn-review" type="button">${IDN.groups.length > 1 ? 'Confirmer les groupes' : 'Confirmer le groupe'}</button></div>`;
+  else main = `<div class="l6-card ok"><svg class="i big"><use href="#i-check"/></svg><b>Tout est à jour</b><p>Les nouvelles photos seront proposées à la prochaine analyse.</p><button class="btn ghost" id="idn-run" type="button">Analyser de nouveau</button></div>`;
+  const stats = l6analysed() && !IDN.busy ? `<div class="l6-stats"><div class="l6-stat"><b>${autoN}</b><small>Reconnues</small></div><div class="l6-stat"><b>${reviewN}</b><small>À confirmer</small></div><div class="l6-stat"><b>${IDN.unknown}</b><small>Non reconnues</small></div></div><div class="l6-links"><button class="l6-link" id="idn-rerun" type="button">Relancer l’analyse</button><button class="l6-link" id="idn-cancel" type="button">Annuler cette analyse</button></div>` : '';
+  const people = MEMBERS.map(m => `<button class="row" type="button" data-m="${m.id}"><span class="l6-rowav">${portraitHtml(m, false)}</span><div><b>${esc(m.name)}${m.kind === 'child' ? '<span class="l6-kid">Enfant</span>' : ''}</b><small>${memberState(m)}</small></div><svg class="i"><use href="#i-go"/></svg></button>`).join('');
+  const states = [['none', 'Aucune référence'], ['ready', 'Prêt à analyser'], ['review', 'À confirmer'], ['done', 'Tout est à jour']];
+  document.getElementById('idn').innerHTML = `${main}${stats}
+    <div class="section">Personnes <small>${MEMBERS.length}</small></div>${people}
+    <button class="row" type="button" data-go="12"><span class="ic butter"><svg class="i"><use href="#i-sliders"/></svg></span><div><b>Réglages de l’identification</b><small>Identification automatique, tout supprimer</small></div><svg class="i"><use href="#i-go"/></svg></button>
+    <div class="l6-mock"><div class="grp">Maquette · afficher l’état</div><div class="opts">${states.map(([k, t]) => `<button type="button" class="opt" data-st="${k}" aria-pressed="${IDN.state === k}">${t}</button>`).join('')}</div></div>`;
+}
+document.getElementById('idn').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'idn-recog') openRecog(null);
+  else if (t.id === 'idn-run' || t.id === 'idn-rerun') openAnalyse();
+  else if (t.id === 'idn-stop') stopRun();
+  else if (t.id === 'idn-review') show(19);
+  else if (t.id === 'idn-cancel') dangerCancelAnalysis();
+  else if (t.dataset.m) openFiche(Number(t.dataset.m));
+  else if (t.dataset.st) applyPreset(t.dataset.st);
+  else if (t.dataset.go) show(Number(t.dataset.go));
+});
+
+/* analyse : accord puis progression simulée */
+function openAnalyse() {
+  document.getElementById('s14a').checked = false; document.getElementById('s14ok').disabled = true;
+  document.getElementById('s14kids').hidden = !MEMBERS.some(m => m.ref && m.kind === 'child');
+  setSheet(sh14, true);
+}
+document.getElementById('s14a').addEventListener('change', e => { document.getElementById('s14ok').disabled = !e.target.checked; });
+document.getElementById('s14scope').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  if (b.dataset.s !== 'new') toast('Choix des photos (maquette) : « Les nouvelles » reste sélectionné.');
+});
+document.getElementById('s14ok').addEventListener('click', () => {
+  closeSheets(); IDN.busy = true; IDN.pct = 0; show(18);
+  clearInterval(IDN.timer);
+  IDN.timer = setInterval(() => {
+    IDN.pct = Math.min(100, IDN.pct + 5);
+    const bar = document.getElementById('idn-bar'), prog = document.getElementById('idn-prog');
+    if (bar) bar.style.width = IDN.pct + '%'; if (prog) prog.textContent = `${Math.round(IDN.pct * 1.2)} sur 120 photos · sur cet appareil`;
+    if (IDN.pct >= 100) { clearInterval(IDN.timer); finishRun(); }
+  }, 110);
+});
+function finishRun() {
+  IDN.busy = false; IDN.state = 'review';
+  const refs = MEMBERS.filter(m => m.ref);
+  refs.forEach((m, k) => { m.photos = [9, 7, 5, 4][k] || 3; });
+  IDN.groups = refs.slice(0, 3).map((m, k) => ({ pid: m.id, n: [5, 4, 3][k], off: new Set() }));
+  toast('Analyse terminée. Les photos sûres sont reconnues ; les autres sont à confirmer.');
+  refreshL6();
+}
+function stopRun() { clearInterval(IDN.timer); IDN.busy = false; toast('Analyse annulée : les photos déjà analysées sont conservées.'); refreshL6(); }
+
+/* À confirmer */
+function renderReview() {
+  const el = document.getElementById('review');
+  if (!IDN.groups.length) {
+    el.innerHTML = '<div class="empty"><span class="bub"><svg class="i" style="width:30px;height:30px"><use href="#i-check"/></svg></span><b>Rien à confirmer</b><p>Les prochaines propositions apparaîtront ici après une analyse.</p><button type="button" data-go="18">Retour à Identification</button></div>';
+    return;
+  }
+  el.innerHTML = `<p style="color:var(--muted);font-size:13px;margin:0 0 4px">Toutes ces photos semblent montrer la bonne personne. Touchez celles qui ne la montrent pas : elles seront écartées et ne seront plus proposées.</p>` + IDN.groups.map(g => {
+    const m = l6mem(g.pid), off = g.off.size, ok = g.n - off;
+    const tiles = Array.from({ length: g.n }, (_, k) => `<button type="button" class="l6-tile" data-pid="${g.pid}" data-k="${k}" aria-pressed="${g.off.has(k)}" aria-label="Photo ${k + 1} : ce n’est pas ${esc(m.name)}">${l6ph(l6hue(g.pid * 7 + k))}<span class="x"><svg class="i"><use href="#i-x"/></svg></span></button>`).join('');
+    const label = ok > 0 ? `Confirmer ${plural(ok, 'photo', 'photos')}${off ? ` · ${off} écartée${off > 1 ? 's' : ''}` : ''}` : `Aucune de ces photos n’est ${esc(m.name)}`;
+    return `<section data-g="${g.pid}"><div class="l6-ghead">${portraitHtml(m, false)}<span><b>${esc(m.name)}</b><small>${plural(g.n, 'photo', 'photos')} à confirmer</small></span></div><div class="l6-grid">${tiles}</div><button type="button" class="btn main l6-wide" data-confirm="${g.pid}">${label}</button></section>`;
+  }).join('') + '<button class="l6-link" type="button" data-go="18" style="margin-top:12px">Plus tard</button>';
+}
+document.getElementById('review').addEventListener('click', e => {
+  const tile = e.target.closest('.l6-tile'), conf = e.target.closest('[data-confirm]'), go = e.target.closest('[data-go]');
+  if (go) { show(Number(go.dataset.go)); return; }
+  if (tile) {
+    const g = IDN.groups.find(x => x.pid === Number(tile.dataset.pid)), k = Number(tile.dataset.k);
+    if (g.off.has(k)) g.off.delete(k); else g.off.add(k);
+    renderReview(); return;
+  }
+  if (conf) {
+    const g = IDN.groups.find(x => x.pid === Number(conf.dataset.confirm)), m = l6mem(g.pid), ok = g.n - g.off.size;
+    m.photos += ok; IDN.groups = IDN.groups.filter(x => x !== g);
+    if (!IDN.groups.length) IDN.state = 'done';
+    toast(ok ? `${plural(ok, 'photo confirmée', 'photos confirmées')} pour ${m.name}.` : `Photos écartées : elles ne seront plus proposées pour ${m.name}.`);
+    refreshL6();
+  }
+});
+
+/* Fiche membre */
+let ficheId = 1, ficheTab = 'auto', ficheTiles = [];
+function openFiche(id) { ficheId = id; const m = l6mem(id); ficheTab = m && m.ref ? 'auto' : 'manual'; show(17); }
+const L6MONTHS = ['mars', 'mai', 'juillet', 'août', 'octobre', 'décembre'];
+function tilesFor(m, prov) {
+  const count = { auto: m.photos, manual: m.manual, fixed: m.fixed }[prov];
+  const real = L6PHOTOS.filter(p => p.p.some(([id, k]) => id === m.id && k === prov));
+  return Array.from({ length: Math.min(count, 9) }, (_, k) => real[k] || { id: 100 + m.id * 20 + k, t: `Photo du ${3 + k * 3} ${L6MONTHS[k % 6]} 2026`, d: `${3 + k * 3} ${L6MONTHS[k % 6]} 2026`, h: l6hue(m.id * 5 + k), ev: '', loc: '', p: [[m.id, prov]] });
+}
+function renderFiche() {
+  const m = l6mem(ficheId); if (!m) { show(8); return; }
+  const gch = L6GROUPS.filter(g => g.ids.includes(m.id)).map(g => `<span class="badge mint">${esc(g.name)}</span>`).join(' ');
+  const card = m.ref
+    ? `<div class="l6-card ok"><svg class="i big"><use href="#i-check"/></svg><b>Famili-IA reconnaît ${esc(m.name)}</b><small>${m.photos ? plural(m.photos, 'photo reconnue', 'photos reconnues') : 'Prêt à retrouver dans vos photos'} · photo de référence prête</small></div>`
+    : `<div class="l6-card"><svg class="i big"><use href="#i-people"/></svg><b>Famili-IA ne reconnaît pas encore ${esc(m.name)}</b><p>${m.kind === 'child' ? 'Avec l’accord du titulaire de l’autorité parentale, ' : 'Avec son accord, '}Famili-IA retrouvera ${esc(m.name)} dans vos photos.</p><button class="btn main" id="f-recog" type="button">Reconnaître ${esc(m.name)}</button></div>`;
+  const tabs = [['auto', 'Reconnues', m.photos], ['manual', 'Saisies par vous', m.manual], ['fixed', 'Corrigées', m.fixed]];
+  ficheTiles = tilesFor(m, ficheTab);
+  const cnt = { auto: m.photos, manual: m.manual, fixed: m.fixed }[ficheTab];
+  document.getElementById('fiche').innerHTML = `
+    <div class="l6-fhead">${portraitHtml(m, true)}<div><h1 class="title">${esc(m.name)}</h1><small>${m.kind === 'child' ? 'Enfant' : 'Adulte'} ${gch}</small></div></div>
+    ${card}
+    <div class="section">Photos</div>
+    <div class="opts" role="group" aria-label="Photos de ${esc(m.name)}">${tabs.map(([k, t, n]) => `<button type="button" class="opt" data-tab="${k}" aria-pressed="${ficheTab === k}">${t} · ${n}</button>`).join('')}</div>
+    <div class="l6-grid" style="margin-top:10px">${ficheTiles.length ? ficheTiles.map((p, k) => `<button type="button" class="l6-tile" data-k="${k}" aria-label="${esc(p.t)}">${l6ph(p.h)}</button>`).join('') : '<p class="note" style="grid-column:1/-1">Aucune photo dans cette catégorie pour le moment.</p>'}</div>
+    ${cnt > 9 ? `<p class="note">+ ${cnt - 9} autres photos</p>` : ''}
+    <div class="section">Gérer</div>
+    <button class="row" type="button" id="f-edit"><span class="ic sky"><svg class="i"><use href="#i-sliders"/></svg></span><div><b>Modifier la fiche</b><small>Nom, portrait, adulte ou enfant</small></div><svg class="i"><use href="#i-go"/></svg></button>
+    ${m.ref ? `<button class="row" type="button" id="f-replace"><span class="ic mint"><svg class="i"><use href="#i-reset"/></svg></span><div><b>Remplacer la photo de référence</b><small>Si la reconnaissance se trompe souvent</small></div><svg class="i"><use href="#i-go"/></svg></button><button class="dlink" type="button" id="f-stop">Arrêter de reconnaître ${esc(m.name)}</button>` : ''}
+    <p class="note"><svg class="i"><use href="#i-shield"/></svg>Le portrait illustre seulement la fiche : il n’est jamais utilisé pour reconnaître ${esc(m.name)}.</p>`;
+}
+document.getElementById('fiche').addEventListener('click', e => {
+  const m = l6mem(ficheId), t = e.target.closest('button'); if (!t || !m) return;
+  if (t.dataset.tab) { ficheTab = t.dataset.tab; renderFiche(); }
+  else if (t.dataset.k !== undefined) openPhoto(ficheTiles[Number(t.dataset.k)]);
+  else if (t.id === 'f-recog') openRecog(m.id);
+  else if (t.id === 'f-replace') openRecog(m.id, true);
+  else if (t.id === 'f-stop') dangerStop(m);
+  else if (t.id === 'f-edit') openMember(m.id);
+});
+
+/* Reconnaître une personne */
+let recog = { pid: null, replace: false, photo: null };
+function recogTexts() {
+  const m = l6mem(recog.pid);
+  document.getElementById('s13title').textContent = !m ? 'Reconnaître une personne' : recog.replace ? `Nouvelle photo de référence pour ${m.name}` : `Reconnaître ${m.name}`;
+  document.getElementById('s13atext').textContent = !m ? 'Choisissez d’abord une personne.' : m.kind === 'child'
+    ? `Je suis titulaire de l’autorité parentale sur ${m.name} et j’autorise Famili-IA à retrouver ${m.name} dans les photos de cette famille, sur cet appareil. Je peux retirer cette autorisation à tout moment.`
+    : `J’ai l’accord de ${m.name} pour que Famili-IA le ou la retrouve dans mes photos, sur cet appareil. Cet accord peut être retiré à tout moment.`;
+  document.getElementById('s13alabel').hidden = recog.replace;
+  recogOk();
+}
+function recogOk() {
+  const m = l6mem(recog.pid);
+  document.getElementById('s13ok').disabled = !(m && (recog.replace || document.getElementById('s13a').checked) && document.getElementById('s13b').checked && recog.photo !== null);
+}
+function openRecog(pid, replace = false) {
+  const candidates = MEMBERS.filter(m => !m.ref);
+  if (pid == null && !candidates.length) { toast('Tous les membres sont déjà reconnus.'); return; }
+  recog = { pid: pid ?? (candidates.length === 1 ? candidates[0].id : null), replace, photo: null };
+  document.getElementById('s13a').checked = false; document.getElementById('s13b').checked = false;
+  const pick = document.getElementById('s13pick'); pick.hidden = pid != null;
+  document.getElementById('s13people').innerHTML = candidates.map(m => `<button type="button" class="opt" data-pid="${m.id}" aria-pressed="${recog.pid === m.id}">${esc(m.name)}${m.kind === 'child' ? ' · enfant' : ''}</button>`).join('');
+  document.getElementById('s13photos').innerHTML = [0, 1, 2, 3].map(k => `<button type="button" class="l6-tile" data-k="${k}" aria-pressed="false" aria-label="Photo ${k + 1}">${l6ph(l6hue(30 + k))}<span class="x"><svg class="i"><use href="#i-check"/></svg></span></button>`).join('');
+  recogTexts(); setSheet(sh13, true);
+}
+document.getElementById('s13people').addEventListener('click', e => {
+  const b = e.target.closest('[data-pid]'); if (!b) return;
+  recog.pid = Number(b.dataset.pid);
+  document.querySelectorAll('#s13people .opt').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  recogTexts();
+});
+document.getElementById('s13photos').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  recog.photo = Number(b.dataset.k);
+  document.querySelectorAll('#s13photos .l6-tile').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  recogOk();
+});
+document.getElementById('s13a').addEventListener('change', recogOk);
+document.getElementById('s13b').addEventListener('change', recogOk);
+document.getElementById('s13ok').addEventListener('click', () => {
+  const m = l6mem(recog.pid); if (!m) return;
+  m.ref = true; if (IDN.state === 'none') IDN.state = 'ready';
+  closeSheets(); refreshL6();
+  toast(recog.replace ? 'Photo de référence remplacée.' : `Famili-IA peut maintenant retrouver ${m.name}.`);
+});
+
+/* Confirmations de suppression (« Arrêter de reconnaître », annulation d’analyse, tout supprimer) */
+let dangerOk = null;
+function openDanger({ title, intro, items, keep, okLabel, onOk }) {
+  document.getElementById('s15title').textContent = title;
+  document.getElementById('s15intro').textContent = intro;
+  document.getElementById('s15list').innerHTML = items.map(t => `<li>${t}</li>`).join('');
+  document.getElementById('s15keep').textContent = keep;
+  document.getElementById('s15ok').textContent = okLabel; dangerOk = onOk; setSheet(sh15, true);
+}
+document.getElementById('s15ok').addEventListener('click', () => { const f = dangerOk; closeSheets(); if (f) f(); });
+function dangerStop(m) {
+  openDanger({
+    title: `Arrêter de reconnaître ${m.name} ?`,
+    intro: 'Cette suppression est définitive. Seront supprimés de cet appareil :',
+    items: [plural(m.photos, 'photo reconnue (automatique ou confirmée)', 'photos reconnues (automatiques ou confirmées)'), `${plural(m.fixed, 'correction faite par vous', 'corrections faites par vous')} : ces photos pourront être reproposées par une analyse future`, 'La photo de référence (empreinte chiffrée)', `Les propositions en attente pour ${esc(m.name)}`],
+    keep: m.kind === 'child' ? 'Ne sont pas supprimés : vos photos, vos annotations manuelles et l’image de la fiche. Vous pourrez recommencer avec une nouvelle autorisation du titulaire de l’autorité parentale.' : 'Ne sont pas supprimés : vos photos, vos annotations manuelles et l’image de la fiche.',
+    okLabel: 'Arrêter et supprimer',
+    onOk() { m.ref = false; m.photos = 0; m.fixed = 0; IDN.groups = IDN.groups.filter(g => g.pid !== m.id); if (!MEMBERS.some(x => x.ref)) IDN.state = 'none'; refreshL6(); toast(`Famili-IA ne reconnaît plus ${m.name}.`); }
+  });
+}
+function dangerCancelAnalysis() {
+  const n = MEMBERS.reduce((s, m) => s + (m.ref ? m.photos : 0), 0);
+  openDanger({
+    title: 'Annuler cette analyse ?', intro: 'Les identifications automatiques de cette analyse seront retirées :',
+    items: [plural(n, 'photo reconnue automatiquement', 'photos reconnues automatiquement')],
+    keep: 'Vos confirmations et vos corrections sont conservées.', okLabel: 'Annuler l’analyse',
+    onOk() { MEMBERS.forEach(m => { m.photos = 0; }); IDN.groups = []; IDN.state = 'ready'; refreshL6(); toast('Analyse annulée.'); }
+  });
+}
+function dangerDeleteAll() {
+  const refs = MEMBERS.filter(m => m.ref), n = refs.reduce((s, m) => s + m.photos, 0), f = MEMBERS.reduce((s, m) => s + m.fixed, 0);
+  openDanger({
+    title: 'Tout supprimer ?', intro: 'Cette suppression est définitive. Seront supprimés de cet appareil :',
+    items: [plural(refs.length, 'photo de référence', 'photos de référence'), plural(n, 'photo reconnue', 'photos reconnues'), `${plural(f, 'correction faite par vous', 'corrections faites par vous')}`, 'L’autorisation de chaque personne'],
+    keep: 'Ne sont pas supprimés : vos photos, vos annotations manuelles et les images des fiches.', okLabel: 'Tout supprimer',
+    onOk() { applyPreset('none'); toast('Références et identifications supprimées.'); }
+  });
+}
+document.getElementById('set-delall').addEventListener('click', dangerDeleteAll);
+document.getElementById('set-auto').addEventListener('click', () => { IDN.auto = document.getElementById('set-auto').getAttribute('aria-checked') === 'true'; });
+
+/* Fiche photo et correction en un geste */
+let photoCur = null, fixWrong = null, fixTarget = undefined;
+function openPhoto(p) {
+  if (!p) return; photoCur = p; fixWrong = null;
+  document.getElementById('s16title').textContent = p.t;
+  document.getElementById('s16ph').style.setProperty('--h', p.h);
+  document.getElementById('s16fix').hidden = true;
+  document.getElementById('s16meta').textContent = `${p.d ? p.d + ' · ' : ''}Événement : ${p.ev || 'non renseigné'} · Lieu : ${p.loc || 'non renseigné'} (saisis par vous)`;
+  paintPhotoPeople(); setSheet(sh16, true);
+}
+function paintPhotoPeople() {
+  document.getElementById('s16people').innerHTML = photoCur.p.filter(([id]) => l6mem(id)).map(([id, k]) => { const m = l6mem(id); return `<div class="l6-person">${portraitHtml(m, false)}<span><b>${esc(m.name)}</b>${l6pill(k)}</span>${k === 'manual' ? '' : `<button type="button" class="l6-link" data-wrong="${id}">Ce n’est pas ${esc(m.name)}</button>`}</div>`; }).join('') || '<p class="sub" style="font-size:13px;margin:0">Aucune personne identifiée.</p>';
+}
+document.getElementById('s16people').addEventListener('click', e => {
+  const b = e.target.closest('[data-wrong]'); if (!b) return;
+  fixWrong = Number(b.dataset.wrong); fixTarget = undefined;
+  const w = l6mem(fixWrong);
+  document.getElementById('s16fixt').textContent = `Ce n’est pas ${w.name}. C’est qui ?`;
+  document.getElementById('s16who').innerHTML = MEMBERS.filter(m => m.id !== fixWrong).map(m => `<button type="button" class="opt" data-w="${m.id}" aria-pressed="false">${esc(m.name)}</button>`).join('') + '<button type="button" class="opt" data-w="0" aria-pressed="false">Une autre personne</button>';
+  document.getElementById('s16fix').hidden = false;
+});
+document.getElementById('s16who').addEventListener('click', e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  fixTarget = Number(b.dataset.w);
+  document.querySelectorAll('#s16who .opt').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+document.getElementById('s16fixok').addEventListener('click', () => {
+  if (fixTarget === undefined) { toast('Choisissez qui est sur la photo.'); return; }
+  const w = l6mem(fixWrong), wasAuto = photoCur.p.some(([id, k]) => id === fixWrong && k === 'auto');
+  const t = fixTarget ? l6mem(fixTarget) : null;
+  photoCur.p = photoCur.p.filter(([id]) => id !== fixWrong && !(t && id === t.id));
+  if (wasAuto && w) w.photos = Math.max(0, w.photos - 1);
+  if (t) { photoCur.p.push([t.id, 'fixed']); t.fixed += 1; }
+  closeSheets(); refreshL6();
+  toast(`Corrigé : cette photo n’est plus attribuée à ${w.name}. La correction prime sur les futures analyses.`);
+});
+
+/* Recherche › Photos */
+let sMode = 'docs', phSel = null, phOrigin = 'all', phVisual = false, docsQuery = 'habitation', photosQuery = '';
+const smode = document.getElementById('smode');
+function setMode(mode) {
+  if (mode === sMode) { renderPhotosMode(); return; }
+  if (sMode === 'docs') docsQuery = q.value; else photosQuery = q.value;
+  sMode = mode; q.value = mode === 'docs' ? docsQuery : photosQuery;
+  q.placeholder = mode === 'docs' ? 'Nom, date, référence…' : 'Une personne, un événement…';
+  smode.style.setProperty('--s', mode === 'docs' ? 0 : 1);
+  smode.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  const docsOnly = [document.querySelector('.search-column > .filters'), document.getElementById('count'), document.getElementById('results'), document.querySelector('.search-column > .note')];
+  docsOnly.forEach(el => { if (el) el.hidden = mode !== 'docs'; });
+  document.getElementById('photos-panel').hidden = mode !== 'photos';
+  if (mode === 'docs') renderResults(); else renderPhotosMode();
+}
+smode.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+function renderPhotosMode() {
+  const term = q.value.trim();
+  document.getElementById('ph-people').innerHTML = MEMBERS.map(m => `<button type="button" class="fchip" data-p="${m.id}" aria-pressed="${phSel === m.id}">${esc(m.name)}</button>`).join('');
+  document.querySelectorAll('#ph-origin .fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === phOrigin)));
+  let list = L6PHOTOS.filter(p => (!phSel || p.p.some(([id]) => id === phSel))
+    && (phOrigin === 'all' || p.p.some(([id, k]) => (!phSel || id === phSel) && k === phOrigin))
+    && (!term || norm(p.t + ' ' + p.ev).includes(norm(term)) || p.p.some(([id]) => l6mem(id) && norm(l6mem(id).name).includes(norm(term)))));
+  if (phVisual) list = list.slice().reverse();
+  document.getElementById('ph-visual').setAttribute('aria-pressed', String(phVisual));
+  document.getElementById('ph-visual-note').hidden = !phVisual;
+  document.getElementById('ph-count').innerHTML = `<span>${plural(list.length, 'photo trouvée', 'photos trouvées')}</span><small>340 photos analysées sur 412</small>`;
+  document.getElementById('ph-results').innerHTML = list.length ? list.map(p => `<article class="l6-photo">${l6ph(p.h)}<div><b>${esc(p.t)}</b><small>${esc(p.d)}${phVisual ? ' · suggestion de classement' : ''}</small><div class="l6-pills">${p.p.filter(([id]) => l6mem(id)).map(([id, k]) => `<span class="l6-prov ${L6PROV[k][1]}">${esc(l6mem(id).name)} · ${L6PROV[k][0]}</span>`).join('')}</div><button type="button" class="l6-link" data-ph="${p.id}">Pourquoi cette photo ?</button></div></article>`).join('')
+    : '<div class="empty"><span class="bub"><svg class="i" style="width:30px;height:30px"><use href="#i-search"/></svg></span><b>Aucune photo pour le moment</b><p>Retirez un filtre ou lancez une analyse dans Famille › Identification. D’autres photos peuvent ne pas être analysées.</p></div>';
+}
+document.getElementById('ph-people').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { phSel = phSel === Number(b.dataset.p) ? null : Number(b.dataset.p); renderPhotosMode(); } });
+document.getElementById('ph-origin').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) { phOrigin = b.dataset.o; renderPhotosMode(); } });
+document.getElementById('ph-visual').addEventListener('click', () => { phVisual = !phVisual; renderPhotosMode(); });
+document.getElementById('ph-results').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) openPhoto(L6PHOTOS.find(p => p.id === Number(b.dataset.ph))); });
+q.addEventListener('input', () => { if (sMode === 'photos') renderPhotosMode(); });
+document.getElementById('form').addEventListener('submit', () => { if (sMode === 'photos') renderPhotosMode(); });
+
+/* Groupes et fusion */
+let groupEdit = null;
+function renderGroups() {
+  const el = document.getElementById('groups');
+  el.innerHTML = L6GROUPS.length ? L6GROUPS.map(g => {
+    const ms = g.ids.map(l6mem).filter(Boolean);
+    return `<button class="row" type="button" data-g="${g.id}"><span class="l6-avs">${ms.map(m => portraitHtml(m, false)).join('')}</span><div><b>${esc(g.name)}</b><small>${esc(ms.map(m => m.name).join(', ')) || 'Aucun membre'}</small></div><svg class="i"><use href="#i-go"/></svg></button>`;
+  }).join('') : '<div class="empty"><span class="bub"><svg class="i" style="width:30px;height:30px"><use href="#i-people"/></svg></span><b>Aucun groupe pour le moment</b><p>Regroupez des proches pour les retrouver ensemble dans vos photos.</p></div>';
+}
+function openGroup(id) {
+  groupEdit = { id, ids: new Set(id ? L6GROUPS.find(g => g.id === id).ids : []) };
+  document.getElementById('s17title').textContent = id ? 'Modifier le groupe' : 'Créer un groupe';
+  document.getElementById('s17name').value = id ? L6GROUPS.find(g => g.id === id).name : '';
+  document.getElementById('s17del').hidden = !id; document.getElementById('s17err').textContent = '';
+  paintGroupMembers(); setSheet(sh17, true);
+}
+function paintGroupMembers() { document.getElementById('s17members').innerHTML = MEMBERS.map(m => `<button type="button" class="opt" data-m="${m.id}" aria-pressed="${groupEdit.ids.has(m.id)}">${esc(m.name)}</button>`).join(''); }
+document.getElementById('s17members').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const id = Number(b.dataset.m); if (groupEdit.ids.has(id)) groupEdit.ids.delete(id); else groupEdit.ids.add(id); paintGroupMembers(); });
+document.getElementById('addgroup').addEventListener('click', () => openGroup(null));
+document.getElementById('groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) openGroup(Number(b.dataset.g)); });
+document.getElementById('s17ok').addEventListener('click', () => {
+  const name = document.getElementById('s17name').value.trim(), err = document.getElementById('s17err');
+  if (!name) { err.textContent = 'Donnez un nom au groupe.'; return; }
+  if (!groupEdit.ids.size) { err.textContent = 'Choisissez au moins un membre.'; return; }
+  if (groupEdit.id) { const g = L6GROUPS.find(x => x.id === groupEdit.id); g.name = name; g.ids = [...groupEdit.ids]; }
+  else L6GROUPS.push({ id: l6NextGroup++, name, ids: [...groupEdit.ids] });
+  closeSheets(); renderGroups(); toast('Groupe enregistré.');
+});
+document.getElementById('s17del').addEventListener('click', () => { L6GROUPS.splice(L6GROUPS.findIndex(g => g.id === groupEdit.id), 1); closeSheets(); renderGroups(); toast('Groupe supprimé. Personnes et photos sont intactes.'); });
+let mergeSel = { from: null, to: null };
+function paintMerge() {
+  const opts = key => MEMBERS.map(m => `<button type="button" class="opt" data-${key}="${m.id}" aria-pressed="${mergeSel[key] === m.id}">${esc(m.name)}</button>`).join('');
+  document.getElementById('s18from').innerHTML = opts('from'); document.getElementById('s18to').innerHTML = opts('to');
+}
+document.getElementById('fam-merge').addEventListener('click', () => {
+  if (MEMBERS.length < 2) { toast('Il faut au moins deux fiches pour en fusionner.'); return; }
+  mergeSel = { from: null, to: null }; document.getElementById('s18err').textContent = ''; paintMerge(); setSheet(sh18, true);
+});
+['s18from', 's18to'].forEach((id, k) => document.getElementById(id).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; mergeSel[k ? 'to' : 'from'] = Number(b.dataset[k ? 'to' : 'from']); paintMerge();
+}));
+document.getElementById('s18ok').addEventListener('click', () => {
+  const err = document.getElementById('s18err');
+  if (!mergeSel.from || !mergeSel.to) { err.textContent = 'Choisissez les deux fiches.'; return; }
+  if (mergeSel.from === mergeSel.to) { err.textContent = 'Choisissez deux fiches différentes.'; return; }
+  const from = l6mem(mergeSel.from), to = l6mem(mergeSel.to);
+  to.manual += from.manual; MEMBERS = MEMBERS.filter(m => m !== from); IDN.groups = IDN.groups.filter(g => g.pid !== from.id);
+  L6GROUPS.forEach(g => { g.ids = g.ids.filter(id => id !== from.id); });
+  closeSheets(); refreshL6(); toast(`« ${from.name} » a été réunie dans « ${to.name} ». Vos photos sont intactes.`);
+});
+
+applyPreset('review'); setMode('docs'); onShow(current);
 </script>
 </html>
