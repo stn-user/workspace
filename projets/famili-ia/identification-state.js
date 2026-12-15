@@ -136,6 +136,33 @@ export function deriveIdentificationState({
   };
 }
 
+/**
+ * Message actionnable pour un échec de création ou de remplacement de référence : dit quoi faire, sans détail technique.
+ */
+export function describeReferenceFailure(error) {
+  switch (error?.code) {
+    case "no-face":
+      return "Aucun visage n'a été détecté. Choisissez une photo de face, bien éclairée, où la personne apparaît seule.";
+    case "multiple-faces":
+      return "Plusieurs visages ont été détectés. Choisissez une photo où la personne apparaît seule.";
+    case "too-large":
+    case "decode-failed":
+    case "unreadable-exif-orientation":
+    case "unreadable-dimensions":
+    case "unavailable":
+      return "Cette photo n'a pas pu être lue. Choisissez une autre photo JPEG ou PNG, ou réimportez-la.";
+    case "not-authorized":
+      return "L'accord de cette personne n'est pas enregistré. Cochez son accord, puis recommencez.";
+    case "consent-refused":
+    case "cancelled":
+      return "Accord non donné : aucune photo n'a été lue. Cochez l'accord d'analyse pour continuer.";
+    case "model-unavailable":
+      return "Les modèles locaux ne sont pas installés sur cet appareil : la reconnaissance n'est pas disponible ici.";
+    default:
+      return typeof error?.message === "string" && error.message ? error.message : "La photo de référence n'a pas pu être créée. Réessayez avec une autre photo.";
+  }
+}
+
 function normalizeProgress(progress) {
   const total = Number.isFinite(progress?.total) && progress.total > 0 ? Math.floor(progress.total) : 0;
   const completed = Number.isFinite(progress?.completed) ? Math.min(Math.max(Math.floor(progress.completed), 0), total) : 0;

@@ -2381,7 +2381,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Décision de pilotage (15 décembre 2026) :** aucune exécution de test pendant R2 à R10 ; une passe de tests ciblés a lieu à la fin de R11. Les tests de ces lots sont écrits mais non exécutés tant que cette passe n'a pas eu lieu ; aucun de leurs critères ne doit être présenté comme vérifié avant elle.
 
 #### R2 — Couche de présentation de l'identification (sans interface)
-- [ ] Validé
+- [x] Validé (52 tests unitaires ciblés réussis le 15 décembre 2026)
 
 - **Objectif :** séparer la logique d'état de l'affichage pour que les écrans restent simples et testables.
 - **Description :** créer un module sans DOM qui dérive l'état du hub (`none` / `ready` / `review` / `done` / `running`), les
@@ -2400,10 +2400,10 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Critère d'acceptation :** quatre états + état « en cours » dérivés de façon déterministe ; compteurs égaux à ceux du résumé
   d'analyse ; empreintes des photos analysées purgées par « Tout supprimer » et par la révocation de la dernière personne ;
   aucune donnée nominative ajoutée au coffre.
-- [ ] Module d'état et textes, avec tests
-- [ ] « Nouvelles photos » (D-R6 : jamais analysées, réimport sans effet, réanalyse globale explicite) : stockage minimal, purge, tests coffre
-- [ ] Périmètre d'analyse (nouvelles / un import / sélection) sans cases par photo par défaut
-- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (décision de pilotage : passe ciblée en fin de R11), donc aucune case cochée. `identification-state.js` (état, compteurs, textes, périmètre), empreintes SHA-256 scellées dans le coffre (`face-vault.js`, champ facultatif `analyzed`, schéma inchangé), session (`getAnalyzedPhotoHashes`, `forgetAnalyzedPhotos`), tests dans `tests/identification-state.test.js`, `tests/face-vault.test.js`, `tests/face-experimental-integration.test.js`. Les empreintes sont aussi purgées quand la dernière référence disparaît. Limite : une personne enregistrée après une analyse n'a pas vu les photos déjà analysées, qui restent « non nouvelles » ; la réanalyse globale (action « Analyser de nouveau », périmètre `all`, après `forgetAnalyzedPhotos`) les reprend.
+- [x] Module d'état et textes, avec tests
+- [x] « Nouvelles photos » (D-R6 : jamais analysées, réimport sans effet, réanalyse globale explicite) : stockage minimal, purge, tests coffre
+- [x] Périmètre d'analyse (nouvelles / un import / sélection) sans cases par photo par défaut (logique ; l'interface arrive avec R5)
+- **État d'avancement (15 décembre 2026) :** implémenté et vérifié par `node --test tests/family-routes.test.js tests/identification-state.test.js tests/face-vault.test.js tests/face-experimental-integration.test.js` (52 réussis, 0 échec). `identification-state.js` (état, compteurs, textes, périmètre), empreintes SHA-256 scellées dans le coffre (`face-vault.js`, champ facultatif `analyzed`, schéma inchangé), session (`getAnalyzedPhotoHashes`, `forgetAnalyzedPhotos`), tests dans `tests/identification-state.test.js`, `tests/face-vault.test.js`, `tests/face-experimental-integration.test.js`. Les empreintes sont aussi purgées quand la dernière référence disparaît. Limite : une personne enregistrée après une analyse n'a pas vu les photos déjà analysées, qui restent « non nouvelles » ; la réanalyse globale (action « Analyser de nouveau », périmètre `all`, après `forgetAnalyzedPhotos`) les reprend.
 
 #### R3 — Famille et fiche membre en écran plein
 - [ ] Validé
@@ -2422,11 +2422,11 @@ R8 peut démarrer après R2 ; R9 après R3.
 - **Effort estimé :** L (6–10 j.p.).
 - **Critère d'acceptation :** Famille ≤ 1 800 px à 390 px avec 4 membres (mesure avant : 1 707 px standard, 4 865 px évaluation) ;
   fiche atteignable en un appui depuis la carte ; aucune fonction retirée ; onglets conformes aux provenances du coffre.
-- [ ] Écran Famille (cartes avec état, lignes Identification / Groupes / Fusionner)
-- [ ] Fiche membre (état, onglets de photos, actions)
-- [ ] Groupes et fusion en écrans/feuilles ; message de fusion anticipé
-- [ ] Mesures avant/après et tests Playwright
-- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (décision de pilotage : passe ciblée en fin de R11) ; aucune case cochée, la mesure à 390 px (≤ 1 800 px) reste à faire. Livré : cartes cliquables vers `#/famille/membre/<id>` avec état « À configurer » / « N photos reconnues » (build d'évaluation), fiche en écran plein (`family-member-view.js` : portrait, groupes, carte d'état, onglets Reconnues / Saisies par vous / Corrigées en grille paginée par 24, Modifier, Remplacer la référence, Arrêter de reconnaître avec confirmation chiffrée), section « Organiser » (Identification en build d'évaluation avec badge, Groupes), écran Groupes (identifiants conservés), message de fusion placé avant les conflits. Tests : `tests/e2e/family-member.spec.js`, `tests/identification-state.test.js`, specs `family*.spec.js` adaptées.
+- [x] Écran Famille (cartes avec état, lignes Identification / Groupes ; « Fusionner » reste sur chaque carte)
+- [x] Fiche membre (état, onglets de photos, actions)
+- [x] Groupes et fusion en écrans/feuilles ; message de fusion anticipé
+- [ ] Mesures avant/après et tests Playwright : tests Playwright réussis (15 specs, 15 réussis le 15 décembre 2026) ; **mesure à 390 px (≤ 1 800 px avec 4 membres) non faite**
+- **État d'avancement (15 décembre 2026) :** implémenté ; tests ciblés R1 à R3 réussis (`family-routes`, `family-member`, `family`, `family-portrait` : 15 réussis). Reste la mesure à 390 px avant de cocher « Validé ». Livré : cartes cliquables vers `#/famille/membre/<id>` avec état « À configurer » / « N photos reconnues » (build d'évaluation), fiche en écran plein (`family-member-view.js` : portrait, groupes, carte d'état, onglets Reconnues / Saisies par vous / Corrigées en grille paginée par 24, Modifier, Remplacer la référence, Arrêter de reconnaître avec confirmation chiffrée), section « Organiser » (Identification en build d'évaluation avec badge, Groupes), écran Groupes (identifiants conservés), message de fusion placé avant les conflits. Tests : `tests/e2e/family-member.spec.js`, `tests/identification-state.test.js`, specs `family*.spec.js` adaptées.
 - **Reporté explicitement :** (1) la ligne « Fusionner des membres » de la maquette n'est pas ajoutée : « Fusionner » reste sur chaque carte (aucune fonction retirée) ; (2) « Reconnaître » et « Remplacer la photo de référence » ouvrent le panneau d'identification actuel (feuille dédiée en R4) ; la ligne Identification y mène aussi jusqu'à R5 (`IDENTIFICATION_HUB_READY`) ; (3) le panneau d'identification n'est pas supprimé de Famille avant R3 + R4 + R5 (règle d'ordre de la phase) ; (4) statut Adulte/Enfant : non ajouté (D-R8, activation après la levée FACE-009/018) ; (5) « Arrêter de reconnaître » utilise le retrait d'autorisation existant (`withdrawProfile`, FACE-028) : la personne devra être autorisée à nouveau.
 
 #### R4 — Parcours « Reconnaître une personne »
@@ -2448,6 +2448,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [ ] Feuille « Reconnaître » (accords, photo, terminer)
 - [ ] Remplacement et suppression de la référence depuis la fiche
 - [ ] Messages d'erreur actionnables
+- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (passe ciblée en fin de R11) ; aucune case cochée. `face-recognize-sheet.js` : feuille unique (personne, accord de la personne puis accord d'analyse de la photo, confirmation « aucune personne mineure » conservée jusqu'à la levée FACE-009/018, photo de référence parmi les photos importées en vignettes ou fichier, « Terminer » désactivé tant qu'il manque un accord ou la photo) ; l'accord d'analyse coché vaut accord de la tâche (FACE-003, consommé une fois, libéré en cas d'échec) ; contrôles du moteur inchangés (profil adulte déclaré, un seul visage FACE-021, création avant suppression) ; messages d'erreur actionnables (`describeReferenceFailure`) ; boutons « Reconnaître » / « Remplacer la photo de référence » de la fiche branchés sur la feuille ; suppression depuis la fiche par « Arrêter de reconnaître » (R3). Le panneau actuel garde création/analyse jusqu'à R5. Tests : `tests/e2e/face-recognize-sheet.spec.js` (session factice), `tests/identification-state.test.js`.
 
 #### R5 — Hub Identification et « Analyser mes photos » (et retrait du panneau actuel)
 - [ ] Validé

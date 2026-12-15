@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   describeMemberState,
+  describeReferenceFailure,
   deriveIdentificationState,
   normalizePhotoHash,
   plural,
@@ -145,4 +146,14 @@ test("R3 : photos d'un membre par origine, sans doublon et sans exposer l'emprei
   assert.deepEqual(photos.corrected.map(item => item.label), ["noel.jpg"]);
   assert.equal(photos.auto[1].document, null);
   assert.equal(photos.auto.length, 2, "une photo n'apparaît qu'une fois par origine");
+});
+
+test("R4 : chaque échec de référence dit quoi faire, sans détail technique", () => {
+  assert.match(describeReferenceFailure({ code: "no-face" }), /Choisissez une photo de face/);
+  assert.match(describeReferenceFailure({ code: "multiple-faces" }), /apparaît seule/);
+  for (const code of ["too-large", "decode-failed", "unavailable"]) assert.match(describeReferenceFailure({ code }), /Choisissez une autre photo|réimportez/);
+  assert.match(describeReferenceFailure({ code: "not-authorized" }), /Cochez son accord/);
+  assert.match(describeReferenceFailure({ code: "consent-refused" }), /aucune photo n'a été lue/);
+  assert.equal(describeReferenceFailure({ code: "autre", message: "Message métier." }), "Message métier.");
+  assert.match(describeReferenceFailure(null), /Réessayez/);
 });

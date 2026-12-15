@@ -6152,13 +6152,21 @@ async function renderFamilyMemberScreen(memberId) {
     renderAvatar: element => renderMemberAvatarContent(element, member),
     onOpenPhoto: item => openPhotoDetailsDialog(item.document),
     onEdit: () => openMemberForm(member),
-    onRecognize: () => openIdentificationPanelFor(memberId),
-    onReplace: () => openIdentificationPanelFor(memberId),
+    onRecognize: () => void openRecognizeSheet(memberId, false),
+    onReplace: () => void openRecognizeSheet(memberId, true),
     onStop: () => void stopRecognizingMember(member)
   });
 }
 
-// Le panneau d'identification actuel (retiré avec R5) reste le lieu de création et de remplacement d'une référence.
+// Feuille « Reconnaître » (R4) : création ou remplacement de la photo de référence, puis mise à jour de la fiche.
+async function openRecognizeSheet(memberId, replace) {
+  if (!faceMounted?.openRecognize) return;
+  const result = await faceMounted.openRecognize({ profileId: memberId, replace });
+  if (result && familyScreen === 'membre' && familyMemberId === memberId) void renderFamilyMemberScreen(memberId);
+  if (result) showDemoNotice(result.replaced ? 'Photo de référence remplacée.' : 'Famili-IA peut maintenant reconnaître cette personne.');
+}
+
+// Le panneau d'identification actuel (retiré avec R5) garde l'analyse des photos.
 function openIdentificationPanelFor(memberId) {
   showView('famille');
   document.querySelector('#face-experimental-root')?.scrollIntoView({ block: 'start' });

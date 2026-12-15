@@ -5,6 +5,7 @@ import { createFaceTaskPanel } from "./face-task-panel.js";
 import { createAndroidFaceVault } from "./face-vault-android.js";
 import { describeFaceProvenance } from "./family-memory-presentation.js";
 import { describeMemberState } from "./identification-state.js";
+import { createRecognizeSheet } from "./face-recognize-sheet.js";
 import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
 import {
   NON_INDEXABLE_REASONS,
@@ -137,10 +138,19 @@ export async function mountFaceExperimental({
       return true;
     }
   };
+  // L'accord d'analyse coché dans la feuille « Reconnaître » vaut accord de cette tâche (FACE-003) ; il n'est consommé qu'une fois.
+  let nextTaskGranted = false;
+  const promptTaskConsent = createTaskConsentPrompt({ isAutomaticEnabled: readAutomatic });
   const session = createFaceExperimentalSession({
     members,
     vault,
-    ask: createTaskConsentPrompt({ isAutomaticEnabled: readAutomatic }),
+    ask: args => {
+      if (nextTaskGranted) {
+        nextTaskGranted = false;
+        return Promise.resolve("granted");
+      }
+      return promptTaskConsent(args);
+    },
     config: FACE_EXPERIMENTAL_CONFIG,
     onTaskEvent,
     persistAuthorization,
@@ -905,5 +915,27 @@ export async function mountFaceExperimental({
     });
   };
   window.addEventListener("pagehide", onPageHide, { once: true });
-  return { session, dispose: onPageHide, refresh: () => refreshAll().catch(showError) };
+  const recognizeSheet = createRecognizeSheet({
+    session,
+    listPhotos: () => {
+      if (getMembers) session.syncMembers(getMembers());
+      return listIndexablePhotos(getInventoryDocuments(), assetProviders).indexable
+        .map(photo => ({ ...photo, document: getInventoryDocuments().find(entry => entry.id === photo.documentId) }));
+    },
+    readPhoto: documentId => assetProviders.read(documentId),
+    thumbnailFor: photo => getPhotoThumbnailDataUrl(photo.document?.photoThumbnail) || null,
+    grantNextTask: granted => { nextTaskGranted = granted; }
+  });
+  async function openRecognize(options) {
+    if (getMembers) session.syncMembers(getMembers());
+    const result = await recognizeSheet.open(options);
+    if (result) {
+      status.textContent = result.replaced
+        ? "Photo de référence remplacée sur cet appareil ; l'ancienne est supprimée. L'image de la fiche et la photo originale n'ont pas été modifiées."
+        : "Référence créée sur cet appareil ; l'image de la fiche et la photo originale n'ont pas été modifiées.";
+      await refreshAll().catch(showError);
+    }
+    return result || null;
+  }
+  return { session, dispose: onPageHide, refresh: () => refreshAll().catch(showError), openRecognize };
 }
