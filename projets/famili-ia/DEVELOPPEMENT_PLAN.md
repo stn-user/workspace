@@ -2576,6 +2576,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [ ] Documentation (kit, maquette mobile, notes de version, CLAUDE.md)
 - [ ] Specs de bout en bout et pilote Pixel adaptés
 
+- **État d'avancement (15 décembre 2026) :** partiellement livré, **tests écrits mais non exécutés**, aucune case cochée. Fait : visite guidée (scène Identification : « À confirmer » ; récapitulatif : Paramètres au lieu de « Profil et famille »), `MAQUETTE_UI_MOBILE.md`, `RELEASE_NOTES.md`, `CLAUDE.md` ; nouveau cas dans `application.spec.js` pour la visite ; les specs R3–R9 couvrent déjà Famille, Identification, À confirmer, Recherche › Photos. **Non fait : le pilote `scripts/face-device-l5r.mjs` n'est pas remappé** (il porte seulement un avertissement listant les nouveaux repères) ; `docs/guide/kit-aurore.md` non modifié (aucun changement de composant) ; `export-aurore-kit.js --check` non lancé.
 #### R11 — Validation sur appareil et clôture de la phase
 - [ ] Validé
 

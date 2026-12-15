@@ -2,6 +2,12 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adb, connect, PACKAGE, pid, sample, sleep } from "./face-device-lib.mjs";
 
+// ATTENTION (R10) : les repères du panneau unique de l'ancien hub (data-face-authorize, data-face-enroll,
+// data-face-photos, data-face-review-group, data-face-associations…) n'existent plus. Parcours actuel : Famille ›
+// Identification (#/famille/identification), feuilles « Reconnaître » (dialog[data-face-recognize-sheet]) et
+// « Autoriser cette analyse » (dialog[data-face-analyze-sheet], [data-face-analyze-go]), écran « À confirmer »
+// (#/famille/identification/a-confirmer) et fiche photo. Ce pilote doit être remappé sur ces écrans avant R11.
+
 // UX-L5R : parcours complet de l'écran d'identification (UX-L5) avec le moteur réel sur appareil Android,
 // build d'évaluation `faceTest` seulement (FACE-038). Variables : FACE_CORPUS (dossier des JPG), FACE_ANNOTATION
 // (CSV), FACE_EVIDENCE_DIR (sortie), FACE_SHOTS_DIR (captures masquées, facultatif).

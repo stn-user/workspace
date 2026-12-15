@@ -330,6 +330,22 @@ test("la démo du premier lancement est une visite courte qui mène à la visite
   expect(external).toEqual([]);
 });
 
+test("la visite complète décrit l'identification livrée : À confirmer, correction, build d'évaluation, aucun nom de moteur", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/accueil");
+  const onboarding = page.getByRole("dialog", { name: "Découvrir Famili-IA" });
+  await onboarding.getByRole("button", { name: "Commencer" }).click();
+  await onboarding.getByRole("button", { name: /Découvrir avec un exemple/ }).click();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await onboarding.getByRole("button", { name: "Voir la visite complète" }).click();
+  for (let i = 0; i < 3; i += 1) await onboarding.getByRole("button", { name: "Continuer" }).click();
+  await expect(onboarding.getByRole("heading", { name: "Retrouvez une personne dans vos souvenirs" })).toBeVisible();
+  await expect(onboarding).toContainText("À confirmer");
+  await expect(onboarding).toContainText("version d’évaluation");
+  await expect(onboarding).not.toContainText(/YuNet|SFace|SigLIP|Qwen|Ollama|Profil et famille/);
+});
+
 test("les paramètres regroupent le profil et gardent les accès adaptés au mobile et au web", async ({ page }) => {
   await useIsolatedProfile(page);
   await page.setViewportSize({ width: 390, height: 844 });

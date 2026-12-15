@@ -6,6 +6,12 @@
 
 ### 📅 Dernière mise à jour : 16 octobre 2026
 
+#### Phase 7quater (R10, 15 décembre 2026) : parcours Famille et identification
+
+- Identification des membres : hub dans Famille, écran « À confirmer », fiche photo avec correction en trois appuis ; réglages (« Identifier automatiquement », « Tout supprimer ») dans Paramètres. Disponible uniquement dans le build d'évaluation ; le build standard n'analyse aucune photo. Les enfants restent exclus.
+- Accueil : « Souvenirs récents » ; Foyer sans ligne « Profil et famille » ; visite guidée mise à jour.
+- Tests écrits, non exécutés à ce stade (passe ciblée prévue en fin de R11).
+
 #### ✨ Point 5.17 - Améliorations UX de l'accueil (terminé)
 
 **Corrections CSS et mise en page mobile :**
