@@ -29,6 +29,7 @@ import {
   createEntitlementStateCache
 } from "./state.js";
 import { previewMemberMerge } from "./family-member-merge.js";
+import { FAMILY_SCREENS, buildFamilyPath, familyBackTarget, parseFamilyRoute } from "./family-routes.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
 import { isPhotoDocument, normalizePhotoAnnotations } from "./photo-annotations.js";
@@ -3551,6 +3552,7 @@ let toastTimeout;
 let importReturnContext = null;
 let settingsReturnContext = null;
 let settingsSection = null;
+let familyScreen = 'home';
 const SETTINGS_SECTIONS = Object.freeze({
   profile: 'Profil et famille',
   memory: 'Mémoire familiale',
@@ -3571,7 +3573,7 @@ let activeView = (() => {
   const hash = window.location.hash.substring(1);
   if (!hash || hash === '' || hash === '#') return 'accueil';
   // Extraire la vue depuis le format #/view ou #view?params
-  const viewMatch = hash.match(/^\/?([^?]+)/);
+  const viewMatch = hash.match(/^\/?([^?/]+)/);
   const view = viewMatch ? viewMatch[1] : 'accueil';
   return view === 'profil' ? 'plus' : view;
 })();
@@ -3596,8 +3598,12 @@ function parseHash() {
   if (!hash) return { view: 'accueil', params: {} };
 
   const [path, queryString = ""] = hash.split('?');
-  const view = path.replace(/^\/+/, '').split('/')[0];
+  const [view, ...segments] = path.replace(/^\/+/, '').split('/');
   const params = Object.fromEntries(new URLSearchParams(queryString));
+  if (view === 'famille') {
+    const { screen, id } = parseFamilyRoute(segments);
+    if (screen !== 'home') Object.assign(params, { screen }, id === undefined ? {} : { id });
+  }
   return { view, params };
 }
 
@@ -3638,6 +3644,7 @@ function initializeViewWithParams(viewName, params) {
 
     case 'famille':
       initFamilyView();
+      renderFamilyScreen(params);
       break;
 
     case 'profil':
@@ -3759,11 +3766,14 @@ function showView(name, { addHistory = true, params = {} } = {}) {
     }
   }
 
-  // Build the new URL hash
-  let hash = `#/${name}`;
-  if (params && Object.keys(params).length > 0) {
-    const queryString = Object.keys(params)
-      .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+  // Build the new URL hash (Famille porte son écran dans le chemin, jamais dans la requête)
+  let hash = name === 'famille' ? buildFamilyPath(params) : `#/${name}`;
+  const queryParams = name === 'famille'
+    ? Object.fromEntries(Object.entries(params ?? {}).filter(([key]) => key !== 'screen' && key !== 'id'))
+    : params;
+  if (queryParams && Object.keys(queryParams).length > 0) {
+    const queryString = Object.keys(queryParams)
+      .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(queryParams[key])}`)
       .join('&');
     hash += `?${queryString}`;
   }
@@ -6048,6 +6058,41 @@ function initFamilyView() {
   renderFamilyMembers();
   attachAddMemberListener();
 }
+
+/** Affiche l'accueil de Famille ou l'un de ses sous-écrans ; le titre reçoit le focus à l'arrivée sur un sous-écran et au retour. */
+function renderFamilyScreen(params = {}) {
+  const screen = Object.hasOwn(FAMILY_SCREENS, params.screen) ? params.screen : 'home';
+  const previous = familyScreen;
+  familyScreen = screen;
+  const view = document.querySelector('#view-famille');
+  view.dataset.familyScreen = screen;
+  view.querySelectorAll('[data-family-screen-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.familyScreenPanel !== screen;
+  });
+  if (screen === 'home') {
+    if (previous !== 'home') document.querySelector('#family-title')?.focus({ preventScroll: true });
+    return;
+  }
+  const panel = view.querySelector(`[data-family-screen-panel="${screen}"]`);
+  const title = panel.querySelector('[data-family-screen-title]');
+  let heading = FAMILY_SCREENS[screen].title;
+  if (screen === 'membre') {
+    const member = getFamilyMembers().find(entry => entry.id === params.id);
+    heading = member?.name || heading;
+    panel.querySelector('[data-family-member-missing]').hidden = Boolean(member);
+  }
+  title.textContent = heading;
+  panel.querySelector('[data-family-back] span').textContent = FAMILY_SCREENS[FAMILY_SCREENS[screen].back].title;
+  document.title = `${heading} | Famili-IA`;
+  title.focus({ preventScroll: true });
+}
+
+document.querySelectorAll('[data-family-back]').forEach(button => {
+  button.addEventListener('click', () => {
+    const target = familyBackTarget(familyScreen) ?? 'home';
+    showView('famille', { params: target === 'home' ? {} : { screen: target } });
+  });
+});
 
 /**
  * Initialize import view (drag & drop and file selection)
