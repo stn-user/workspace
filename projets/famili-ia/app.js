@@ -5676,40 +5676,28 @@ function renderFamilyMembers() {
 
   const members = getFamilyMembers();
   const currentUser = getCurrentUser();
-  document.querySelector('#family-members-count').textContent =
-    `${members.length} membre${members.length > 1 ? 's' : ''}`;
+  document.querySelector('#family-members-count').textContent = members.length ? `· ${members.length}` : '';
 
   if (members.length === 0) {
-    memberList.innerHTML = `<li class="family-empty">
-      <span class="member-avatar" aria-hidden="true">+</span>
-      <h3>Votre cercle commence avec les noms que vous choisissez</h3>
-      <p>Ajoutez un premier proche pour le retrouver ici, puis l'associer vous-même à vos photos.</p>
+    memberList.innerHTML = `<div class="family-empty" style="grid-column:1/-1">
+      <p style="color:var(--muted)">Aucun membre pour l’instant. Ajoutez un prénom, et un portrait si vous le souhaitez.</p>
       <button class="ui-button ui-button--primary" id="add-first-family-member" type="button">Ajouter un proche</button>
-    </li>`;
+    </div>`;
     document.querySelector('#add-first-family-member').onclick = () => openMemberForm();
   } else {
     memberList.innerHTML = members.map(member => {
       const isCurrentUser = member.id === currentUser.id;
-      const canMerge = !isCurrentUser && members.length > 1;
-
-      return `
-        <li class="ui-card member-card" data-family-member="${escapeHtml(member.id)}">
-          <div class="member-avatar" aria-hidden="true"></div>
-          <h3><button type="button" class="family-member-link" data-open-family-member="${escapeHtml(member.id)}">${escapeHtml(member.name)}</button></h3>
-          ${isCurrentUser ? '<span class="member-you">Vous</span>' : ''}
-          <div class="member-card-actions">
-            <button type="button" class="ui-button ui-button--secondary" data-edit-family-member="${escapeHtml(member.id)}" aria-label="Modifier le profil de ${escapeHtml(member.name)}">Modifier</button>
-            ${canMerge ? `<button type="button" class="ui-button ui-button--text" data-merge-family-member="${escapeHtml(member.id)}" aria-label="Fusionner le profil de ${escapeHtml(member.name)}">Fusionner</button>` : ''}
-          </div>
-        </li>
-      `;
+      return `<button type="button" class="dm-member" data-family-member="${escapeHtml(member.id)}" data-open-family-member="${escapeHtml(member.id)}"><span class="dm-portrait lg" data-member-portrait aria-hidden="true"></span><b>${escapeHtml(member.name)}</b>${isCurrentUser ? '<small>Vous</small>' : ''}</button>`;
     }).join('');
     memberList.querySelectorAll('[data-family-member]').forEach(card => {
       const member = members.find(entry => entry.id === card.dataset.familyMember);
-      renderMemberAvatarContent(card.querySelector('.member-avatar'), member);
-      card.querySelector('[data-open-family-member]').addEventListener('click', () => showView('famille', { params: { screen: 'membre', id: member.id } }));
-      card.querySelector('[data-edit-family-member]').addEventListener('click', () => openMemberForm(member));
-      card.querySelector('[data-merge-family-member]')?.addEventListener('click', () => openMergeMemberDialog(member.id));
+      const portrait = card.querySelector('[data-member-portrait]');
+      if (getMemberPortraitDataUrl(member)) renderMemberAvatarContent(portrait, member);
+      else {
+        portrait.classList.add('is-initial');
+        portrait.textContent = getNameInitial(member.name || '');
+      }
+      card.addEventListener('click', () => showView('famille', { params: { screen: 'membre', id: member.id } }));
     });
   }
   renderMemoryGroups();
@@ -6101,10 +6089,46 @@ function initAddMemberDialog() {
 function attachAddMemberListener() {
   const addBtn = document.querySelector('#manage-family-btn');
   if (addBtn) {
-    addBtn.onclick = () => {
-      openManageMembersModal();
-    };
+    addBtn.onclick = () => openMemberForm();
   }
+  const mergeRow = document.querySelector('#family-merge-members');
+  if (mergeRow) mergeRow.onclick = () => openMergeMemberPicker();
+}
+
+// Choisit la fiche à fusionner puis ouvre la fusion existante, qui demande la fiche cible et la confirmation.
+function openMergeMemberPicker() {
+  const members = getFamilyMembers();
+  const status = document.querySelector('#family-merge-status');
+  if (members.length < 2) {
+    if (status) status.textContent = 'Il faut au moins deux fiches pour en fusionner.';
+    return;
+  }
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ui-dialog';
+  dialog.id = 'merge-picker-dialog';
+  dialog.setAttribute('aria-labelledby', 'merge-picker-title');
+  const title = document.createElement('h2');
+  title.id = 'merge-picker-title';
+  title.textContent = 'Quelle fiche fusionner ?';
+  const list = document.createElement('div');
+  list.className = 'household-form';
+  for (const member of members) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ui-button ui-button--secondary';
+    button.textContent = member.name;
+    button.addEventListener('click', () => { dialog.close(); openMergeMemberDialog(member.id); });
+    list.append(button);
+  }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'ui-button ui-button--text';
+  cancel.textContent = 'Annuler';
+  cancel.addEventListener('click', () => dialog.close());
+  dialog.append(title, list, cancel);
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function openMemberForm(member = null) {

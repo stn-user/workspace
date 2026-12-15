@@ -39,9 +39,8 @@ test("la fusion exige de résoudre les conflits, puis remappe chaque référence
   const before = await snapshot(page);
 
   await page.goto("/#/famille");
-  await page.locator("#manage-family-btn").click();
-  const manager = page.locator("#manage-members-dialog");
-  await manager.getByRole("button", { name: "Fusionner Camille dans un autre profil" }).click();
+  await page.locator("#family-merge-members").click();
+  await page.locator("#merge-picker-dialog").getByRole("button", { name: "Camille" }).click();
   const dialog = page.locator("#merge-member-dialog");
   await dialog.getByLabel("Profil conservé").selectOption("u-dst");
   await expect(dialog).toContainText("2 photos et 1 rappel seront rattachés à « Cam »");

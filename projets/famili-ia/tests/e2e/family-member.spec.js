@@ -78,7 +78,8 @@ test("Famille : les groupes ont leur écran, annoncé par une ligne ; la fusion 
   await expect(page.locator("[data-memory-group]")).toContainText("Duo");
 
   await page.goto("/#/famille");
-  await page.getByRole("button", { name: "Fusionner le profil de Nora" }).click();
+  await page.locator("#family-merge-members").click();
+  await page.locator("#merge-picker-dialog").getByRole("button", { name: "Nora" }).click();
   const dialog = page.getByRole("dialog", { name: /Fusionner « Nora »/ });
   const note = dialog.getByText("Les autorisations et références d'identification ne sont pas fusionnées");
   await expect(note).toBeVisible();

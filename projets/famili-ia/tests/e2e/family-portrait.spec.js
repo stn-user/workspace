@@ -53,7 +53,7 @@ test("le portrait est facultatif, local, modifiable et supprimable, sans effet s
   await expect(page.locator("#member-portrait-choose")).toHaveText("Changer le portrait");
   await page.locator("#add-member-form [type='submit']").click();
 
-  const card = page.locator("[data-family-member] .member-avatar img");
+  const card = page.locator("[data-family-member] .dm-portrait img");
   await expect(card).toHaveCount(1);
   let [member] = await storedFamily(page);
   expect(member.portrait).toMatchObject({ schemaVersion: 1, mimeType: "image/jpeg" });
@@ -63,14 +63,15 @@ test("le portrait est facultatif, local, modifiable et supprimable, sans effet s
 
   await page.reload();
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
-  await expect(page.locator("[data-family-member] .member-avatar img")).toHaveCount(1);
+  await expect(page.locator("[data-family-member] .dm-portrait img")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Modifier le profil de Nora" }).click();
+  await page.getByRole("button", { name: "Nora", exact: true }).click();
+  await page.locator("[data-member-action='edit']").click();
   await expect(page.locator("#member-portrait-state")).toContainText("Portrait enregistré");
   await page.locator("#member-portrait-remove").click();
   await expect(page.locator("#member-portrait-state")).toContainText("Portrait retiré");
   await page.locator("#add-member-form [type='submit']").click();
-  await expect(page.locator("[data-family-member] .member-avatar")).toHaveText("N");
+  await expect(page.locator("[data-family-member] .dm-portrait")).toHaveText("N");
   [member] = await storedFamily(page);
   expect("portrait" in member).toBe(false);
   expect(requests).toEqual([]);
@@ -90,7 +91,7 @@ test("un fichier illisible est refusé et la fiche reste enregistrable sans port
   expect("portrait" in member).toBe(false);
 });
 
-test("la fusion est visible sur chaque carte du cercle", async ({ page }) => {
+test("la fusion est proposée depuis « Organiser » et choisit la fiche à fusionner", async ({ page }) => {
   await open(page, "/#/accueil");
   await page.evaluate(async () => {
     const { put } = await import("/db.js");
@@ -100,7 +101,8 @@ test("la fusion est visible sur chaque carte du cercle", async ({ page }) => {
   await page.goto("/#/famille");
   await page.reload();
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Fusionner le profil de Camille" }).click();
+  await page.locator("#family-merge-members").click();
+  await page.locator("#merge-picker-dialog").getByRole("button", { name: "Camille" }).click();
   await expect(page.getByRole("dialog", { name: /Fusionner « Camille »/ })).toBeVisible();
   await expect(page.locator("#merge-member-dialog")).toContainText("Le portrait du profil conservé est gardé");
 });

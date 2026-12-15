@@ -804,10 +804,9 @@ test("supprimer un membre ou un équipement demande une confirmation Aurore, ann
   await page.reload();
   await expect(page.locator("#app-splash")).toBeHidden({ timeout: 15_000 });
 
-  await page.locator("#manage-family-btn").click();
-  const manager = page.locator("#manage-members-dialog");
-  await expect(manager).toBeVisible();
-  await manager.getByRole("button", { name: "Supprimer Camille" }).click();
+  await page.getByRole("button", { name: "Camille", exact: true }).click();
+  await page.locator("[data-member-action='edit']").click();
+  await page.locator("#delete-member-btn").click();
 
   const confirmation = page.getByRole("dialog", { name: "Supprimer ce membre ?" });
   await expect(confirmation).toContainText("« Camille »");
@@ -815,11 +814,10 @@ test("supprimer un membre ou un équipement demande une confirmation Aurore, ann
   await expect(confirmation).toHaveCSS("color", "rgb(27, 31, 63)");
   await page.keyboard.press("Escape");
   await expect(confirmation).toBeHidden();
-  await expect(manager).toContainText("Camille");
+  expect((await page.evaluate(async () => (await import("/db.js")).getAll("family"))).map(member => member.id)).toContain("u-camille");
 
-  await manager.getByRole("button", { name: "Supprimer Camille" }).click();
+  await page.locator("#delete-member-btn").click();
   await confirmation.getByRole("button", { name: "Supprimer le membre" }).click();
-  await expect(manager).not.toContainText("Camille");
   const family = await page.evaluate(async () => (await import("/db.js")).getAll("family"));
   expect(family.map(member => member.id)).not.toContain("u-camille");
 

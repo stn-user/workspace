@@ -370,42 +370,21 @@
         </section>
       </section>
 
-      <section class="view family-view ui-prisme ui-prisme--inline" id="view-famille" data-view="famille" data-family-screen="home" aria-labelledby="family-title" hidden>
-        <header class="household-header" data-family-home>
-          <div class="view-titles">
-            <h1 id="family-title" tabindex="-1">Famille</h1>
-          </div>
-          <button class="ui-button ui-button--primary household-header-action" type="button" id="manage-family-btn" aria-label="Personnaliser le cercle familial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m4-13v6m-3-3h6"/></svg><span>Personnaliser</span></button>
-        </header>
-        <section class="ui-card members-panel household-panel" aria-label="Membres de la famille" id="family-members-panel" data-family-home>
-          <div class="section-heading"><h2 id="family-circle-title">Votre cercle</h2><span id="family-members-count" role="status" aria-live="polite"></span></div>
-          <p class="household-note">Ces fiches restent sur cet appareil. Aucun compte ni partage n'est créé.</p>
-          <ul class="member-list" id="member-list" aria-labelledby="family-circle-title">
-            <!-- Members will be rendered dynamically by app.js -->
-          </ul>
-        </section>
-        <section class="family-organise aurore-kit" aria-labelledby="family-organise-title" data-family-home>
+      <section class="view family-view aurore-kit" id="view-famille" data-view="famille" data-family-screen="home" aria-labelledby="family-title" hidden>
+              <p class="eyebrow mono" data-family-home>Sur cet appareil</p>
+              <div class="titlebar" data-family-home><h1 class="title" id="family-title" tabindex="-1">Ma famille</h1><button class="addbtn" type="button" id="manage-family-btn" aria-label="Ajouter un membre" aria-haspopup="dialog"><svg class="i" style="width:26px;height:26px" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-plus"/></svg></button></div>
+              <div class="lilac-note" data-family-home><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-shield"/></svg>Ces fiches restent sur cet appareil. Aucun compte, invitation ni partage n’est créé. Un portrait est une simple illustration de la fiche.</div>
+              <div id="family-members-panel" data-family-home>
+              <div class="section" id="family-circle-title">Membres <small id="family-members-count" style="color:var(--muted)" role="status" aria-live="polite"></small></div>
+              <div class="dm-members" id="member-list" aria-labelledby="family-circle-title" aria-live="polite"></div>
+              </div>
+              <section class="family-organise" aria-labelledby="family-organise-title" data-family-home>
           <h2 class="section" id="family-organise-title">Organiser</h2>
-          <button class="row" type="button" id="family-open-identification" hidden><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="house-row-copy"><b>Identification</b><small>Retrouver les personnes dans vos photos · Version d'évaluation</small></span><span class="l6-badge" id="family-identification-badge" hidden></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <button class="row" type="button" id="family-open-identification" hidden><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="house-row-copy"><b>Identification <span class="status-pill status-pill--beta">Version d’évaluation</span></b><small>Retrouver les personnes dans vos photos</small></span><span class="l6-badge" id="family-identification-badge" hidden></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           <button class="row" type="button" id="family-open-groups" data-family-go="groupes"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="house-row-copy"><b>Groupes</b><small id="family-groups-row-count">Regrouper des membres (exemple : Parents)</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+                    <button class="row" type="button" id="family-merge-members"><span class="ic peach"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-link"/></svg></span><span class="house-row-copy"><b>Fusionner des membres</b><small>Réunir deux fiches pour la même personne</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
+          <p class="household-note" id="family-merge-status" role="status" aria-live="polite"></p>
         </section>
-        <div class="family-panels" data-family-home>
-          <section class="ui-card household-panel">
-            <div class="section-heading"><h2>Retrouver les documents</h2><button class="ui-button ui-button--text" type="button" data-open-view="vos-donnees">Voir tout</button></div>
-            <button class="ui-button ui-button--secondary family-doc-row" type="button" data-open-view="vos-donnees?type=document&category=Contrat">Contrats<span class="stat-arrow" aria-hidden="true">›</span></button>
-            <button class="ui-button ui-button--secondary family-doc-row" type="button" data-open-view="vos-donnees?type=document&category=Facture">Factures<span class="stat-arrow" aria-hidden="true">›</span></button>
-            <button class="ui-button ui-button--secondary family-doc-row" type="button" data-open-view="vos-donnees?type=document&category=Garantie">Garanties<span class="stat-arrow" aria-hidden="true">›</span></button>
-            <button class="ui-button ui-button--secondary family-doc-row" type="button" data-open-view="vos-donnees?type=document&category=Notice">Notices<span class="stat-arrow" aria-hidden="true">›</span></button>
-          </section>
-          <section class="ui-card household-panel family-memories">
-            <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1"/><path d="m3 17 5-4 4 3 4-5 5 6"/></svg></span>
-            <h2>Un prénom pour retrouver un souvenir</h2>
-            <p>Dans le détail d'une photo, indiquez vous-même les personnes présentes pour les retrouver dans Recherche.</p>
-            <button class="ui-button ui-button--secondary" type="button" data-open-view="recherche">Ouvrir Recherche</button>
-          </section>
-        </div>
-
-        <!-- Sous-écrans de Famille : fiche membre (R3) et groupes (R3) ; Identification et À confirmer arrivent avec R5 et R6. -->
         <section class="family-screen aurore-kit" data-family-screen-panel="membre" aria-labelledby="family-member-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Famille</span></button>
           <h1 class="title" id="family-member-title" tabindex="-1" data-family-screen-title>Fiche membre</h1>
