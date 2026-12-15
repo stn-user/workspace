@@ -982,8 +982,8 @@ test("les actions d’une photo sont iconiques et sa copie JPG se supprime depui
   await expect(deleteButton.locator("svg use")).toHaveAttribute("href", /#i-trash$/);
 
   await associateButton.click();
-  await expect(page.locator("#photo-annotations-dialog")).toBeVisible();
-  await page.locator("#cancel-photo-annotations-dialog").click();
+  await expect(page.locator("#photo-detail-dialog")).toBeVisible();
+  await page.locator("#photo-detail-close-action").click();
 
   await deleteButton.click();
   const dialog = page.getByRole("dialog", { name: "Supprimer cette copie ?" });

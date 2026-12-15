@@ -32,6 +32,7 @@ import { previewMemberMerge } from "./family-member-merge.js";
 import { FAMILY_SCREENS, buildFamilyPath, familyBackTarget, parseFamilyRoute } from "./family-routes.js";
 import { describeMemberState, selectMemberPhotos } from "./identification-state.js";
 import { renderMemberView } from "./family-member-view.js";
+import { renderPhotoPeople } from "./photo-sheet-view.js";
 import { confirmDestructiveSheet, formatCount } from "./ui-sheets.js";
 import { redactPhotoLocationsForExport } from "./photo-metadata.js";
 import { redactPhotoFactLocationsForExport } from "./photo-facts.js";
@@ -72,7 +73,7 @@ import { createPremiumAccess } from "./premium-access.js";
 import { describeDeviceCapabilities } from "./device-capabilities.js";
 import { LOCAL_CAPABILITIES } from "./premium-products.js";
 import { createFamilyMemoryAnswerPort, planMemoryQuestion } from "./family-memory-answer.js";
-import { describeMemoryCoverage, describeMemoryLock, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
+import { describeFaceProvenance, describeMemoryCoverage, describeMemoryLock, memoryClarificationMessage, toTimelineItems } from "./family-memory-presentation.js";
 import { OneDriveAuth } from "./onedrive-auth.js";
 import { OneDriveNativeAuth } from "./onedrive-native-auth.js";
 import { DropboxNativeAuth } from "./dropbox-native-auth.js";
@@ -1878,7 +1879,7 @@ function openDocumentPreview(document) {
 
 let currentPhotoDetail = null;
 
-function openPhotoDetailsDialog(photo, memory = null) {
+function openPhotoDetailsDialog(photo, memory = null, { focusForm = false } = {}) {
   const dialog = document.querySelector('#photo-detail-dialog');
   const image = document.querySelector('#photo-detail-image');
   const noPreview = document.querySelector('#photo-detail-no-preview');
@@ -1922,7 +1923,7 @@ function openPhotoDetailsDialog(photo, memory = null) {
     details.push(['Pourquoi ce résultat', memory.lines.map(line => line.text).join(' · ')]);
     details.push(['Confiance', `${memory.confidence.label}${memory.confidence.reasons.length ? ` — ${memory.confidence.reasons.join(' ')}` : ''}`]);
   }
-  details.push(['Original', "Accès non vérifié : seule la copie locale (vignette) est affichée dans Famili-IA."]);
+  details.push(['Original', "Accès non vérifié : seule la copie locale (vignette) est affichée dans Famili-IA. Ce n'est pas l'original."]);
   for (const [label, value] of details) {
     const term = document.createElement('dt');
     term.textContent = label;
@@ -1930,7 +1931,92 @@ function openPhotoDetailsDialog(photo, memory = null) {
     description.textContent = value;
     metadata.append(term, description);
   }
+  fillPhotoSheet(photo);
   dialog.showModal();
+  if (focusForm) document.querySelector('#photo-annotations-members input, #photo-event-tags-input')?.focus();
+}
+
+// Fiche photo (R7) : annotations saisies par l'utilisateur et personnes identifiées, avec provenance et correction en un geste.
+let photoSheetToken = 0;
+function fillPhotoSheet(photo) {
+  const members = getFamilyMembers();
+  const form = document.querySelector('#photo-annotations-form');
+  const membersContainer = document.querySelector('#photo-annotations-members');
+  const annotations = normalizePhotoAnnotations(photo.photoAnnotations, members.map(member => member.id));
+  document.querySelector('#photo-annotations-document-id').value = photo.id;
+  document.querySelector('#photo-event-tags-input').value = annotations.eventTags.join('\n');
+  document.querySelector('#photo-place-input').value = annotations.placeLabel || '';
+  document.querySelector('#photo-capture-date-override').value = annotations.captureDateOverride?.localDateTime || '';
+  document.querySelector('#photo-annotations-status').textContent = '';
+  document.querySelector('#photo-people-status').textContent = '';
+  membersContainer.replaceChildren();
+  if (members.length === 0) {
+    const emptyState = document.createElement('p');
+    emptyState.textContent = "Ajoutez d'abord un membre dans l'espace Famille, ou associez seulement un événement.";
+    membersContainer.append(emptyState);
+  }
+  for (const member of members) {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.name = 'personIds';
+    checkbox.value = member.id;
+    checkbox.checked = annotations.personIds.includes(member.id);
+    label.append(checkbox, document.createTextNode(` ${member.name}`));
+    membersContainer.append(label);
+  }
+  form.dataset.documentName = photo.name;
+  void renderPhotoSheetPeople(photo, ++photoSheetToken);
+}
+
+async function renderPhotoSheetPeople(photo, token) {
+  const host = document.querySelector('#photo-detail-people');
+  const members = getFamilyMembers();
+  const nameOf = id => members.find(member => member.id === id)?.name ?? 'Personne';
+  const entries = normalizePhotoAnnotations(photo.photoAnnotations, members.map(member => member.id)).personIds
+    .map(id => ({ profileId: id, name: nameOf(id), kind: 'manual', text: 'Saisie par vous', wrongable: false }));
+  const session = faceMounted?.session ?? null;
+  const documentId = typeof photo.sourceContentHash === 'string' ? photo.sourceContentHash.replace(/^sha256:/, '') : null;
+  let choices = [];
+  if (session && documentId) {
+    try {
+      const associations = (await session.listAssociations()).filter(association => association.documentId === documentId);
+      for (const association of associations) {
+        const provenance = describeFaceProvenance({ source: association.source, confidence: association.confidence, date: association.createdAt?.slice(0, 10) });
+        entries.push({
+          profileId: association.profileId, name: nameOf(association.profileId), kind: provenance.kind, text: provenance.text,
+          wrongable: true, faceNumber: association.faceNumber, documentId
+        });
+      }
+      choices = session.getAuthorizedProfiles();
+    } catch (error) {
+      console.error("Impossible de lire les identifications de la photo.", error);
+    }
+  }
+  if (token !== photoSheetToken) return;
+  renderPhotoPeople(host, {
+    entries,
+    choices,
+    onCorrect: async (entry, rightProfileId) => {
+      const status = document.querySelector('#photo-people-status');
+      try {
+        await session.correctAssociations({
+          items: [{ documentId: entry.documentId, faceNumber: entry.faceNumber }],
+          wrongProfileId: entry.profileId,
+          ...(rightProfileId ? { rightProfileId } : {})
+        });
+        status.textContent = rightProfileId
+          ? `Corrigé : cette photo n'est plus attribuée à ${entry.name} mais à ${nameOf(rightProfileId)}. La correction prime sur les futures analyses.`
+          : `Corrigé : cette photo n'est plus attribuée à ${entry.name}. La correction prime sur les futures analyses.`;
+        await faceMounted.refresh?.();
+        await renderPhotoSheetPeople(photo, ++photoSheetToken);
+        document.querySelector('#photo-people-status').textContent = status.textContent;
+        refreshExperimentalIndex();
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : "La correction n'a pas abouti.";
+      }
+    }
+  });
 }
 
 function closePhotoDetailsDialog() {
@@ -1951,12 +2037,6 @@ function initPhotoDetailsDialog() {
     image?.removeAttribute('src');
     if (image) image.alt = '';
     currentPhotoDetail = null;
-  });
-  document.querySelector('#photo-detail-edit-annotations')?.addEventListener('click', () => {
-    if (!currentPhotoDetail) return;
-    const photo = currentPhotoDetail;
-    closePhotoDetailsDialog();
-    openPhotoAnnotationsDialog(photo);
   });
 }
 
@@ -7305,53 +7385,17 @@ function initUnifiedPhotoResults() {
   return renderPhotoMatches;
 }
 
+// La fiche photo réunit détail et annotations : « Corriger les annotations » ouvre la même feuille, sur le formulaire.
 function openPhotoAnnotationsDialog(photo) {
   if (activeView === 'recherche') pendingMemoryFocusPhotoId = photo.id;
-  const dialog = document.querySelector('#photo-annotations-dialog');
-  const form = document.querySelector('#photo-annotations-form');
-  const membersContainer = document.querySelector('#photo-annotations-members');
-  const annotations = normalizePhotoAnnotations(
-    photo.photoAnnotations,
-    getFamilyMembers().map(member => member.id)
-  );
-  document.querySelector('#photo-annotations-document-id').value = photo.id;
-  document.querySelector('#photo-annotations-file-name').textContent = photo.name;
-  document.querySelector('#photo-event-tags-input').value = annotations.eventTags.join('\n');
-  document.querySelector('#photo-place-input').value = annotations.placeLabel || '';
-  document.querySelector('#photo-capture-date-override').value = annotations.captureDateOverride?.localDateTime || '';
-  document.querySelector('#photo-annotations-status').textContent = '';
-  membersContainer.replaceChildren();
-
-  const members = getFamilyMembers();
-  if (members.length === 0) {
-    const emptyState = document.createElement('p');
-    emptyState.textContent = "Ajoutez d'abord un membre dans l'espace Famille, ou associez seulement un événement.";
-    membersContainer.append(emptyState);
-  }
-  for (const member of members) {
-    const label = document.createElement('label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.name = 'personIds';
-    checkbox.value = member.id;
-    checkbox.checked = annotations.personIds.includes(member.id);
-    label.append(checkbox, document.createTextNode(` ${member.name}`));
-    membersContainer.append(label);
-  }
-
-  form.dataset.documentName = photo.name;
-  dialog.showModal();
+  openPhotoDetailsDialog(photo, null, { focusForm: true });
 }
 
 function initPhotoAnnotationsDialog() {
-  const dialog = document.querySelector('#photo-annotations-dialog');
+  const dialog = document.querySelector('#photo-detail-dialog');
   const form = document.querySelector('#photo-annotations-form');
-  const cancelButton = document.querySelector('#cancel-photo-annotations-dialog');
-  const closeButton = document.querySelector('#close-photo-annotations-dialog');
   if (!dialog || !form) return;
 
-  cancelButton.addEventListener('click', () => dialog.close());
-  closeButton.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });

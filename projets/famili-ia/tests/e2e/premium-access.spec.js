@@ -158,7 +158,7 @@ test("la recherche avancée suit le droit ; la recherche simple, les annotations
 
   // Annotations : correction possible à l'état expiré.
   await cards(page).filter({ hasText: "jardin-alex.jpg" }).getByRole("button", { name: "Corriger les annotations" }).click();
-  const dialog = page.locator("#photo-annotations-dialog");
+  const dialog = page.locator("#photo-detail-dialog");
   await dialog.locator("#photo-capture-date-override").fill("2024-01-02T10:00");
   await dialog.getByRole("button", { name: /Enregistrer/ }).click();
   await expect(dialog).toBeHidden();

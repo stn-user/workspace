@@ -95,7 +95,7 @@ test("question, résultat expliqué, photo, annotation et retour à la mémoire 
 
   // Annotation corrigée : la date saisie remplace la date EXIF et le résultat se met à jour.
   await ecole.getByRole("button", { name: "Corriger les annotations" }).click();
-  const dialog = page.locator("#photo-annotations-dialog");
+  const dialog = page.locator("#photo-detail-dialog");
   await dialog.locator("#photo-capture-date-override").fill("2024-01-02T10:00");
   await dialog.getByRole("button", { name: /Enregistrer/ }).click();
   await expect(dialog).toBeHidden();

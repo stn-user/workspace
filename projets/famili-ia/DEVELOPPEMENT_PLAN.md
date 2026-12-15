@@ -2513,6 +2513,7 @@ R8 peut démarrer après R2 ; R9 après R3.
 - [ ] Fiche photo (provenance, correction en un geste)
 - [ ] Fusion des deux dialogues existants sans perte d'annotation
 - [ ] Tests de non-régression Recherche / Assistant
+- **État d'avancement (15 décembre 2026) :** implémenté, **tests écrits mais non exécutés** (passe ciblée en fin de R11) ; aucune case cochée. Livré : `#photo-detail-dialog` devient la « Fiche photo » unique (le dialogue `#photo-annotations-dialog` est supprimé ; « Corriger les annotations » ouvre la fiche sur le formulaire, annotations manuelles et leurs identifiants inchangés) : section « Personnes » avec provenance par personne (Saisie par vous / Identifiée par Famili-IA / Corrigée, une phrase avec date et confiance), « Ce n'est pas X » puis « C'est qui ? » (autre membre autorisé ou « Une autre personne ») : toucher la bonne personne corrige aussitôt, soit photo → « Ce n'est pas » → personne ; correction via `correctAssociations` (prime sur les analyses futures, annotations manuelles jamais modifiées), rappel « Ce n'est pas l'original », événement et lieu saisis. Module `photo-sheet-view.js`. Specs adaptées : `moments-life`, `application`, `premium-access`, `family-member` ; nouveau cas dans `face-hub.spec.js`. Hors build d'évaluation, seules les personnes saisies sont listées (aucune correction). La section « Photos identifiées » du hub (correction groupée) est conservée ; à réexaminer en R10.
 
 #### R8 — Recherche › Photos
 - [ ] Validé

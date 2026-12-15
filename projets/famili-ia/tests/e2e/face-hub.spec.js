@@ -115,6 +115,43 @@ test("« À confirmer » : grille par personne, toutes bonnes par défaut, vigne
   expect((await page.evaluate(() => window.__r6.calls)).at(-1)).toEqual(["back"]);
 });
 
+test("fiche photo : provenance par personne, correction en trois appuis (photo, « Ce n'est pas », personne), « Une autre personne »", async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const { renderPhotoPeople } = await import("/photo-sheet-view.js");
+    const host = document.createElement("div");
+    host.id = "r7-host";
+    document.body.append(host);
+    const calls = [];
+    const entries = [
+      { profileId: "u-a", name: "Nora", kind: "manual", text: "Saisie par vous", wrongable: false },
+      { profileId: "u-b", name: "Alex", kind: "identified", text: "Identifiée automatiquement par Famili-IA le 15/12/2026 (confiance élevée), non revue par vous ; vous pouvez la corriger", wrongable: true },
+      { profileId: "u-c", name: "<i>Léo</i>", kind: "corrected", text: "Corrigée par vous ; cette correction prime sur toute nouvelle analyse", wrongable: true }
+    ];
+    renderPhotoPeople(host, {
+      entries,
+      choices: [{ id: "u-a", name: "Nora" }, { id: "u-b", name: "Alex" }],
+      onCorrect: async (entry, right) => { calls.push([entry.profileId, right]); }
+    });
+    window.__r7 = { calls };
+  });
+  const host = page.locator("#r7-host");
+  await expect(host.locator(".ui-provenance")).toHaveText(["Saisie par vous", "Identifiée par Famili-IA", "Corrigée"]);
+  await expect(host.locator("[data-photo-wrong]")).toHaveCount(2);
+  await expect(host.locator("[data-photo-person='u-a'] [data-photo-wrong]")).toHaveCount(0);
+  await expect(host.locator("[data-photo-person='u-b'] .photo-person__choices")).toBeHidden();
+
+  await host.locator("[data-photo-person='u-b'] [data-photo-wrong]").click();
+  await expect(host.locator("[data-photo-person='u-b'] [data-photo-right]")).toHaveText(["Nora", "Une autre personne"]);
+  await host.locator("[data-photo-person='u-b'] [data-photo-right]").first().click();
+  expect(await page.evaluate(() => window.__r7.calls)).toEqual([["u-b", "u-a"]]);
+
+  await host.locator("[data-photo-person='u-c'] [data-photo-wrong]").click();
+  await host.locator("[data-photo-person='u-c'] [data-photo-right='']").click();
+  expect((await page.evaluate(() => window.__r7.calls)).at(-1)).toEqual(["u-c", null]);
+  await expect(host.locator("i")).toHaveCount(0);
+});
+
 async function prepareAnalyzeSheet(page) {
   await open(page);
   await page.evaluate(async () => {

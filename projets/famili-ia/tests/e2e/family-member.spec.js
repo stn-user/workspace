@@ -51,6 +51,10 @@ test("une carte de membre ouvre sa fiche en écran plein : groupes, onglets de p
   await content.locator("[data-tab='manual']").click();
   await content.locator(".ui-thumb").first().click();
   await expect(page.locator("#photo-detail-dialog")).toBeVisible();
+  await expect(page.locator("#photo-detail-people [data-photo-person='u-nora'] .ui-provenance")).toHaveText("Saisie par vous");
+  await expect(page.locator("#photo-detail-people [data-photo-wrong]")).toHaveCount(0);
+  await expect(page.locator("#photo-annotations-form")).toBeVisible();
+  await expect(page.locator("#photo-detail-dialog")).toContainText("Ce n'est pas l'original");
 });
 
 test("la fiche permet de modifier le membre ; sans identification disponible, aucune action de reconnaissance n'est proposée", async ({ page }) => {
