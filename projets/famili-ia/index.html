@@ -376,7 +376,6 @@
           <button class="row" type="button" id="family-open-identification" hidden><span class="ic lilac"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-spark"/></svg></span><span class="house-row-copy"><b>Identification</b><small>Retrouver les personnes dans vos photos · Version d'évaluation</small></span><span class="l6-badge" id="family-identification-badge" hidden></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
           <button class="row" type="button" id="family-open-groups" data-family-go="groupes"><span class="ic mint"><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-people"/></svg></span><span class="house-row-copy"><b>Groupes</b><small id="family-groups-row-count">Regrouper des membres (exemple : Parents)</small></span><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg></button>
         </section>
-        <div id="face-experimental-root" hidden data-family-home></div>
         <div class="family-panels" data-family-home>
           <section class="ui-card household-panel">
             <div class="section-heading"><h2>Retrouver les documents</h2><button class="ui-button ui-button--text" type="button" data-open-view="vos-donnees">Voir tout</button></div>
@@ -403,6 +402,8 @@
         <section class="family-screen aurore-kit" data-family-screen-panel="identification" aria-labelledby="family-identification-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Famille</span></button>
           <h1 class="title" id="family-identification-title" tabindex="-1" data-family-screen-title>Identification</h1>
+          <p class="household-note" data-family-identification-unavailable hidden>L'identification des membres n'est pas disponible dans cette version.</p>
+          <div id="face-experimental-root" hidden></div>
         </section>
         <section class="family-screen aurore-kit" data-family-screen-panel="a-confirmer" aria-labelledby="family-review-title" hidden>
           <button class="back" type="button" data-family-back><svg class="i" aria-hidden="true"><use href="./assets/prisme/aurore-icones.svg#i-go"/></svg><span>Identification</span></button>

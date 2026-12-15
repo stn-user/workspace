@@ -3558,8 +3558,7 @@ let settingsSection = null;
 let familyScreen = 'home';
 let familyMemberId = null;
 let faceMounted = null;
-// Tant que le hub Identification (R5) n'existe pas, la ligne « Identification » de Famille mène au panneau actuel.
-const IDENTIFICATION_HUB_READY = false;
+const FACE_BUILD = import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY === "1";
 const SETTINGS_SECTIONS = Object.freeze({
   profile: 'Profil et famille',
   memory: 'Mémoire familiale',
@@ -6098,6 +6097,10 @@ function renderFamilyScreen(params = {}) {
       void renderFamilyMemberScreen(member.id);
     }
   }
+  if (screen === 'identification') {
+    panel.querySelector('[data-family-identification-unavailable]').hidden = FACE_BUILD;
+    void faceMounted?.refresh?.();
+  }
   title.textContent = heading;
   panel.querySelector('[data-family-back] span').textContent = FAMILY_SCREENS[FAMILY_SCREENS[screen].back].title;
   document.title = `${heading} | Famili-IA`;
@@ -6166,13 +6169,6 @@ async function openRecognizeSheet(memberId, replace) {
   if (result) showDemoNotice(result.replaced ? 'Photo de référence remplacée.' : 'Famili-IA peut maintenant reconnaître cette personne.');
 }
 
-// Le panneau d'identification actuel (retiré avec R5) garde l'analyse des photos.
-function openIdentificationPanelFor(memberId) {
-  showView('famille');
-  document.querySelector('#face-experimental-root')?.scrollIntoView({ block: 'start' });
-  document.querySelector(`[data-face-member="${CSS.escape(memberId)}"] button`)?.click();
-}
-
 // « Arrêter de reconnaître » : retire l'autorisation et supprime références, identifications et corrections (FACE-028).
 async function stopRecognizingMember(member) {
   const session = faceMounted?.session;
@@ -6204,8 +6200,7 @@ async function stopRecognizingMember(member) {
 }
 
 document.querySelector('#family-open-identification')?.addEventListener('click', () => {
-  if (IDENTIFICATION_HUB_READY) showView('famille', { params: { screen: 'identification' } });
-  else document.querySelector('#face-experimental-root')?.scrollIntoView({ block: 'start' });
+  showView('famille', { params: { screen: 'identification' } });
 });
 document.addEventListener('click', event => {
   const target = event.target.closest('[data-family-go]');
@@ -6433,13 +6428,15 @@ initImportView();
 void refreshLocalQwenAvailability();
 initAssistantView();
 
-if (import.meta.env.MODE === "face-test" || import.meta.env.VITE_FACE_MEMORY === "1") {
+if (FACE_BUILD) {
   void familyStateReady
-    .then(() => import("./face-experimental-view.js"))
+    .then(() => import("./face-identification.js"))
     .then(({ mountFaceExperimental }) => mountFaceExperimental({
       root: document.querySelector("#face-experimental-root"),
       members: getFamilyMembers(),
       getMembers: getFamilyMembers,
+      openMember: id => showView('famille', { params: { screen: 'membre', id } }),
+      onChange: () => refreshFamilyOrganiser(),
       persistAuthorization: setFaceAuthorization,
       guardNewUse: () => {
         const access = checkPremiumAccess("enrichment-person-suggestions", { rolloutEnabled: true });

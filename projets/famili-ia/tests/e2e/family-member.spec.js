@@ -85,8 +85,11 @@ test("Famille : les groupes ont leur écran, annoncé par une ligne ; la fusion 
   expect(order).toBe(true);
 });
 
-test("le panneau d'identification existant reste présent sur Famille tant que le hub n'est pas livré", async ({ page }) => {
+test("le panneau d'identification n'est plus sur Famille ; sans le build d'évaluation, l'écran Identification le dit", async ({ page }) => {
   await seed(page, 1);
   await page.goto("/#/famille");
-  await expect(page.locator("#face-experimental-root")).toHaveCount(1);
+  await expect(page.locator("#face-experimental-root")).toBeHidden();
+  await expect(page.locator("#view-famille > [data-family-home] #face-experimental-root")).toHaveCount(0);
+  await page.goto("/#/famille/identification");
+  await expect(page.locator("[data-family-identification-unavailable]")).toBeVisible();
 });

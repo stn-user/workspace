@@ -163,7 +163,7 @@ export function describeReferenceFailure(error) {
   }
 }
 
-function normalizeProgress(progress) {
+export function normalizeProgress(progress) {
   const total = Number.isFinite(progress?.total) && progress.total > 0 ? Math.floor(progress.total) : 0;
   const completed = Number.isFinite(progress?.completed) ? Math.min(Math.max(Math.floor(progress.completed), 0), total) : 0;
   return {
