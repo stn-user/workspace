@@ -76,6 +76,25 @@ test("une copie identique déjà persistée localement n'est pas réindexée", a
   assert.equal(documents.length, 1);
 });
 
+test("une photo déjà indexée, rechoisie après un redémarrage, retrouve sa copie de session sans réindexation", async () => {
+  const content = "contenu photo fictif";
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", await namedFile("x", content).arrayBuffer());
+  const hash = `sha256:${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")}`;
+  const documents = [{ id: "local-photo", isLocal: true, sourceContentHash: hash, photoMetadata: { contentHash: hash } }];
+  const attached = [];
+  const worker = createWorker([namedFile("photo.txt", content), namedFile("autre.txt", "autre contenu")], documents, {
+    onSourceFile: (document, file) => attached.push([document.id, file.name])
+  });
+
+  const result = await worker.start();
+
+  assert.equal(result.ignored, 1);
+  assert.equal(result.imported, 1);
+  assert.deepEqual(attached, [["local-photo", "photo.txt"]]);
+  assert.match(result.outcomes.find(outcome => outcome.name === "photo.txt").reason, /déjà indexée.*de nouveau disponible/);
+  assert.equal(documents.length, 2);
+});
+
 test("le worker refuse un démarrage sans sélection explicite", () => {
   assert.throws(() => new BackgroundSyncWorker(null, () => {}), /sélection explicite/);
 });

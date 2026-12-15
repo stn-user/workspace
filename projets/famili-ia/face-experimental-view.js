@@ -4,6 +4,7 @@ import { createFaceExperimentalSession } from "./face-experimental-integration.j
 import { createFaceTaskPanel } from "./face-task-panel.js";
 import { createAndroidFaceVault } from "./face-vault-android.js";
 import { describeFaceProvenance } from "./family-memory-presentation.js";
+import { getPhotoThumbnailDataUrl } from "./photo-thumbnails.js";
 import {
   NON_INDEXABLE_REASONS,
   createSelectionDescriptors,
@@ -294,7 +295,7 @@ export async function mountFaceExperimental({
 
   const reviewHeading = makeElement("h3", "", "À relire, par personne");
   const reviewHint = makeElement("p", "face-experimental__hint",
-    "Famili-IA n'est pas assez sûr pour identifier seul : les visages sont regroupés par personne. Confirmez le groupe d'un geste, ou cochez les photos qui ne montrent pas cette personne.");
+    "Famili-IA n'est pas assez sûr pour identifier seul : les visages sont regroupés par personne. Parcourez les aperçus, cochez uniquement les photos qui ne montrent pas cette personne, puis confirmez le groupe d'un geste.");
   const reviewList = makeElement("ul", "face-experimental__review");
   reviewList.dataset.faceReview = "";
   reviewList.setAttribute("aria-label", "Propositions à relire, regroupées par personne");
@@ -400,6 +401,20 @@ export async function mountFaceExperimental({
     if (!resultList.children.length) resultList.append(makeElement("li", "", "Aucun visage non identifié dans la dernière analyse."));
   }
 
+  // Aperçu local de la photo (vignette déjà conservée sur l'appareil) : jamais de recadrage ni de pixel issu du moteur.
+  function reviewPreview(photoId) {
+    const document_ = getInventoryDocuments().find(entry => entry.id === photoId);
+    const dataUrl = getPhotoThumbnailDataUrl(document_?.photoThumbnail);
+    if (!dataUrl) return makeElement("span", "face-experimental__review-nopreview household-note", "Aperçu indisponible");
+    const image = document.createElement("img");
+    image.className = "face-experimental__review-preview";
+    image.src = dataUrl;
+    image.alt = `Aperçu de ${photoLabel(photoId)}`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    return image;
+  }
+
   // Palier 2 : validation groupée par personne, jamais photo par photo.
   function renderReviewGroups() {
     const names = new Map(session.getEligibleProfiles().map(profile => [profile.id, profile.name]));
@@ -412,14 +427,20 @@ export async function mountFaceExperimental({
       item.append(makeElement("h4", "", `${person} — ${group.items.length} visage${group.items.length === 1 ? "" : "s"} à relire`));
       const photos = makeElement("ul", "face-experimental__review-items");
       for (const entry of group.items) {
-        const row = makeElement("li");
-        const label = makeElement("label", "face-experimental__check");
+        const row = makeElement("li", "face-experimental__review-item");
+        const preview = reviewPreview(entry.photoId);
+        const label = makeElement("label", "face-experimental__check face-experimental__review-label");
         const box = document.createElement("input");
         box.type = "checkbox";
         box.dataset.faceKey = "";
         box.dataset.photoId = entry.photoId;
         box.dataset.faceNumber = String(entry.faceNumber);
-        label.append(box, document.createTextNode(` Ce n'est pas ${person} — ${photoLabel(entry.photoId)}, visage ${entry.faceNumber}`));
+        const caption = makeElement("span", "face-experimental__review-caption");
+        caption.append(
+          makeElement("strong", "", `Ce n'est pas ${person}`),
+          makeElement("span", "household-note", ` — ${photoLabel(entry.photoId)}, visage ${entry.faceNumber}`)
+        );
+        label.append(box, preview, caption);
         row.append(label);
         photos.append(row);
       }
@@ -463,7 +484,7 @@ export async function mountFaceExperimental({
       `${count(analysis.review, "proposition à relire", "propositions à relire")}, regroupées par personne`,
       `${count(analysis.unknown, "visage inconnu", "visages inconnus")} : laissés non identifiés`,
       `${count(analysis.preserved, "correction conservée", "corrections conservées")} (vos choix précédents priment)`,
-      ...(analysis.replaced ? [`${count(analysis.replaced, "ancienne identification automatique", "anciennes identifications automatiques")} mise à jour`] : []),
+      ...(analysis.replaced ? [`${analysis.replaced === 1 ? "1 ancienne identification automatique modifiée ou retirée" : `${analysis.replaced} anciennes identifications automatiques modifiées ou retirées`}`] : []),
       ...(analysis.skipped ? [`${count(analysis.skipped, "photo ignorée", "photos ignorées")}`] : []),
       ...(analysis.cancelled ? ["Analyse interrompue : les résultats obtenus avant l'arrêt sont conservés."] : [])
     ].map(text => makeElement("li", "", text)));
@@ -541,10 +562,65 @@ export async function mountFaceExperimental({
     updateControlsSafely();
   }
 
+  // Confirmation d'une suppression définitive : liste exactement ce qui sera supprimé et ce qui est conservé.
+  // Le bouton par défaut est « Annuler » ; échap ou la fermeture valent refus.
+  function confirmDestructive({ title, confirmLabel, impact, extra }) {
+    return new Promise(resolve => {
+      const count = (value, one, many) => `${value} ${value === 1 ? one : many}`;
+      const dialog = makeElement("dialog", "ui-dialog face-experimental__confirm");
+      dialog.dataset.faceConfirm = "";
+      dialog.setAttribute("aria-labelledby", "face-confirm-title");
+      const heading = makeElement("h2", "", title);
+      heading.id = "face-confirm-title";
+      const lines = makeElement("ul", "face-experimental__confirm-list");
+      lines.append(
+        makeElement("li", "", `${count(impact.references, "référence d'identification", "références d'identification")}`),
+        makeElement("li", "", `${count(impact.identifications, "identification (automatique ou confirmée)", "identifications (automatiques ou confirmées)")}`),
+        makeElement("li", "", `${count(impact.corrections, "correction faite par vous", "corrections faites par vous")} (« Ce n'est pas… », changements de personne) : ces photos pourront être reproposées par une analyse future`)
+      );
+      const keep = makeElement("p", "household-note", "Ne sont pas supprimés : vos photos, vos annotations manuelles et l'image de la fiche.");
+      const parts = [
+        heading,
+        makeElement("p", "", "Cette suppression est définitive et ne peut pas être annulée. Seront supprimés de cet appareil :"),
+        lines
+      ];
+      if (extra) parts.push(makeElement("p", "", extra));
+      parts.push(keep);
+      const cancel = makeElement("button", "ui-button ui-button--secondary", "Annuler");
+      cancel.type = "button";
+      cancel.autofocus = true;
+      cancel.dataset.faceConfirmCancel = "";
+      const accept = makeElement("button", "ui-button", confirmLabel);
+      accept.type = "button";
+      accept.dataset.faceConfirmOk = "";
+      const actions = makeElement("div", "face-experimental__actions");
+      actions.append(cancel, accept);
+      parts.push(actions);
+      dialog.append(...parts);
+      let decision = false;
+      cancel.addEventListener("click", () => dialog.close());
+      accept.addEventListener("click", () => { decision = true; dialog.close(); });
+      dialog.addEventListener("close", () => { dialog.remove(); resolve(decision); }, { once: true });
+      root.append(dialog);
+      dialog.showModal();
+    });
+  }
+
   async function withdrawMember(entry) {
     if (withdrawing) return;
     withdrawing = true;
     try {
+      const impact = await session.describeWithdrawal(entry.id);
+      const confirmed = await confirmDestructive({
+        title: `Retirer l'autorisation de ${entry.name} ?`,
+        confirmLabel: "Retirer et supprimer",
+        impact,
+        extra: "Les propositions à relire pour cette personne et toute analyse en cours sont aussi abandonnées."
+      });
+      if (!confirmed) {
+        status.textContent = `Retrait annulé : rien n'a été modifié pour ${entry.name}.`;
+        return;
+      }
       const { cancelledTasks, vaultReferences, associations, errors } = await session.withdrawProfile(entry.id);
       individualConsent.checked = false;
       adultConfirmation.checked = false;
@@ -597,7 +673,7 @@ export async function mountFaceExperimental({
         box.dataset.documentId = association.documentId;
         box.dataset.faceNumber = String(association.faceNumber);
         label.append(box, document.createTextNode(` ${photo}, visage ${association.faceNumber}`));
-        row.append(label, makeElement("span", "household-note", ` — ${provenance.label} · ${provenance.text}`));
+        row.append(label, makeElement("span", "household-note", ` — ${provenance.text}`));
         rows.append(row);
       }
       const choices = authorizedProfiles.filter(profile => profile.id !== profileId);
@@ -781,6 +857,17 @@ export async function mountFaceExperimental({
   });
   purgeButton.addEventListener("click", async () => {
     try {
+      const impact = await session.describeWithdrawal();
+      const confirmed = await confirmDestructive({
+        title: "Tout supprimer ?",
+        confirmLabel: "Tout supprimer",
+        impact,
+        extra: "L'autorisation de chaque personne est aussi retirée."
+      });
+      if (!confirmed) {
+        status.textContent = "Suppression annulée : rien n'a été modifié.";
+        return;
+      }
       const { removedTemplates, removedAssociations, removedSuggestions } = await session.purge();
       adultOnly.checked = false;
       individualConsent.checked = false;

@@ -23,6 +23,13 @@ function localDocumentHashes(documents) {
     .map(hash => hash.toLowerCase()));
 }
 
+// Photo locale déjà indexée pour cette empreinte : sert à rattacher de nouveau sa copie à la session.
+function indexedPhotoDocument(documents, hash) {
+  return documents.find(document => document.isLocal === true && document.photoMetadata
+    && [document.sourceContentHash, document.photoMetadata?.contentHash]
+      .some(candidate => typeof candidate === "string" && candidate.toLowerCase() === hash)) ?? null;
+}
+
 export class BackgroundSyncWorker {
   constructor(files, onProgress, {
     initialOutcomes = [],
@@ -123,14 +130,20 @@ export class BackgroundSyncWorker {
       const uniqueFiles = [];
       for (const [hash, group] of groups) {
         if (indexedHashes.has(hash)) {
+          // Après un redémarrage, la copie de session a disparu : la même photo rechoisie lui est rattachée,
+          // sans nouvelle indexation ni écriture.
+          const known = this.onSourceFile ? indexedPhotoDocument(this.getDocuments(), hash) : null;
           for (const entry of group) {
+            if (known) this.onSourceFile(known, entry.file);
             ignored += 1;
             processed += 1;
             outcomes.push({
               order: entry.order,
               name: entry.file.name,
               status: "ignored",
-              reason: "Contenu identique à une copie locale déjà indexée."
+              reason: known
+                ? "Contenu identique à une copie locale déjà indexée. La copie est de nouveau disponible dans cette session pour l'identification."
+                : "Contenu identique à une copie locale déjà indexée."
             });
           }
           continue;

@@ -663,3 +663,24 @@ test("Famille : état par membre, retrait des références sans retrait de l'aut
   assert.equal(after.references, 0);
   assert.equal(after.authorization, "active");
 });
+
+test("une réanalyse à l'identique ne compte aucune identification modifiée", async () => {
+  const scores = [{ profileId: "adult-a", score: 0.8 }, { profileId: "adult-b", score: 0.2 }];
+  const { session } = await enrolled({ automatic: true, candidatesFor: () => scores }, ["adult-a", "adult-b"]);
+  await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  const again = await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12)], { noMinorsConfirmed: true });
+  assert.equal(again.analysis.automatic, 2);
+  assert.equal(again.analysis.replaced, 0);
+});
+
+test("la description d'une révocation distingue références, identifications et corrections", async () => {
+  const scores = [{ profileId: "adult-a", score: 0.8 }, { profileId: "adult-b", score: 0.2 }];
+  const { session } = await enrolled({ automatic: true, candidatesFor: () => scores }, ["adult-a", "adult-b"]);
+  await session.startSuggestions([photoWith("p1", 11), photoWith("p2", 12), photoWith("p3", 13)], { noMinorsConfirmed: true });
+  const [first, second] = await session.listAssociations();
+  await session.correctAssociations({ items: [{ documentId: first.documentId, faceNumber: 1 }], wrongProfileId: "adult-a" });
+  await session.correctAssociations({ items: [{ documentId: second.documentId, faceNumber: 1 }], wrongProfileId: "adult-a", rightProfileId: "adult-b" });
+  assert.deepEqual(await session.describeWithdrawal("adult-a"), { references: 1, identifications: 1, corrections: 1 });
+  assert.deepEqual(await session.describeWithdrawal("adult-b"), { references: 1, identifications: 0, corrections: 1 });
+  assert.deepEqual(await session.describeWithdrawal(), { references: 2, identifications: 1, corrections: 2 });
+});

@@ -549,7 +549,8 @@ export function createFaceExperimentalSession({
             }
             if (record) {
               // Ancienne identification automatique : remplacée par la nouvelle, ou retirée si elle n'est plus fondée.
-              counts.replaced += 1;
+              // Une identification retrouvée à l'identique n'est pas comptée comme modifiée.
+              if (!entry.write || entry.write.profileId !== record.profileId) counts.replaced += 1;
               if (!entry.write) pendingDrops.push({ documentId: documentHash, faceNumber });
             }
             return entry;
@@ -807,6 +808,21 @@ export function createFaceExperimentalSession({
           identified: active ? records.filter(record => record.profileId === member.id).length : 0
         };
       }));
+    },
+    // Conséquences d'une révocation, pour la confirmation : sans identifiant, celles de « Tout supprimer ».
+    // `identifications` : associations automatiques ou confirmées ; `corrections` : corrections et rejets.
+    async describeWithdrawal(profileId) {
+      const records = await readVaultAssociations();
+      const concerned = profileId === undefined ? records : records.filter(record => record.profileId === profileId);
+      const profileIds = profileId === undefined ? eligibleMembers().map(member => member.id) : [profileId];
+      let references = 0;
+      for (const id of profileIds) references += await vault.countReferences(id);
+      const isCorrection = record => record.state === "rejected" || record.source === "corrected";
+      return {
+        references,
+        identifications: concerned.filter(record => !isCorrection(record)).length,
+        corrections: concerned.filter(isCorrection).length
+      };
     },
     // Retire les références d'une personne sans retirer son autorisation. Les identifications existantes
     // restent visibles et corrigeables ; les analyses suivantes n'identifient plus cette personne.

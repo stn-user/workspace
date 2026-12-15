@@ -5705,6 +5705,12 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }.breadcrum
 .face-experimental__summary { display: grid; gap: 0.5rem; min-width: 0; padding: 0.85rem; border: 1px solid var(--ui-border); border-radius: var(--radius-md); background: var(--ui-page); }
 .face-experimental__review-group h4 { margin: 0; color: var(--ui-ink); }
 .face-experimental__summary h3 { margin: 0; }
+.face-experimental__review-label { align-items: center; gap: 0.75rem; }
+.face-experimental__review-preview { flex: 0 0 72px; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--ui-border); background: var(--ui-surface); }
+.face-experimental__review-nopreview { flex: 0 0 72px; display: grid; place-items: center; width: 72px; height: 72px; text-align: center; font-size: 0.75rem; border: 1px dashed var(--ui-border); border-radius: var(--radius-md); }
+.face-experimental__review-caption { display: grid; gap: 0.15rem; min-width: 0; overflow-wrap: anywhere; }
+.face-experimental__confirm { max-width: min(32rem, calc(100vw - 2rem)); }
+.face-experimental__confirm-list { margin: 0.5rem 0; padding-left: 1.25rem; line-height: 1.6; }
 .face-experimental__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .face-experimental__person summary { min-height: 48px; display: flex; align-items: center; color: var(--ui-ink); font-weight: 700; cursor: pointer; }
 .memory-provenance { display: inline-block; margin-inline-start: 0.4rem; padding: 0.15rem 0.55rem; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 0.8rem; font-style: normal; font-weight: 600; }

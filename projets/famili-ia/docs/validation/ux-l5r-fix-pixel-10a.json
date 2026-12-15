@@ -1,0 +1,1668 @@
+{
+  "build": {
+    "package": "fr.familiia.app.facetest"
+  },
+  "checks": [
+    {
+      "id": "1.1",
+      "label": "quatre membres créés et profils admissibles",
+      "ok": true,
+      "profiles": 4
+    },
+    {
+      "id": "1.2",
+      "label": "portrait affiché sur la fiche sans créer de référence",
+      "ok": true,
+      "portraits": 1,
+      "cards": 4,
+      "allNoReference": true
+    },
+    {
+      "id": "2.1",
+      "label": "références créées pour chaque membre enrôlé",
+      "ok": true,
+      "created": 3,
+      "vault": {
+        "references": 3,
+        "associations": 0
+      }
+    },
+    {
+      "id": "2.2",
+      "label": "état « Référence prête » sur les cartes des membres enrôlés",
+      "ok": true,
+      "statuses": [
+        "Identification : Référence prête",
+        "Identification : Référence prête",
+        "Identification : Référence prête",
+        "Identification : Pas de référence"
+      ]
+    },
+    {
+      "id": "2.3",
+      "label": "remplacement d'une référence (l'ancienne est supprimée)",
+      "ok": true,
+      "ms": 4794,
+      "buttonLabel": "Remplacer la référence sur cet appareil",
+      "vault": {
+        "references": 3,
+        "associations": 0
+      }
+    },
+    {
+      "id": "2.4",
+      "label": "suppression d'une référence (autorisation conservée)",
+      "ok": true,
+      "vault": {
+        "references": 2,
+        "associations": 0
+      },
+      "statusC": "Identification : Autorisée, sans référence"
+    },
+    {
+      "id": "2.5",
+      "label": "référence recréée après suppression",
+      "ok": true,
+      "ms": 4636,
+      "vault": {
+        "references": 3,
+        "associations": 0
+      }
+    },
+    {
+      "id": "3.1",
+      "label": "détection, classement et paliers : résumé affiché et cohérent avec les visages",
+      "ok": true,
+      "faces": 33,
+      "photos": 26,
+      "automatic": 16,
+      "review": 9,
+      "unknown": 8,
+      "preserved": 0,
+      "replaced": 0,
+      "skipped": 0,
+      "rawLines": 5
+    },
+    {
+      "id": "3.2",
+      "label": "texte d'accord : identification automatique annoncée, corrigeable, seuils provisoires",
+      "ok": true
+    },
+    {
+      "id": "4.1.a",
+      "label": "palier 1 : associations automatiques affichées dans Famille (nombre = résumé)",
+      "ok": true,
+      "shown": 16,
+      "summary": 16
+    },
+    {
+      "id": "4.1.b",
+      "label": "palier 1 : écriture dans le coffre (une entrée par association automatique, aucune pour le palier 2 ni 3)",
+      "ok": true,
+      "vault": {
+        "references": 3,
+        "associations": 16
+      },
+      "automatic": 16
+    },
+    {
+      "id": "4.1.c",
+      "label": "palier 1 : provenance « Identifiée par Famili-IA » et confiance élevée affichées",
+      "ok": true,
+      "auto": 16
+    },
+    {
+      "id": "4.3",
+      "label": "palier 3 : visages inconnus listés, aucune association écrite pour eux (coffre = automatiques)",
+      "ok": true,
+      "unknown": 8,
+      "wrongAssociations": 0
+    },
+    {
+      "id": "4.2.a",
+      "label": "palier 2 : propositions regroupées par personne, sans bouton par photo",
+      "ok": true,
+      "groups": 3,
+      "items": 9,
+      "buttonsPerGroup": [
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "id": "4.2.d",
+      "label": "relecture groupée : chaque proposition affiche une vignette chargée, sans débordement horizontal",
+      "ok": true,
+      "items": 9,
+      "withImage": 9,
+      "loaded": 9,
+      "widths": [
+        72,
+        72,
+        72
+      ],
+      "pageOverflow": false
+    },
+    {
+      "id": "4.1.d",
+      "label": "provenance non redondante dans « Photos identifiées »",
+      "ok": true,
+      "rows": 16
+    },
+    {
+      "id": "4.2.b",
+      "label": "palier 2 : validation groupée en un geste (confirmées affichées avec provenance, écartées non reproposées)",
+      "ok": true,
+      "items": 5,
+      "excludedWrong": 0,
+      "addedShown": 5,
+      "vault": {
+        "references": 3,
+        "associations": 21
+      },
+      "confirmedRows": 5
+    },
+    {
+      "id": "4.2.c",
+      "label": "palier 2 : « Aucune de ces photos n'est… » retire le groupe",
+      "ok": true,
+      "groupsLeft": 1
+    },
+    {
+      "id": "5.1",
+      "label": "« Ce n'est pas cette personne » (individuel) : retirée, message explicite",
+      "ok": true,
+      "remaining": 20
+    },
+    {
+      "id": "5.2",
+      "label": "correction vers une autre personne : l'association change de personne, provenance « Corrigée »",
+      "ok": true,
+      "movedTo": "Membre B",
+      "message": "1 photo corrigée ; vos annotations manuelles n'ont pas été modifiées et la correction prim"
+    },
+    {
+      "id": "5.3",
+      "label": "correction groupée : plusieurs photos retirées en une action",
+      "ok": true,
+      "retired": 2,
+      "remaining": 18
+    },
+    {
+      "id": "6.1",
+      "label": "réanalyse : confirmations et corrections conservées à l'identique",
+      "ok": true,
+      "before": 6,
+      "kept": 6
+    },
+    {
+      "id": "6.2",
+      "label": "réanalyse : un visage rejeté n'est pas reproposé ni réassocié",
+      "ok": true,
+      "rejected": 3,
+      "returned": 0
+    },
+    {
+      "id": "6.3",
+      "label": "réanalyse : le résumé annonce les corrections conservées (≥ décisions suivies)",
+      "ok": true,
+      "preserved": 11,
+      "minimumExpected": 9
+    },
+    {
+      "id": "6.4",
+      "label": "réanalyse : aucune décision utilisateur écrasée en « automatique »",
+      "ok": true
+    },
+    {
+      "id": "7.0.a",
+      "label": "révocation : boîte de confirmation listant références, identifications et corrections, avec ce qui est conservé",
+      "ok": true,
+      "shown": {
+        "references": 1,
+        "identifications": 7,
+        "corrections": 3
+      },
+      "expectedIdent": 7,
+      "expectedCorrected": 0
+    },
+    {
+      "id": "7.0.b",
+      "label": "révocation : « Annuler » est le choix par défaut et ne modifie rien",
+      "ok": true,
+      "defaultCancel": true,
+      "unchanged": true
+    },
+    {
+      "id": "7.1",
+      "label": "révocation : associations de la personne retirées, celles des autres conservées",
+      "ok": true,
+      "member": "Membre C",
+      "rowsBefore": 7,
+      "rowsAfter": 0,
+      "othersBefore": 11,
+      "othersAfter": 11,
+      "ms": 7509
+    },
+    {
+      "id": "7.2",
+      "label": "révocation : coffre — références et associations de la personne purgées",
+      "ok": true,
+      "vaultBefore": {
+        "references": 3,
+        "associations": 23
+      },
+      "vaultAfter": {
+        "references": 2,
+        "associations": 13
+      }
+    },
+    {
+      "id": "7.3",
+      "label": "révocation : interface — état « Autorisation retirée », nouvelle référence bloquée",
+      "ok": true,
+      "status": "Identification : Autorisation retirée",
+      "enrollDisabled": true
+    },
+    {
+      "id": "8.1",
+      "label": "réautorisation puis nouvelle référence après révocation",
+      "ok": true,
+      "ms": 4621
+    },
+    {
+      "id": "8.2",
+      "label": "nouvelle analyse : la personne est de nouveau identifiée ; décisions des autres conservées",
+      "ok": true,
+      "rowsRevokedMember": 7
+    },
+    {
+      "id": "10.1",
+      "label": "Famille et Recherche : mêmes photos par personne et mêmes provenances (Corrigée / Identifiée par Famili-IA)",
+      "ok": true,
+      "perMember": [
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    {
+      "id": "10.2",
+      "label": "annulation d'analyse proposée après une analyse avec identifications automatiques",
+      "ok": true
+    },
+    {
+      "id": "10.3",
+      "label": "annulation de l'analyse : toutes ses identifications automatiques retirées, décisions utilisateur conservées",
+      "ok": true,
+      "autoBefore": 17,
+      "autoLeft": 0,
+      "userKept": 1,
+      "vault": {
+        "references": 3,
+        "associations": 3
+      }
+    },
+    {
+      "id": "11.0",
+      "label": "fermeture complète : le processus a bien été arrêté puis relancé",
+      "ok": true
+    },
+    {
+      "id": "11.1",
+      "label": "après redémarrage : identifications, corrections et confirmations identiques (clé, personne, provenance, confiance)",
+      "ok": true,
+      "before": 12,
+      "after": 12,
+      "userDecisions": 2
+    },
+    {
+      "id": "11.2",
+      "label": "après redémarrage : correction vers une autre personne et rejet conservés",
+      "ok": true,
+      "tested": true
+    },
+    {
+      "id": "11.3",
+      "label": "après redémarrage : révocation conservée (autorisation retirée, aucune association, références du coffre inchangées)",
+      "ok": true,
+      "status": "Identification : Autorisation retirée"
+    },
+    {
+      "id": "11.4",
+      "label": "après redémarrage : coffre identique (références et associations)",
+      "ok": true,
+      "before": {
+        "references": 2,
+        "associations": 15
+      },
+      "after": {
+        "references": 2,
+        "associations": 15
+      }
+    },
+    {
+      "id": "11.5",
+      "label": "après redémarrage : états des cartes de Famille identiques",
+      "ok": true,
+      "before": [
+        "Identification : Autorisation retirée",
+        "Identification : Référence prête · 4 photos identifiées",
+        "Identification : Référence prête · 8 photos identifiées",
+        "Identification : Pas de référence"
+      ],
+      "after": [
+        "Identification : Autorisation retirée",
+        "Identification : Référence prête · 4 photos identifiées",
+        "Identification : Référence prête · 8 photos identifiées",
+        "Identification : Pas de référence"
+      ]
+    },
+    {
+      "id": "11.6",
+      "label": "réanalyse après redémarrage : décisions utilisateur conservées à l'identique",
+      "ok": true,
+      "before": 2,
+      "kept": 2
+    },
+    {
+      "id": "11.7",
+      "label": "réanalyse après redémarrage : visage rejeté non reproposé, personne révoquée non réidentifiée",
+      "ok": true,
+      "rejectedReturned": false,
+      "revokedRows": 0
+    },
+    {
+      "id": "11.8",
+      "label": "réanalyse après redémarrage : le résumé annonce les corrections conservées",
+      "ok": true,
+      "preserved": 5,
+      "minimumExpected": 3,
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 10,
+        "review": 7,
+        "unknown": 11,
+        "preserved": 5,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    },
+    {
+      "id": "12.1",
+      "label": "stabilité : processus inchangé hors fermeture volontaire, aucun plantage, aucune erreur JavaScript",
+      "ok": true,
+      "pidStable": true,
+      "crashLines": 0,
+      "jsErrors": 0
+    }
+  ],
+  "technical": {
+    "analysisMs": [
+      22633,
+      22095,
+      22136,
+      22682,
+      22246
+    ],
+    "photos": 26,
+    "refMs": {
+      "Membre A": 4741,
+      "Membre B": 4780,
+      "Membre C": 4652
+    },
+    "revokeMs": 7509,
+    "pidStable": true,
+    "crashLines": 0,
+    "jsErrors": 0,
+    "jsErrorSample": [],
+    "batteryStart": 66,
+    "batteryEnd": 66,
+    "tempStartC": 31.7,
+    "tempEndC": 31.6,
+    "imports": {
+      "pssMaxMb": 701,
+      "memAvailMinMb": 594,
+      "tempMaxC": 31.6,
+      "thermalMax": 0
+    },
+    "references": {
+      "pssMaxMb": 735,
+      "memAvailMinMb": 735,
+      "tempMaxC": 30.6,
+      "thermalMax": 0
+    },
+    "analyses": {
+      "pssMaxMb": 539,
+      "memAvailMinMb": 888,
+      "tempMaxC": 31.6,
+      "thermalMax": 0
+    }
+  },
+  "analyses": {
+    "a1": {
+      "ms": 22633,
+      "status": "Analyse terminée : 16 identifications automatiques, 9 à relire, 8 inconnus. Tout reste corrigeable.",
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 16,
+        "review": 9,
+        "unknown": 8,
+        "preserved": 0,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    },
+    "a2": {
+      "ms": 22095,
+      "status": "Analyse terminée : 12 identifications automatiques, 2 à relire, 8 inconnus. Tout reste corrigeable.",
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 12,
+        "review": 2,
+        "unknown": 8,
+        "preserved": 11,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    },
+    "a3": {
+      "ms": 22136,
+      "status": "Analyse terminée : 17 identifications automatiques, 5 à relire, 8 inconnus. Tout reste corrigeable.",
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 17,
+        "review": 5,
+        "unknown": 8,
+        "preserved": 3,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    },
+    "a4": {
+      "ms": 22682,
+      "status": "Analyse terminée : 17 identifications automatiques, 5 à relire, 8 inconnus. Tout reste corrigeable.",
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 17,
+        "review": 5,
+        "unknown": 8,
+        "preserved": 3,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    },
+    "a5": {
+      "ms": 22246,
+      "status": "Analyse terminée : 10 identifications automatiques, 7 à relire, 11 inconnus. Tout reste corrigeable.",
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 10,
+        "review": 7,
+        "unknown": 11,
+        "preserved": 5,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      }
+    }
+  },
+  "accuracy": {
+    "a1": {
+      "total": 16,
+      "correct": 16,
+      "wrong": 0,
+      "onReferencePhotos": 4,
+      "correctExclRefs": 12,
+      "wrongExclRefs": 0,
+      "exclRefs": 12
+    },
+    "a2": {
+      "total": 18,
+      "correct": 17,
+      "wrong": 1,
+      "onReferencePhotos": 4,
+      "correctExclRefs": 14,
+      "wrongExclRefs": 0,
+      "exclRefs": 14
+    },
+    "a3": {
+      "total": 18,
+      "correct": 17,
+      "wrong": 1,
+      "onReferencePhotos": 5,
+      "correctExclRefs": 13,
+      "wrongExclRefs": 0,
+      "exclRefs": 13
+    }
+  },
+  "groupAcc": [
+    {
+      "person": "Membre C",
+      "items": 5,
+      "correct": 5,
+      "buttons": 2
+    },
+    {
+      "person": "Membre B",
+      "items": 2,
+      "correct": 2,
+      "buttons": 2
+    },
+    {
+      "person": "Membre A",
+      "items": 2,
+      "correct": 2,
+      "buttons": 2
+    }
+  ],
+  "groupConfirm": {
+    "items": 5,
+    "excludedWrong": 0,
+    "addedShown": 5,
+    "vault": {
+      "references": 3,
+      "associations": 21
+    },
+    "confirmedRows": 5
+  },
+  "searchResults": {
+    "Membre A": {
+      "results": 5,
+      "famillePhotos": 5,
+      "badges": [
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA"
+      ],
+      "expectedCorrected": 0,
+      "expectedIdentified": 5
+    },
+    "Membre B": {
+      "results": 6,
+      "famillePhotos": 6,
+      "badges": [
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Corrigée",
+        "Identifiée par Famili-IA"
+      ],
+      "expectedCorrected": 1,
+      "expectedIdentified": 5
+    },
+    "Membre C": {
+      "results": 7,
+      "famillePhotos": 7,
+      "badges": [
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA",
+        "Identifiée par Famili-IA"
+      ],
+      "expectedCorrected": 0,
+      "expectedIdentified": 7
+    }
+  },
+  "log": [
+    {
+      "event": "état d'identification initial",
+      "statuses": [
+        "Identification : Pas de référence",
+        "Identification : Pas de référence",
+        "Identification : Pas de référence",
+        "Identification : Pas de référence"
+      ]
+    },
+    {
+      "event": "import terminé",
+      "photos": 26,
+      "ms": 81509
+    },
+    {
+      "event": "référence Membre A : accord donné"
+    },
+    {
+      "event": "référence créée",
+      "member": "Membre A",
+      "ok": true,
+      "ms": 4741
+    },
+    {
+      "event": "référence Membre B : accord donné"
+    },
+    {
+      "event": "référence créée",
+      "member": "Membre B",
+      "ok": true,
+      "ms": 4780
+    },
+    {
+      "event": "référence Membre C : accord donné"
+    },
+    {
+      "event": "référence créée",
+      "member": "Membre C",
+      "ok": true,
+      "ms": 4652
+    },
+    {
+      "event": "référence Membre A : accord donné"
+    },
+    {
+      "event": "référence Membre C : accord donné"
+    },
+    {
+      "event": "analyse 1 : accord donné"
+    },
+    {
+      "event": "analyse 1",
+      "ms": 22633,
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 16,
+        "review": 9,
+        "unknown": 8,
+        "preserved": 0,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      },
+      "vault": {
+        "references": 3,
+        "associations": 16
+      },
+      "associationsShown": 16,
+      "reviewGroups": 3,
+      "reviewItems": 9,
+      "accuracy": {
+        "total": 16,
+        "correct": 16,
+        "wrong": 0,
+        "onReferencePhotos": 4,
+        "correctExclRefs": 12,
+        "wrongExclRefs": 0,
+        "exclRefs": 12
+      }
+    },
+    {
+      "event": "palier 3 affiché",
+      "listed": true
+    },
+    {
+      "event": "palier 2 : exactitude par groupe",
+      "groups": [
+        {
+          "person": "Membre C",
+          "items": 5,
+          "correct": 5,
+          "buttons": 2
+        },
+        {
+          "person": "Membre B",
+          "items": 2,
+          "correct": 2,
+          "buttons": 2
+        },
+        {
+          "person": "Membre A",
+          "items": 2,
+          "correct": 2,
+          "buttons": 2
+        }
+      ]
+    },
+    {
+      "event": "après corrections",
+      "vault": {
+        "references": 3,
+        "associations": 23
+      },
+      "decisions": 4
+    },
+    {
+      "event": "analyse 2 : accord donné"
+    },
+    {
+      "event": "analyse 2",
+      "ms": 22095,
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 12,
+        "review": 2,
+        "unknown": 8,
+        "preserved": 11,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      },
+      "userDecisionsBefore": 6,
+      "userKept": 6,
+      "rejectedBefore": 3,
+      "rejectedReturned": 0,
+      "autoBefore": 12,
+      "autoAfter": 12,
+      "accuracy": {
+        "total": 18,
+        "correct": 17,
+        "wrong": 1,
+        "onReferencePhotos": 3,
+        "correctExclRefs": 15,
+        "wrongExclRefs": 0,
+        "exclRefs": 15
+      }
+    },
+    {
+      "event": "référence Membre C : accord donné"
+    },
+    {
+      "event": "analyse 3 : accord donné"
+    },
+    {
+      "event": "analyse 3",
+      "ms": 22136,
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 17,
+        "review": 5,
+        "unknown": 8,
+        "preserved": 3,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      },
+      "rowsRevokedMember": 7,
+      "rowsTotal": 18,
+      "vault": {
+        "references": 3,
+        "associations": 20
+      },
+      "accuracy": {
+        "total": 18,
+        "correct": 17,
+        "wrong": 1,
+        "onReferencePhotos": 5,
+        "correctExclRefs": 13,
+        "wrongExclRefs": 0,
+        "exclRefs": 13
+      }
+    },
+    {
+      "event": "recherche",
+      "searchResults": {
+        "Membre A": {
+          "results": 5,
+          "famille": 5,
+          "corrected": [
+            0,
+            0
+          ],
+          "identified": [
+            5,
+            5
+          ]
+        },
+        "Membre B": {
+          "results": 6,
+          "famille": 6,
+          "corrected": [
+            1,
+            1
+          ],
+          "identified": [
+            5,
+            5
+          ]
+        },
+        "Membre C": {
+          "results": 7,
+          "famille": 7,
+          "corrected": [
+            0,
+            0
+          ],
+          "identified": [
+            7,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "event": "analyse 4 : accord donné"
+    },
+    {
+      "event": "avant fermeture",
+      "rows": 12,
+      "vault": {
+        "references": 2,
+        "associations": 15
+      },
+      "userDecisions": 2
+    },
+    {
+      "event": "réimport après redémarrage terminé",
+      "photos": 26,
+      "ms": 81588
+    },
+    {
+      "event": "photos analysables",
+      "afterRestart": 0,
+      "afterReimport": 26,
+      "documents": 1
+    },
+    {
+      "event": "analyse 5 : accord donné"
+    },
+    {
+      "event": "analyse 5",
+      "ms": 22246,
+      "summary": {
+        "faces": 33,
+        "photos": 26,
+        "automatic": 10,
+        "review": 7,
+        "unknown": 11,
+        "preserved": 5,
+        "replaced": 0,
+        "skipped": 0,
+        "rawLines": 5
+      },
+      "accuracy": {
+        "total": 12,
+        "correct": 10,
+        "wrong": 2,
+        "onReferencePhotos": 3,
+        "correctExclRefs": 8,
+        "wrongExclRefs": 1,
+        "exclRefs": 9
+      }
+    },
+    {
+      "event": "mesures techniques",
+      "analysisMs": [
+        22633,
+        22095,
+        22136,
+        22682,
+        22246
+      ],
+      "photos": 26,
+      "refMs": {
+        "Membre A": 4741,
+        "Membre B": 4780,
+        "Membre C": 4652
+      },
+      "revokeMs": 7509,
+      "pidStable": true,
+      "crashLines": 0,
+      "jsErrors": 0,
+      "jsErrorSample": [],
+      "batteryStart": 66,
+      "batteryEnd": 66,
+      "tempStartC": 31.7,
+      "tempEndC": 31.6,
+      "imports": {
+        "pssMaxMb": 701,
+        "memAvailMinMb": 594,
+        "tempMaxC": 31.6,
+        "thermalMax": 0
+      },
+      "references": {
+        "pssMaxMb": 735,
+        "memAvailMinMb": 735,
+        "tempMaxC": 30.6,
+        "thermalMax": 0
+      },
+      "analyses": {
+        "pssMaxMb": 539,
+        "memAvailMinMb": 888,
+        "tempMaxC": 31.6,
+        "thermalMax": 0
+      }
+    }
+  ],
+  "samples": [
+    {
+      "label": "portrait prêt",
+      "at": "2026-12-15T01:48:59.211Z",
+      "pssKb": 166475,
+      "memAvailableKb": 1580432,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "membre Membre A",
+      "at": "2026-12-15T01:49:00.023Z",
+      "pssKb": 159120,
+      "memAvailableKb": 1595796,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "membre Membre B",
+      "at": "2026-12-15T01:49:02.520Z",
+      "pssKb": 147348,
+      "memAvailableKb": 1660184,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "membre Membre C",
+      "at": "2026-12-15T01:49:05.107Z",
+      "pssKb": 146098,
+      "memAvailableKb": 1663412,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "membre Membre D",
+      "at": "2026-12-15T01:49:07.679Z",
+      "pssKb": 146131,
+      "memAvailableKb": 1675364,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "panneau d'identification",
+      "at": "2026-12-15T01:49:09.063Z",
+      "pssKb": 146124,
+      "memAvailableKb": 1663908,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 317,
+      "batteryLevel": 66
+    },
+    {
+      "label": "avant import",
+      "at": "2026-12-15T01:57:20.343Z",
+      "pssKb": 359332,
+      "memAvailableKb": 1396312,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 290,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après import",
+      "at": "2026-12-15T01:58:41.901Z",
+      "pssKb": 718072,
+      "memAvailableKb": 608748,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "autorisation Membre A",
+      "at": "2026-12-15T01:58:45.642Z",
+      "pssKb": 707114,
+      "memAvailableKb": 697380,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre A : accord",
+      "at": "2026-12-15T01:58:48.057Z",
+      "pssKb": 752320,
+      "memAvailableKb": 795000,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre A",
+      "at": "2026-12-15T01:58:48.907Z",
+      "pssKb": 745126,
+      "memAvailableKb": 753132,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après référence",
+      "at": "2026-12-15T01:58:53.015Z",
+      "pssKb": 692228,
+      "memAvailableKb": 1201324,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "autorisation Membre B",
+      "at": "2026-12-15T01:58:54.819Z",
+      "pssKb": 648800,
+      "memAvailableKb": 1208956,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre B : accord",
+      "at": "2026-12-15T01:58:57.333Z",
+      "pssKb": 666864,
+      "memAvailableKb": 1192236,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre B",
+      "at": "2026-12-15T01:58:58.172Z",
+      "pssKb": 659172,
+      "memAvailableKb": 1121796,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après référence",
+      "at": "2026-12-15T01:59:01.926Z",
+      "pssKb": 690808,
+      "memAvailableKb": 1189512,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "autorisation Membre C",
+      "at": "2026-12-15T01:59:03.771Z",
+      "pssKb": 646020,
+      "memAvailableKb": 1194480,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre C : accord",
+      "at": "2026-12-15T01:59:06.467Z",
+      "pssKb": 658624,
+      "memAvailableKb": 1143524,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre C",
+      "at": "2026-12-15T01:59:07.240Z",
+      "pssKb": 643480,
+      "memAvailableKb": 1116908,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après référence",
+      "at": "2026-12-15T01:59:11.150Z",
+      "pssKb": 682164,
+      "memAvailableKb": 1124236,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre A : accord",
+      "at": "2026-12-15T01:59:16.620Z",
+      "pssKb": 669540,
+      "memAvailableKb": 1164332,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre A",
+      "at": "2026-12-15T01:59:17.424Z",
+      "pssKb": 659042,
+      "memAvailableKb": 1107896,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 294,
+      "batteryLevel": 67
+    },
+    {
+      "label": "suppression de référence",
+      "at": "2026-12-15T01:59:21.511Z",
+      "pssKb": 549852,
+      "memAvailableKb": 1210840,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre C : accord",
+      "at": "2026-12-15T01:59:25.634Z",
+      "pssKb": 545866,
+      "memAvailableKb": 1233820,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre C",
+      "at": "2026-12-15T01:59:26.379Z",
+      "pssKb": 537762,
+      "memAvailableKb": 1172116,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "avant analyse 1",
+      "at": "2026-12-15T01:59:32.159Z",
+      "pssKb": 536695,
+      "memAvailableKb": 1303928,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1 : accord",
+      "at": "2026-12-15T01:59:32.924Z",
+      "pssKb": 547683,
+      "memAvailableKb": 1285164,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1",
+      "at": "2026-12-15T01:59:33.769Z",
+      "pssKb": 546031,
+      "memAvailableKb": 1211592,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1",
+      "at": "2026-12-15T01:59:37.622Z",
+      "pssKb": 535357,
+      "memAvailableKb": 1003056,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1",
+      "at": "2026-12-15T01:59:41.683Z",
+      "pssKb": 475167,
+      "memAvailableKb": 999544,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1",
+      "at": "2026-12-15T01:59:45.832Z",
+      "pssKb": 473005,
+      "memAvailableKb": 1008008,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 1",
+      "at": "2026-12-15T01:59:49.855Z",
+      "pssKb": 475759,
+      "memAvailableKb": 1034668,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après analyse 1",
+      "at": "2026-12-15T01:59:54.785Z",
+      "pssKb": 466828,
+      "memAvailableKb": 1260176,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "validation groupée",
+      "at": "2026-12-15T01:59:59.011Z",
+      "pssKb": 509529,
+      "memAvailableKb": 1233660,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "rejet groupé",
+      "at": "2026-12-15T02:00:01.551Z",
+      "pssKb": 501241,
+      "memAvailableKb": 1207520,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "avant analyse 2",
+      "at": "2026-12-15T02:00:11.731Z",
+      "pssKb": 470771,
+      "memAvailableKb": 1196976,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2 : accord",
+      "at": "2026-12-15T02:00:12.477Z",
+      "pssKb": 550507,
+      "memAvailableKb": 1160488,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2",
+      "at": "2026-12-15T02:00:13.293Z",
+      "pssKb": 546203,
+      "memAvailableKb": 1075876,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 301,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2",
+      "at": "2026-12-15T02:00:17.120Z",
+      "pssKb": 551959,
+      "memAvailableKb": 987660,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2",
+      "at": "2026-12-15T02:00:21.016Z",
+      "pssKb": 487311,
+      "memAvailableKb": 1052796,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2",
+      "at": "2026-12-15T02:00:25.099Z",
+      "pssKb": 487259,
+      "memAvailableKb": 995076,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 2",
+      "at": "2026-12-15T02:00:28.955Z",
+      "pssKb": 487155,
+      "memAvailableKb": 997588,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "après analyse 2",
+      "at": "2026-12-15T02:00:33.818Z",
+      "pssKb": 476665,
+      "memAvailableKb": 1251680,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "révocation : boîte de confirmation",
+      "at": "2026-12-15T02:00:35.978Z",
+      "pssKb": 499273,
+      "memAvailableKb": 1251284,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "révocation : boîte de confirmation (2)",
+      "at": "2026-12-15T02:00:39.985Z",
+      "pssKb": 473505,
+      "memAvailableKb": 1219156,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "révocation",
+      "at": "2026-12-15T02:00:40.824Z",
+      "pssKb": 520499,
+      "memAvailableKb": 1212880,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "autorisation Membre C",
+      "at": "2026-12-15T02:00:46.488Z",
+      "pssKb": 503636,
+      "memAvailableKb": 1243572,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "référence Membre C : accord",
+      "at": "2026-12-15T02:00:48.865Z",
+      "pssKb": 540874,
+      "memAvailableKb": 1173700,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "enrôlement Membre C",
+      "at": "2026-12-15T02:00:49.636Z",
+      "pssKb": 536014,
+      "memAvailableKb": 1138876,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "avant analyse 3",
+      "at": "2026-12-15T02:00:53.893Z",
+      "pssKb": 549900,
+      "memAvailableKb": 1155740,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 3 : accord",
+      "at": "2026-12-15T02:00:54.726Z",
+      "pssKb": 548304,
+      "memAvailableKb": 1153884,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 3",
+      "at": "2026-12-15T02:00:55.588Z",
+      "pssKb": 538780,
+      "memAvailableKb": 1117444,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 3",
+      "at": "2026-12-15T02:00:59.450Z",
+      "pssKb": 543170,
+      "memAvailableKb": 944252,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 3",
+      "at": "2026-12-15T02:01:03.285Z",
+      "pssKb": 479742,
+      "memAvailableKb": 1042720,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 306,
+      "batteryLevel": 67
+    },
+    {
+      "label": "analyse 3",
+      "at": "2026-12-15T02:01:07.161Z",
+      "pssKb": 477956,
+      "memAvailableKb": 1023112,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 310,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 3",
+      "at": "2026-12-15T02:01:11.119Z",
+      "pssKb": 477936,
+      "memAvailableKb": 954952,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 310,
+      "batteryLevel": 66
+    },
+    {
+      "label": "après analyse 3",
+      "at": "2026-12-15T02:01:16.018Z",
+      "pssKb": 471878,
+      "memAvailableKb": 1200800,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 310,
+      "batteryLevel": 66
+    },
+    {
+      "label": "annulation d'analyse",
+      "at": "2026-12-15T02:01:36.059Z",
+      "pssKb": 447957,
+      "memAvailableKb": 1245292,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "avant analyse 4",
+      "at": "2026-12-15T02:01:39.055Z",
+      "pssKb": 453971,
+      "memAvailableKb": 1306332,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4 : accord",
+      "at": "2026-12-15T02:01:39.989Z",
+      "pssKb": 533433,
+      "memAvailableKb": 1291268,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4",
+      "at": "2026-12-15T02:01:40.799Z",
+      "pssKb": 522293,
+      "memAvailableKb": 1246564,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4",
+      "at": "2026-12-15T02:01:44.627Z",
+      "pssKb": 527639,
+      "memAvailableKb": 1039376,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4",
+      "at": "2026-12-15T02:01:48.677Z",
+      "pssKb": 482428,
+      "memAvailableKb": 1068280,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4",
+      "at": "2026-12-15T02:01:52.657Z",
+      "pssKb": 480770,
+      "memAvailableKb": 1040876,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 4",
+      "at": "2026-12-15T02:01:56.844Z",
+      "pssKb": 478186,
+      "memAvailableKb": 1064864,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "après analyse 4",
+      "at": "2026-12-15T02:02:01.725Z",
+      "pssKb": 475504,
+      "memAvailableKb": 1275200,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "révocation avant redémarrage : boîte de confirmation",
+      "at": "2026-12-15T02:02:06.216Z",
+      "pssKb": 488884,
+      "memAvailableKb": 1267004,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "révocation avant redémarrage",
+      "at": "2026-12-15T02:02:08.386Z",
+      "pssKb": 479526,
+      "memAvailableKb": 1240488,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "panneau après redémarrage",
+      "at": "2026-12-15T02:02:19.210Z",
+      "pssKb": 393330,
+      "memAvailableKb": 1539888,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 311,
+      "batteryLevel": 66
+    },
+    {
+      "label": "avant réimport après redémarrage",
+      "at": "2026-12-15T02:02:24.579Z",
+      "pssKb": 387601,
+      "memAvailableKb": 1500732,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 314,
+      "batteryLevel": 66
+    },
+    {
+      "label": "après réimport après redémarrage",
+      "at": "2026-12-15T02:03:46.066Z",
+      "pssKb": 403471,
+      "memAvailableKb": 1370480,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "avant analyse 5",
+      "at": "2026-12-15T02:03:51.435Z",
+      "pssKb": 447569,
+      "memAvailableKb": 1247704,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5 : accord",
+      "at": "2026-12-15T02:03:52.131Z",
+      "pssKb": 477609,
+      "memAvailableKb": 1232444,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5",
+      "at": "2026-12-15T02:03:52.870Z",
+      "pssKb": 467941,
+      "memAvailableKb": 1189076,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5",
+      "at": "2026-12-15T02:03:56.762Z",
+      "pssKb": 468739,
+      "memAvailableKb": 909676,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5",
+      "at": "2026-12-15T02:04:00.869Z",
+      "pssKb": 423142,
+      "memAvailableKb": 932356,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5",
+      "at": "2026-12-15T02:04:04.778Z",
+      "pssKb": 422314,
+      "memAvailableKb": 1023248,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "analyse 5",
+      "at": "2026-12-15T02:04:08.698Z",
+      "pssKb": 423474,
+      "memAvailableKb": 973604,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    },
+    {
+      "label": "après analyse 5",
+      "at": "2026-12-15T02:04:13.678Z",
+      "pssKb": 438715,
+      "memAvailableKb": 1356144,
+      "thermalStatus": 0,
+      "batteryTempTenthC": 316,
+      "batteryLevel": 66
+    }
+  ]
+}

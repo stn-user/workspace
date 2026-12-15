@@ -49,7 +49,7 @@ const check = (id, label, ok, detail = {}) => {
 };
 
 const appPidAtStart = (() => { try { adb("shell", "am", "force-stop", PACKAGE); } catch { /* absent */ } return ""; })();
-const cdp = await connect();
+let cdp = await connect();
 await sleep(3000);
 const appPid = pid();
 const ev = expression => cdp.evaluate(expression);
@@ -140,7 +140,8 @@ const readAssociations = () => ev(`(() => [...document.querySelectorAll("[data-f
     name: label.replace(/, visage \\d+$/, ""),
     prov: /Corrigée par vous/.test(text) ? "corrected" : /automatiquement/.test(text) ? "auto" : /confirmée par vous/.test(text) ? "confirmed" : "other",
     conf: /confiance élevée/.test(text) ? "high" : /confiance moyenne/.test(text) ? "medium" : null,
-    badge: /Corrigée/.test(text.split(" — ")[1] ?? "") ? "Corrigée" : /Identifiée par Famili-IA/.test(text) ? "Identifiée par Famili-IA" : ""
+    badge: /Corrigée par vous/.test(text) ? "Corrigée" : "Identifiée par Famili-IA",
+    redundant: /Identifiée par Famili-IA ·|Corrigée ·/.test(text)
   };
 })))()`);
 
@@ -266,18 +267,21 @@ note("état d'identification initial", { statuses: cards1.map(card => card.text)
 await shot("famille-cartes-membres", "#member-list");
 
 // 2. Import des photos dans la session
-await ev(`location.hash = "#/importer"`);
-await sleep(1200);
-const importStart = Date.now();
-samples.push({ label: "avant import", ...sample() });
-for (const name of photoNames) {
-  await injectFiles("#import-input", [[name, "image/jpeg"]]);
-  await sleep(2500);
+async function importPhotos(label) {
+  await ev(`location.hash = "#/importer"`);
+  await sleep(1200);
+  const start = Date.now();
+  samples.push({ label: `avant ${label}`, ...sample() });
+  for (const name of photoNames) {
+    await injectFiles("#import-input", [[name, "image/jpeg"]]);
+    await sleep(2500);
+  }
+  note(`${label} terminé`, { photos: photoNames.length, ms: Date.now() - start });
+  samples.push({ label: `après ${label}`, ...sample() });
+  await ev(`location.hash = "#/famille"`);
+  await sleep(2000);
 }
-note("import terminé", { photos: photoNames.length, ms: Date.now() - importStart });
-samples.push({ label: "après import", ...sample() });
-await ev(`location.hash = "#/famille"`);
-await sleep(2000);
+await importPhotos("import");
 
 // 3. Références : création, remplacement, suppression
 const refResults = {};
@@ -337,6 +341,9 @@ const review1Items = review1.flatMap(group => group.items.map(item => ({ ...item
 const groupAcc = review1.map(group => ({ person: idToName().get(group.person), items: group.items.length, correct: group.items.filter(item => truthOf(item.name).has(members.find(m => m.name === idToName().get(group.person))?.code)).length, buttons: group.buttons }));
 check("4.2.a", "palier 2 : propositions regroupées par personne, sans bouton par photo", review1.length === new Set(review1.map(group => group.person)).size && review1.every(group => group.buttons === 2), { groups: review1.length, items: review1Items.length, buttonsPerGroup: review1.map(group => group.buttons) });
 note("palier 2 : exactitude par groupe", { groups: groupAcc });
+const previewStats = await ev(`(() => { const items = [...document.querySelectorAll("[data-face-review-group] .face-experimental__review-item")]; const imgs = items.map(item => item.querySelector("img.face-experimental__review-preview")); return { items: items.length, withImage: imgs.filter(Boolean).length, loaded: imgs.filter(img => img && img.complete && img.naturalWidth > 0).length, widths: imgs.filter(Boolean).slice(0, 3).map(img => Math.round(img.getBoundingClientRect().width)), pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 }; })()`);
+check("4.2.d", "relecture groupée : chaque proposition affiche une vignette chargée, sans débordement horizontal", previewStats.items > 0 && previewStats.loaded === previewStats.items && !previewStats.pageOverflow, previewStats);
+check("4.1.d", "provenance non redondante dans « Photos identifiées »", assoc1.length > 0 && assoc1.every(row => !row.redundant), { rows: assoc1.length });
 let groupConfirm = null;
 if (review1.length > 0) {
   const first = review1[0];
@@ -446,6 +453,32 @@ check("6.3", "réanalyse : le résumé annonce les corrections conservées (≥ 
 check("6.4", "réanalyse : aucune décision utilisateur écrasée en « automatique »", !userRows.some(row => keyed2.get(keyOf(row))?.prov === "auto"), {});
 await shot("reanalyse-resume", "[data-face-summary]");
 
+// Révocation avec confirmation : la boîte doit lister les conséquences ; le refus ne change rien.
+async function withdrawWithConfirm(personId, { testCancel = false, label }) {
+  const out = {};
+  await ev(`${q(`[data-face-member="${personId}"] [data-face-withdraw]`)}.click()`);
+  await waitFor(`${label} : boîte de confirmation`, `${q("[data-face-confirm]")}?.open === true`, { timeoutMs: 15000, everyMs: 300 });
+  out.text = await ev(`${q("[data-face-confirm]")}.innerText`);
+  out.defaultCancel = await ev(`document.activeElement === ${q("[data-face-confirm-cancel]")}`);
+  out.shownImpact = (out.text.match(/(\d+) référence/) ?? [])[1] !== undefined ? { references: Number(out.text.match(/(\d+) référence/)[1]), identifications: Number(out.text.match(/(\d+) identification/)[1]), corrections: Number(out.text.match(/(\d+) correction/)[1]) } : null;
+  await shot(`${label}-confirmation`, "[data-face-confirm]");
+  if (testCancel) {
+    const rowsBefore = (await readAssociations()).length;
+    const vaultBefore = vaultShape();
+    await ev(`${q("[data-face-confirm-cancel]")}.click()`);
+    await sleep(1500);
+    out.cancelOpen = await ev(`${q("[data-face-confirm]")} !== null`);
+    out.cancelUnchanged = (await readAssociations()).length === rowsBefore && JSON.stringify(vaultShape()) === JSON.stringify(vaultBefore);
+    out.cancelStatus = (await statusText()).slice(0, 80);
+    await ev(`${q(`[data-face-member="${personId}"] [data-face-withdraw]`)}.click()`);
+    await waitFor(`${label} : boîte de confirmation (2)`, `${q("[data-face-confirm]")}?.open === true`, { timeoutMs: 15000, everyMs: 300 });
+  }
+  await ev(`${q("[data-face-confirm-ok]")}.click()`);
+  await waitFor(label, `/Autorisation de .* retirée|purge de ses dérivés a échoué/.test(${q(".face-experimental__status")}?.textContent ?? "")`, { timeoutMs: 60000, everyMs: 500 });
+  await sleep(1800);
+  return out;
+}
+
 // 7. Révocation d'une référence (retrait de l'autorisation)
 current = assoc2;
 const revokeId = [...new Set(current.map(row => row.person))].sort((a, b) => current.filter(r => r.person === b).length - current.filter(r => r.person === a).length)[0];
@@ -454,10 +487,12 @@ const beforeRows = current.filter(row => row.person === revokeId).length;
 const othersBefore = current.filter(row => row.person !== revokeId).length;
 const vaultBefore = vaultShape();
 const revokeStart = Date.now();
-await ev(`${q(`[data-face-member="${revokeId}"] [data-face-withdraw]`)}.click()`);
-await waitFor("révocation", `/Autorisation de .* retirée|purge de ses dérivés a échoué/.test(${q(".face-experimental__status")}?.textContent ?? "")`, { timeoutMs: 60000, everyMs: 500 });
-await sleep(1800);
+const confirmation = await withdrawWithConfirm(revokeId, { testCancel: true, label: "révocation" });
 const revokeMs = Date.now() - revokeStart;
+const expectedIdent = current.filter(row => row.person === revokeId && row.prov !== "corrected").length;
+const expectedCorrected = current.filter(row => row.person === revokeId && row.prov === "corrected").length;
+check("7.0.a", "révocation : boîte de confirmation listant références, identifications et corrections, avec ce qui est conservé", /définitive/.test(confirmation.text) && /Ne sont pas supprimés/.test(confirmation.text) && confirmation.shownImpact !== null && confirmation.shownImpact.identifications === expectedIdent && confirmation.shownImpact.corrections >= expectedCorrected && confirmation.shownImpact.references === 1, { shown: confirmation.shownImpact, expectedIdent, expectedCorrected });
+check("7.0.b", "révocation : « Annuler » est le choix par défaut et ne modifie rien", confirmation.defaultCancel === true && confirmation.cancelUnchanged === true && /annulé/.test(confirmation.cancelStatus), { defaultCancel: confirmation.defaultCancel, unchanged: confirmation.cancelUnchanged });
 const afterRevoke = await readAssociations();
 const vaultAfter = vaultShape();
 const cardsRev = await memberCards();
@@ -521,8 +556,71 @@ if (cancelVisible) {
   check("10.3", "annulation de l'analyse : toutes ses identifications automatiques retirées, décisions utilisateur conservées", afterCancel.filter(row => row.prov === "auto").length === 0 && userBeforeCancel.every(row => afterCancel.some(entry => keyOf(entry) === keyOf(row) && entry.prov === row.prov && entry.person === row.person)), { autoBefore: beforeCancel.length - userBeforeCancel.length, autoLeft: afterCancel.filter(row => row.prov === "auto").length, userKept: userBeforeCancel.length, vault: vaultCancel });
 }
 
+// 11. Persistance après fermeture complète de l'application
+const analysis4 = await runAnalysis("analyse 4", { rerun: true });
+const rows4 = await readAssociations();
+const others = enrolledMembers.slice(1).map(member => ids.get(member.name));
+const fromPerson = others.find(id => rows4.filter(row => row.person === id && row.prov === "auto").length >= 2);
+const toPerson = others.find(id => id !== fromPerson);
+let persistRejected = null;
+let persistMoved = null;
+if (fromPerson && toPerson) {
+  const autoRows = rows4.filter(row => row.person === fromPerson && row.prov === "auto");
+  persistRejected = keyOf(autoRows[0]);
+  persistMoved = keyOf(autoRows[1]);
+  await actOnRows(fromPerson, [autoRows[0]], "not");
+  await actOnRows(fromPerson, [autoRows[1]], "correct", toPerson);
+}
+const persistRevokeName = enrolledMembers[0].name;
+const persistRevokeId = ids.get(persistRevokeName);
+await withdrawWithConfirm(persistRevokeId, { label: "révocation avant redémarrage" });
+const snapRows = await readAssociations();
+const snapCards = await memberCards();
+const snapVault = vaultShape();
+note("avant fermeture", { rows: snapRows.length, vault: snapVault, userDecisions: snapRows.filter(row => row.prov !== "auto").length });
+const errsBeforeRestart = await ev(`window.__errs`);
+cdp.close();
+adb("shell", "am", "force-stop", PACKAGE);
+await sleep(2500);
+const pidStopped = pid();
+cdp = await connect();
+await sleep(3000);
+const pidRestarted = pid();
+await ev(`window.__errs = []; window.addEventListener("error", e => window.__errs.push(String(e.message).slice(0, 160))); window.addEventListener("unhandledrejection", e => window.__errs.push("rejet: " + String(e.reason?.message ?? e.reason).slice(0, 160))); true`);
+await ev(`location.hash = "#/famille"`);
+await waitFor("panneau après redémarrage", `${q("[data-face-profile]")} !== null && document.querySelectorAll("[data-face-member]").length >= 4`, { timeoutMs: 60000, everyMs: 1000 });
+await sleep(3000);
+const rowsR = await readAssociations();
+const cardsR = await memberCards();
+const vaultR = vaultShape();
+const sig = row => `${keyOf(row)}|${row.person}|${row.prov}|${row.conf ?? ""}`;
+const snapSet = new Set(snapRows.map(sig));
+const restSet = new Set(rowsR.map(sig));
+check("11.0", "fermeture complète : le processus a bien été arrêté puis relancé", pidStopped === "" && pidRestarted !== "" && pidRestarted !== appPid, {});
+check("11.1", "après redémarrage : identifications, corrections et confirmations identiques (clé, personne, provenance, confiance)", snapSet.size === restSet.size && [...snapSet].every(entry => restSet.has(entry)), { before: snapRows.length, after: rowsR.length, userDecisions: rowsR.filter(row => row.prov !== "auto").length });
+check("11.2", "après redémarrage : correction vers une autre personne et rejet conservés", !persistMoved || (rowsR.find(row => keyOf(row) === persistMoved)?.person === toPerson && rowsR.find(row => keyOf(row) === persistMoved)?.prov === "corrected" && !rowsR.some(row => keyOf(row) === persistRejected)), { tested: Boolean(persistMoved) });
+check("11.3", "après redémarrage : révocation conservée (autorisation retirée, aucune association, références du coffre inchangées)", /Autorisation retirée/.test(cardsR.find(card => card.card === persistRevokeName)?.text ?? "") && rowsR.filter(row => row.person === persistRevokeId).length === 0, { status: cardsR.find(card => card.card === persistRevokeName)?.text });
+check("11.4", "après redémarrage : coffre identique (références et associations)", JSON.stringify(vaultR) === JSON.stringify(snapVault), { before: snapVault, after: vaultR });
+check("11.5", "après redémarrage : états des cartes de Famille identiques", JSON.stringify(cardsR.map(card => card.text)) === JSON.stringify(snapCards.map(card => card.text)), { before: snapCards.map(card => card.text), after: cardsR.map(card => card.text) });
+
+// Réanalyse après redémarrage : les photos de la session ont disparu, il faut les réimporter
+const indexableAfterRestart = await ev(`${q("[data-face-photos]")}.querySelectorAll("input[type=checkbox]").length`);
+await importPhotos("réimport après redémarrage");
+await ev(`${q("[data-face-photos]")}.parentElement.querySelectorAll("button").forEach(button => { if (button.textContent.includes("Actualiser")) button.click(); })`);
+await sleep(800);
+const indexableAfterReimport = await ev(`${q("[data-face-photos]")}.querySelectorAll("input[type=checkbox]").length`);
+note("photos analysables", { afterRestart: indexableAfterRestart, afterReimport: indexableAfterReimport, documents: await ev(`document.querySelectorAll("#member-list").length`) });
+const analysis5 = await runAnalysis("analyse 5");
+const rows5 = await readAssociations();
+const keyed5 = new Map(rows5.map(row => [keyOf(row), row]));
+const userSnap = snapRows.filter(row => row.prov !== "auto");
+check("11.6", "réanalyse après redémarrage : décisions utilisateur conservées à l'identique", userSnap.every(row => keyed5.get(keyOf(row))?.person === row.person && keyed5.get(keyOf(row))?.prov === row.prov), { before: userSnap.length, kept: userSnap.filter(row => keyed5.get(keyOf(row))?.person === row.person && keyed5.get(keyOf(row))?.prov === row.prov).length });
+check("11.7", "réanalyse après redémarrage : visage rejeté non reproposé, personne révoquée non réidentifiée", !persistRejected || (!keyed5.has(persistRejected) && !rows5.some(row => row.person === persistRevokeId)), { rejectedReturned: persistRejected ? keyed5.has(persistRejected) : null, revokedRows: rows5.filter(row => row.person === persistRevokeId).length });
+check("11.8", "réanalyse après redémarrage : le résumé annonce les corrections conservées", analysis5.summary.preserved >= userSnap.length + (persistRejected ? 1 : 0), { preserved: analysis5.summary.preserved, minimumExpected: userSnap.length + (persistRejected ? 1 : 0), summary: analysis5.summary });
+note("analyse 5", { ms: analysis5.ms, summary: analysis5.summary, accuracy: accuracy(rows5) });
+
 // Mesures techniques et erreurs
-const errors = await ev(`window.__errs`);
+const errors = [...errsBeforeRestart, ...(await ev(`window.__errs`))];
 const crash = adb("logcat", "-b", "crash", "-d").split(/\r?\n/).filter(line => line.includes(PACKAGE)).length;
 const appPidEnd = pid();
 const peak = (labelPattern) => {
@@ -530,16 +628,16 @@ const peak = (labelPattern) => {
   return set.length ? { pssMaxMb: Math.round(Math.max(...set.map(e => e.pssKb)) / 1024), memAvailMinMb: Math.round(Math.min(...set.map(e => e.memAvailableKb)) / 1024), tempMaxC: Math.max(...set.map(e => e.batteryTempTenthC)) / 10, thermalMax: Math.max(...set.map(e => e.thermalStatus)) } : null;
 };
 const technical = {
-  analysisMs: [analysis1.ms, analysis2.ms, analysis3.ms], photos: photoNames.length,
+  analysisMs: [analysis1.ms, analysis2.ms, analysis3.ms, analysis4.ms, analysis5.ms], photos: photoNames.length,
   refMs: Object.fromEntries(Object.entries(refResults).map(([name, result]) => [name, result.ms])),
-  revokeMs, pidStable: appPid === appPidEnd, crashLines: crash, jsErrors: errors.length, jsErrorSample: errors.slice(0, 5),
+  revokeMs, pidStable: pidRestarted === appPidEnd, crashLines: crash, jsErrors: errors.length, jsErrorSample: errors.slice(0, 5),
   batteryStart: samples[0]?.batteryLevel, batteryEnd: samples.at(-1)?.batteryLevel,
   tempStartC: samples[0]?.batteryTempTenthC / 10, tempEndC: samples.at(-1)?.batteryTempTenthC / 10,
   imports: peak(/import/), references: peak(/référence|enrôlement/), analyses: peak(/analyse/)
 };
 note("mesures techniques", technical);
-check("11.1", "stabilité : processus inchangé, aucun plantage, aucune erreur JavaScript", technical.pidStable && technical.crashLines === 0 && technical.jsErrors === 0, { pidStable: technical.pidStable, crashLines: technical.crashLines, jsErrors: technical.jsErrors });
+check("12.1", "stabilité : processus inchangé hors fermeture volontaire, aucun plantage, aucune erreur JavaScript", technical.pidStable && technical.crashLines === 0 && technical.jsErrors === 0, { pidStable: technical.pidStable, crashLines: technical.crashLines, jsErrors: technical.jsErrors });
 
-writeFileSync(join(evidenceDir, "l5r-evidence.json"), JSON.stringify({ build: { package: PACKAGE }, checks, technical, analyses: { a1: { ...analysis1, consentText: undefined }, a2: { ...analysis2, consentText: undefined }, a3: { ...analysis3, consentText: undefined } }, accuracy: { a1: acc1, a2: accuracy(assoc2), a3: accuracy(assoc3) }, groupAcc, groupConfirm, searchResults: Object.fromEntries(Object.entries(searchResults).map(([name, r]) => [name, { results: r.results, famillePhotos: r.famillePhotos, badges: r.badges, expectedCorrected: r.expectedCorrected, expectedIdentified: r.expectedIdentified }])), log: log.map(({ t, ...rest }) => rest), samples }, null, 2));
+writeFileSync(join(evidenceDir, "l5r-evidence.json"), JSON.stringify({ build: { package: PACKAGE }, checks, technical, analyses: { a1: { ...analysis1, consentText: undefined }, a2: { ...analysis2, consentText: undefined }, a3: { ...analysis3, consentText: undefined }, a4: { ...analysis4, consentText: undefined }, a5: { ...analysis5, consentText: undefined } }, accuracy: { a1: acc1, a2: accuracy(assoc2), a3: accuracy(assoc3) }, groupAcc, groupConfirm, searchResults: Object.fromEntries(Object.entries(searchResults).map(([name, r]) => [name, { results: r.results, famillePhotos: r.famillePhotos, badges: r.badges, expectedCorrected: r.expectedCorrected, expectedIdentified: r.expectedIdentified }])), log: log.map(({ t, ...rest }) => rest), samples }, null, 2));
 console.log(`\nRésultats : ${checks.filter(c => c.ok).length}/${checks.length} contrôles réussis.`);
 cdp.close();
